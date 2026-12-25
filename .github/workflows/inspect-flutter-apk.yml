@@ -11,21 +11,16 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Read exact Firebase options and push payload hints
+      - name: Extract existing Firebase resource values
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           curl -fsSL --retry 3 -o /tmp/cloudtv-v7.apk "https://cloudtv.co/__l5e/assets-v1/8df24b4b-59a5-4cf1-bbb9-dfbd03c8a603/CLOUDTV_v7.apk"
-          rm -rf /tmp/v7 && mkdir -p /tmp/v7 && unzip -q /tmp/cloudtv-v7.apk -d /tmp/v7
           "$BT/aapt" dump --values resources /tmp/cloudtv-v7.apk > /tmp/res.txt 2>/dev/null || true
-          for name in google_app_id gcm_defaultSenderId google_api_key project_id google_storage_bucket; do
-            echo "=== $name ==="
-            grep -A6 -E "^[[:space:]]+resource 0x[0-9a-f]+ [^:]+:string/$name:" /tmp/res.txt | head -9 || true
-          done
-          LIB=/tmp/v7/lib/arm64-v8a/libapp.so
-          echo "=== STRINGS NEAR push-register ==="
-          for off in $(grep -aob 'push-register' "$LIB" | cut -d: -f1 | head -2); do
-            echo "--- offset $off ---"
-            dd if="$LIB" bs=1 skip=$((off-1800)) count=4200 2>/dev/null | strings -n 3 | head -110
-          done
-          echo "=== PUSH/TOKEN STRINGS ==="
-          strings -n 4 "$LIB" | grep -Ei "Invalid FCM|push|fcm|device_id|deviceId|platform|register|notification_payload|channel_id" | grep -viE "^(package:|dart:|src/|package_|_flutter|MethodChannel|plugins\.|dev\.flutter|io\.flutter|firebase_|com\.google|androidx)" | sort -u | head -80 || true
+          python3 - <<'PY'
+          import re
+          text = open('/tmp/res.txt', errors='ignore').read()
+          for name in ['google_app_id','gcm_defaultSenderId','google_api_key','project_id','google_storage_bucket','default_web_client_id','firebase_database_url']:
+              pattern = re.compile(r'resource 0x[0-9a-f]+ [^:]+:string/' + name + r':[^\n]*\n(?:[^\n]*\n){0,4}?[^\n]*\(string8\) "([^"]*)"')
+              m = pattern.search(text)
+              print(name + '=' + (m.group(1) if m else 'NOT_FOUND'))
+          PY
