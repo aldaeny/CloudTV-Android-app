@@ -1,238 +1,174 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CLOUDTV</string>
-    <string name="playback_channel_name">Playback</string>
+    <string name="notification_channel_name">CLOUDTV alerts</string>
+    <string name="notification_channel_description">Channel and service updates from CLOUDTV</string>
+    <string name="brand_tagline_default">Live Sports Streaming</string>
 
-    <!-- Common -->
-    <string name="action_play">Play</string>
-    <string name="action_pause">Pause</string>
+    <string name="action_back">Back</string>
     <string name="action_retry">Retry</string>
     <string name="action_refresh">Refresh</string>
+    <string name="action_refresh_catalog">Refresh catalog</string>
     <string name="action_close">Close</string>
-    <string name="action_back">Back</string>
+    <string name="action_clear">Clear</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_save">Save</string>
-    <string name="action_done">Done</string>
-    <string name="action_add">Add</string>
-    <string name="action_remove">Remove</string>
-    <string name="action_delete">Delete</string>
-    <string name="common_loading">Loading…</string>
-    <string name="common_cancel">Cancel</string>
-    <string name="common_done">Done</string>
+    <string name="action_watch_live">Watch Live</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_open_website">Open cloudtv.co</string>
+    <string name="action_support">Support</string>
 
-    <!-- Navigation -->
-    <string name="nav_home">Home</string>
+    <string name="nav_live">Live</string>
     <string name="nav_search">Search</string>
-    <string name="nav_library">Library</string>
+    <string name="nav_favorites">Favorites</string>
     <string name="nav_settings">Settings</string>
 
-    <!-- Onboarding -->
-    <string name="onboarding_title">Your library. Your rules.</string>
-    <string name="onboarding_subtitle">CLOUDTV is your private player for the live TV playlist from your Xtream provider.</string>
-    <string name="onboarding_feature1_title">Bring your own account</string>
-    <string name="onboarding_feature1_body">Sign in with your Xtream provider\'s server address, username and password.</string>
-    <string name="onboarding_feature2_title">A guide that feels like yours</string>
-    <string name="onboarding_feature2_body">Customize layouts, reorder categories and hide what you don\'t need.</string>
-    <string name="onboarding_feature3_title">Guide and replays</string>
-    <string name="onboarding_feature3_body">See what\'s on now and replay past programmes when your provider supports it.</string>
-    <string name="onboarding_feature4_title">Private by design</string>
-    <string name="onboarding_feature4_body">Your account and password stay on this device in the Keystore with an optional PIN lock.</string>
-    <string name="onboarding_add_playlist">Add Playlist</string>
-    <string name="onboarding_disclaimer">No channels or content are included.</string>
+    <string name="cd_cloudtv_logo">CLOUDTV</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_refresh">Refresh catalog</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_favorite_add">Add %1$s to favorites</string>
+    <string name="cd_favorite_remove">Remove %1$s from favorites</string>
+    <string name="cd_play_channel">Watch %1$s</string>
+    <string name="cd_play_selected">Watch selected channel</string>
+    <string name="cd_selected">Selected</string>
+    <string name="cd_previous_channel">Previous channel</string>
+    <string name="cd_next_channel">Next channel</string>
+    <string name="cd_close_player">Close player</string>
+    <string name="cd_tracks">Tracks</string>
+    <string name="cd_fit">Fit</string>
+    <string name="cd_info">Info</string>
+    <string name="cd_lock">Lock controls</string>
+    <string name="cd_unlock">Tap to unlock</string>
+    <string name="cd_channel_quality">Quality %1$s</string>
 
-    <!-- Add Playlist -->
-    <string name="add_playlist_title">Add Playlist</string>
-    <string name="add_playlist_sign_in">Sign In</string>
-    <string name="add_playlist_section_account">Account</string>
-    <string name="field_account_name">Account name</string>
-    <string name="field_server_url">Server URL</string>
-    <string name="field_server_placeholder">http://provider.com:8080</string>
-    <string name="field_username">Username</string>
-    <string name="field_password">Password</string>
-    <string name="add_playlist_footnote">Sign in with the Xtream account from your provider. Your credentials stay on this device.</string>
-    <string name="add_playlist_connecting">Signing in…</string>
-    <string name="add_playlist_missing_fields">Enter the server address, username and password.</string>
-    <string name="add_playlist_password_title">Playlist password</string>
-    <string name="add_playlist_password_message">Enter the password for %1$s to continue.</string>
-    <string name="add_playlist_password_action">Connect</string>
+    <string name="live_title">Live Channels</string>
+    <string name="live_channel_count">%1$s Channels</string>
+    <string name="live_channel_count_one">%1$s Channel</string>
+    <string name="live_category_search_hint">Search categories</string>
+    <string name="live_favorites_shortcut">Favorites</string>
+    <string name="live_featured">Featured</string>
+    <string name="live_categories_empty_title">No channels available</string>
+    <string name="live_categories_empty_message">There are no active channels in the CLOUDTV catalog right now.</string>
+    <string name="live_category_search_empty_title">No categories found</string>
+    <string name="live_category_search_empty_message">No category matches “%1$s”. Try a different search.</string>
+    <string name="live_refresh_failed">Could not refresh. Showing the last loaded catalog.</string>
 
-    <!-- Home -->
-    <string name="home_title">Home</string>
-    <string name="home_account_menu">Accounts</string>
-    <string name="home_menu_refresh">Refresh Library</string>
-    <string name="home_menu_add">Add Playlist</string>
-    <string name="home_loading">Connecting to %1$s…</string>
-    <string name="home_loading_subtitle">Loading your live channels and categories.</string>
-    <string name="home_error_title">Couldn\'t load your library</string>
-    <string name="home_try_again">Try Again</string>
-    <string name="home_banner_expires_soon">Your provider account expires in %1$d days.</string>
-    <string name="home_banner_expires_today">Your provider account expires today.</string>
-    <string name="home_banner_expired">Your provider account expired on %1$s.</string>
-    <string name="home_banner_expired_no_date">Your provider account has expired.</string>
-    <string name="home_banner_status">Your provider account status is %1$s.</string>
-    <string name="home_explore">Explore</string>
-    <string name="home_live_tv">Live TV</string>
-    <string name="home_favourites">Favourites</string>
-    <string name="home_see_all">See All</string>
-    <string name="home_recently_watched">Recently Watched</string>
-    <string name="home_categories">Categories</string>
-    <string name="home_disclaimer">CLOUDTV doesn\'t supply, host or sell channels. Content comes from your provider account.</string>
-    <string name="home_empty_title">No channels in your playlist</string>
-    <string name="home_empty_message">Your provider returned no live channels.</string>
+    <string name="state_loading">Loading CLOUDTV…</string>
+    <string name="state_loading_subtitle">Connecting to the CLOUDTV content service</string>
+    <string name="state_error_title">Could not load channels</string>
+    <string name="state_offline_title">You are offline</string>
+    <string name="state_offline_message">Check your internet connection and try again.</string>
+    <string name="state_error_server_message">The CLOUDTV content service returned an error. Please try again.</string>
+    <string name="state_error_invalid_message">CLOUDTV returned an unexpected response. Please try again.</string>
+    <string name="state_error_unknown_message">CLOUDTV could not reach the content service. Please try again.</string>
 
-    <!-- Counts -->
-    <string name="channel_count">%1$d channels</string>
-    <string name="channel_count_one">1 channel</string>
+    <string name="category_search_hint">Search in %1$s</string>
+    <string name="category_selected_channel">Selected channel</string>
+    <string name="category_unavailable">Stream unavailable</string>
+    <string name="category_empty_title">No channels in this category</string>
+    <string name="category_empty_message">CLOUDTV has no active channels in this category right now.</string>
+    <string name="category_search_empty_title">No channels found</string>
+    <string name="category_search_empty_message">No channel matches “%1$s” in this category.</string>
 
-    <!-- Categories -->
-    <string name="categories_title">Live TV</string>
-    <string name="categories_manage">Manage Categories</string>
+    <string name="channel_unavailable">Unavailable</string>
+    <string name="channel_live_badge">LIVE</string>
+    <string name="channel_selected">Selected</string>
 
-    <!-- Channel list -->
-    <string name="channels_search_hint">Search in %1$s</string>
-    <string name="channels_sort">Sort</string>
-    <string name="channels_sort_default">Default (provider order)</string>
-    <string name="channels_sort_name">Name A–Z</string>
-    <string name="channels_sort_favourites">Favourites first</string>
-    <string name="channels_sort_recent">Recently watched first</string>
-    <string name="channels_layout_list">List</string>
-    <string name="channels_layout_grid">Grid</string>
-    <string name="channels_secondary_live">Live TV</string>
-    <string name="channels_no_results">No results</string>
-    <string name="channels_no_results_message">No channels match \"%1$s\" in %2$s.</string>
-    <string name="channels_empty">No channels</string>
-    <string name="channels_empty_message">There are no channels in this category.</string>
-    <string name="channels_menu_play">Play</string>
-    <string name="channels_menu_guide">TV Guide</string>
-    <string name="channels_menu_add_favourite">Add to Favourites</string>
-    <string name="channels_menu_remove_favourite">Remove from Favourites</string>
-    <string name="channels_guide_button">TV Guide</string>
-
-    <!-- Manage categories -->
-    <string name="manage_categories_title">Manage Categories</string>
-    <string name="manage_categories_reorder">Reorder</string>
-    <string name="manage_categories_footnote">Turn a switch on to hide that category everywhere. Use Reorder to change the order.</string>
-    <string name="manage_categories_empty">No categories to manage.</string>
-    <string name="manage_categories_drag">Drag to reorder</string>
-
-    <!-- Search -->
     <string name="search_title">Search</string>
-    <string name="search_hint">Channels and categories</string>
-    <string name="search_filter_all">All</string>
-    <string name="search_filter_live">Live TV</string>
-    <string name="search_filter_categories">Categories</string>
-    <string name="search_section_categories">Categories</string>
-    <string name="search_section_live">Live TV · %1$d</string>
-    <string name="search_empty_title">Search your channels</string>
-    <string name="search_empty_message">Find a channel or category by name.</string>
-    <string name="search_no_results_title">No results</string>
-    <string name="search_no_results_message">No channels or categories match \"%1$s\".</string>
+    <string name="search_hint">Search channels or categories</string>
+    <string name="search_empty_prompt">Search live channels by name or category.</string>
+    <string name="search_results_count">%1$s results</string>
+    <string name="search_results_count_one">%1$s result</string>
+    <string name="search_no_results_title">No channels found</string>
+    <string name="search_no_results_message">No channel matches “%1$s”. Try another name or clear the search.</string>
 
-    <!-- Library -->
-    <string name="library_title">Library</string>
-    <string name="library_favourites">Favourites</string>
-    <string name="library_history">History</string>
-    <string name="library_favourites_empty">No favourites yet</string>
-    <string name="library_favourites_empty_message">Tap the heart on any channel to find it here.</string>
-    <string name="library_history_empty">Nothing watched yet</string>
-    <string name="library_history_empty_message">Channels you play will appear here.</string>
-    <string name="library_history_clear">Clear</string>
-    <string name="library_history_clear_title">Clear history?</string>
-    <string name="library_history_clear_message">Remove all recently watched channels?</string>
-    <string name="library_history_remove">Remove from History</string>
-    <string name="library_history_live">Live TV</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_count">%1$s saved channels</string>
+    <string name="favorites_count_one">%1$s saved channel</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_message">Tap the heart on any channel to keep it here.</string>
 
-    <!-- TV Guide -->
-    <string name="guide_title">TV Guide</string>
-    <string name="guide_replays_supported">Replays are supported by your provider</string>
-    <string name="guide_whats_on">What\'s on</string>
-    <string name="guide_on_now">ON NOW</string>
-    <string name="guide_watch_replay">Watch Replay</string>
-    <string name="guide_empty_title">No guide data</string>
-    <string name="guide_empty_message">Programme information isn\'t available for this channel right now.</string>
-    <string name="guide_error_message">Couldn\'t load the guide from your provider.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_subtitle">Choose the app language. Arabic uses a right-to-left layout.</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_arabic">العربية</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_quality_title">Show quality badges</string>
+    <string name="settings_quality_subtitle">Show HD, FHD or 4K when the channel name includes it.</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_subtitle">Channel and service alerts from CLOUDTV</string>
+    <string name="settings_notifications_unavailable">Push notifications need a Firebase-enabled build of CLOUDTV.</string>
+    <string name="settings_notifications_blocked">Notifications are blocked in Android settings. Allow them for CLOUDTV to receive alerts.</string>
+    <string name="settings_content">Content</string>
+    <string name="settings_refresh_title">Refresh catalog</string>
+    <string name="settings_refresh_subtitle">Check CLOUDTV for new or updated channels.</string>
+    <string name="settings_refreshing">Refreshing…</string>
+    <string name="settings_refresh_success">Catalog updated.</string>
+    <string name="settings_refresh_failed">Could not refresh. Check your connection and try again.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_website">cloudtv.co</string>
+    <string name="settings_website_subtitle">Official website</string>
+    <string name="settings_support_title">Support</string>
+    <string name="settings_source">Content and streams are provided by the CLOUDTV service.</string>
+    <string name="settings_brand">Built for phones, tablets, Android TV and Google TV.</string>
+    <string name="settings_disclaimer">CLOUDTV does not bundle channels. Every channel, logo and stream is loaded live from the CLOUDTV CMS.</string>
 
-    <!-- Player -->
-    <string name="player_live">Live TV</string>
-    <string name="player_error_title">Couldn\'t play this stream.</string>
-    <string name="player_error_message">Check your connection or try another channel.</string>
-    <string name="player_close">Close</string>
+    <string name="player_live">LIVE</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_buffering">Buffering…</string>
+    <string name="player_reconnecting">Reconnecting…</string>
+    <string name="player_error_title">Couldn\'t play this stream</string>
+    <string name="player_error_message">Check your connection or try again.</string>
+    <string name="player_error_unavailable">This channel has no playable stream URL.</string>
+    <string name="player_error_ended">This live stream ended. Retry to reconnect.</string>
     <string name="player_retry">Retry</string>
-    <string name="player_pip">Picture in Picture</string>
+    <string name="player_close">Close</string>
+    <string name="player_controls_locked">Controls locked</string>
+    <string name="player_tap_to_unlock">Tap to unlock</string>
+    <string name="player_previous">Previous</string>
+    <string name="player_next">Next</string>
+    <string name="player_tracks">Tracks</string>
+    <string name="player_fit">Fit</string>
+    <string name="player_info">Info</string>
+    <string name="player_lock">Lock</string>
+    <string name="player_unlock">Unlock</string>
+    <string name="player_tracks_title">Tracks</string>
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Subtitles</string>
-    <string name="player_off">Off</string>
-    <string name="player_live_badge">LIVE</string>
-    <string name="player_replay">Replay</string>
-
-    <!-- Settings -->
-    <string name="settings_title">Settings</string>
-    <string name="settings_account">Account</string>
-    <string name="settings_active_account">Active account</string>
-    <string name="settings_status">Status</string>
-    <string name="settings_expires">Expires</string>
-    <string name="settings_connections">Connections</string>
-    <string name="settings_username">Username</string>
-    <string name="settings_switch_manage">Switch or Manage Accounts</string>
-    <string name="settings_add_playlist">Add Playlist</string>
-    <string name="settings_refresh_library">Refresh Library</string>
-    <string name="settings_refreshing">Refreshing…</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_channel_style">Live channel style</string>
-    <string name="settings_style_list">List</string>
-    <string name="settings_style_grid">Grid</string>
-    <string name="settings_theme">Theme</string>
-    <string name="settings_language">Language</string>
-    <string name="language_english">English</string>
-    <string name="language_arabic">العربية</string>
-    <string name="common_error">Something went wrong.</string>
-    <string name="theme_system">System</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_light">Light</string>
-    <string name="settings_show_numbers">Show channel numbers</string>
-    <string name="settings_show_programme">Show current programme in channel list</string>
-    <string name="settings_library">Library</string>
-    <string name="settings_manage_categories">Manage Categories</string>
-    <string name="settings_tv_guide">TV guide and replays</string>
-    <string name="settings_power_saving">Power Saving Mode</string>
-    <string name="settings_power_saving_footnote">Reduces optional requests: automatic background refresh and programme names in the channel list are paused.</string>
-    <string name="settings_security">Security</string>
-    <string name="settings_app_lock">App Lock (PIN)</string>
-    <string name="settings_change_pin">Change PIN</string>
-    <string name="settings_pin_footnote">Ask for your PIN when returning to the app from the background.</string>
-    <string name="settings_about">About</string>
-    <string name="settings_version">Version</string>
-    <string name="settings_privacy">Privacy Policy</string>
-    <string name="settings_privacy_text">CLOUDTV keeps your accounts, passwords, favourites and history on this device. There is no cloud account and no tracking.</string>
-    <string name="settings_support">Contact Support</string>
-    <string name="settings_support_text">For help, contact your playlist provider or open an issue on the CLOUDTV GitHub repository.</string>
-    <string name="settings_disclaimer">CLOUDTV is a live TV player only. It doesn\'t supply, host or sell channels. Content comes from your provider account.</string>
-    <string name="settings_not_set">—</string>
-
-    <!-- Account manager -->
-    <string name="accounts_title">Accounts</string>
-    <string name="accounts_add">Add Playlist</string>
-    <string name="accounts_remove">Remove</string>
-    <string name="accounts_remove_title">Remove account?</string>
-    <string name="accounts_remove_message">Remove %1$s and its local password and library from this device?</string>
-    <string name="accounts_remove_confirm">Remove</string>
-    <string name="accounts_caption_active">Active · expires %1$s</string>
-    <string name="accounts_caption_status">%1$s</string>
-    <string name="accounts_caption_host">%1$s</string>
-    <string name="accounts_footer">Removing an account deletes only its password and local library from this device.</string>
-
-    <!-- PIN -->
-    <string name="pin_enter_title">Enter your PIN</string>
-    <string name="pin_wrong">Incorrect PIN</string>
-    <string name="pin_setup_title">Choose a 4-digit PIN</string>
-    <string name="pin_confirm_title">Enter the PIN again to confirm</string>
-    <string name="pin_mismatch">PINs didn\'t match. Try again.</string>
-    <string name="pin_delete">Delete</string>
-    <string name="pin_lock_icon">App lock</string>
-
-    <!-- Time -->
-    <string name="time_just_now">Just now</string>
-    <string name="time_minutes_ago">%1$d min ago</string>
-    <string name="time_hours_ago">%1$d h ago</string>
-    <string name="time_days_ago">%1$d d ago</string>
+    <string name="player_subtitles_off">Off</string>
+    <string name="player_no_audio">No audio tracks reported by this stream.</string>
+    <string name="player_no_subtitles">No subtitle tracks reported by this stream.</string>
+    <string name="player_fit_title">Aspect ratio</string>
+    <string name="player_fit_fit">Fit</string>
+    <string name="player_fit_fill">Fill</string>
+    <string name="player_fit_stretch">Stretch</string>
+    <string name="player_fit_fit_sub">Original aspect ratio, letterboxed</string>
+    <string name="player_fit_fill_sub">Crop to fill the screen</string>
+    <string name="player_fit_stretch_sub">Stretch to fill the screen</string>
+    <string name="player_info_title">Stream info</string>
+    <string name="player_info_channel">Channel</string>
+    <string name="player_info_category">Category</string>
+    <string name="player_info_position_label">Position</string>
+    <string name="player_info_position">Channel %1$d of %2$d</string>
+    <string name="player_info_resolution">Resolution</string>
+    <string name="player_info_bitrate">Bitrate</string>
+    <string name="player_info_fps">Frame rate</string>
+    <string name="player_info_video_codec">Video codec</string>
+    <string name="player_info_audio_codec">Audio codec</string>
+    <string name="player_info_stream">Stream</string>
+    <string name="player_info_not_reported">Not reported</string>
+    <string name="player_info_stream_hls">HLS</string>
+    <string name="player_info_stream_dash">DASH</string>
+    <string name="player_info_stream_progressive">Direct</string>
+    <string name="player_fps_value">%1$s fps</string>
+    <string name="player_resolution_value">%1$s×%2$s</string>
+    <string name="player_dismiss">Close</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Xtream providers frequently serve plain HTTP panels and HLS segments. -->
+    <!-- CLOUDTV CMS stream hosts may serve HLS over plain HTTP; TLS validation stays on for HTTPS. -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />

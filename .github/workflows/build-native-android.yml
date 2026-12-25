@@ -3,9 +3,10 @@ name: Native Android build and tests
 on:
   workflow_dispatch:
   push:
-    branches: [native-kotlin]
+    branches: [native-kotlin, premium-cloudtv]
     paths:
       - "native-android/**"
+      - ".github/scripts/verify-cloudtv-api.sh"
       - ".github/workflows/build-native-android.yml"
 
 concurrency:
@@ -41,6 +42,10 @@ jobs:
             "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null || true
           fi
           echo "ANDROID_HOME=$ANDROID_HOME"
+
+      - name: Verify live CLOUDTV API contract
+        run: |
+          bash .github/scripts/verify-cloudtv-api.sh native-android/docs/API_LIVE_CHECK.txt
 
       - name: Compile app, unit tests and instrumented tests
         working-directory: native-android
@@ -83,7 +88,7 @@ jobs:
             break
           done
           echo "===== UNIT TEST OUTPUT (tail) ====="
-          tail -40 /tmp/unit-tests.log || true
+          tail -60 /tmp/unit-tests.log || true
           if [ -d app/build/test-results/testDebugUnitTest ]; then
             echo "===== UNIT TEST RESULTS ====="
             grep -H -E "<testsuite |<failure|<error" app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -80 || true
@@ -132,7 +137,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: CloudTV-3.1.1-debug-apk
+          name: CloudTV-4.0.0-debug-apk
           path: native-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -141,14 +146,14 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: CloudTV-3.1.1-release
+          name: CloudTV-4.0.0-release
           path: |
             native-android/app/build/outputs/apk/release/*.apk
             native-android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload test and lint reports
+      - name: Upload test, lint and API verification reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -158,5 +163,6 @@ jobs:
             native-android/app/build/reports/lint-results-debug.txt
             native-android/app/build/reports/tests/
             native-android/app/build/test-results/
+            native-android/docs/API_LIVE_CHECK.txt
           if-no-files-found: warn
           retention-days: 14

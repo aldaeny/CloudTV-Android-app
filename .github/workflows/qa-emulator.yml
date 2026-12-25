@@ -3,7 +3,7 @@ name: Native Android emulator QA
 on:
   workflow_dispatch:
   push:
-    branches: [native-kotlin]
+    branches: [native-kotlin, premium-cloudtv]
     paths:
       - "native-android/app/src/main/**"
       - "native-android/app/src/androidTest/**"
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: write
 
@@ -95,7 +95,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -b qa-screenshots
           git add screenshots
-          git commit -q -m "Update CLOUDTV native QA screenshots"
+          git commit -q -m "Update CLOUDTV premium QA screenshots"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" qa-screenshots
           echo "Published screenshots to qa-screenshots branch."
 

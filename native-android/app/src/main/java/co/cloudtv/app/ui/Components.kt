@@ -1,425 +1,573 @@
 package co.cloudtv.app.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backspace
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
+import coil.request.ImageRequest
 import co.cloudtv.app.R
+import co.cloudtv.app.data.CatalogError
 import co.cloudtv.app.data.Category
-import co.cloudtv.app.data.LiveChannel
-import co.cloudtv.app.ui.theme.AccentOrange
+import co.cloudtv.app.data.Channel
 import co.cloudtv.app.ui.theme.AppText
-import kotlin.math.roundToInt
+import co.cloudtv.app.ui.theme.CloudTvRed
+import co.cloudtv.app.ui.theme.CloudTvSurface
+import co.cloudtv.app.ui.theme.CloudTvSurfaceHigh
+import co.cloudtv.app.util.formatCount
 
 @Composable
-fun ChannelLogo(
-    url: String,
-    initials: String,
-    size: Dp,
+fun channelCountLabel(count: Int): String =
+    if (count == 1) {
+        stringResource(R.string.live_channel_count_one, formatCount(count))
+    } else {
+        stringResource(R.string.live_channel_count, formatCount(count))
+    }
+
+@Composable
+fun BrandMark(
     modifier: Modifier = Modifier,
+    markSize: Dp = 32.dp,
+    showWordmark: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(size * 0.24f)
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-    ) {
-        val fallback: @Composable () -> Unit = {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painter = painterResource(R.drawable.ic_cloudtv_mark),
+            contentDescription = stringResource(R.string.cd_cloudtv_logo),
+            modifier = Modifier.size(markSize),
+            contentScale = ContentScale.Fit,
+        )
+        if (showWordmark) {
+            Spacer(Modifier.width(8.dp))
             Text(
-                text = initials,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = (size.value * 0.30f).sp,
+                text = stringResource(R.string.app_name),
+                style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp),
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
             )
-        }
-        if (url.isBlank()) {
-            fallback()
-        } else {
-            SubcomposeAsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().padding(size * 0.10f),
-            ) {
-                when (painter.state) {
-                    is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
-                    else -> fallback()
-                }
-            }
         }
     }
 }
 
-/** The primary channel row (list layout) used in channel lists, search and home. */
-@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ChannelLogo(
+    logoUrl: String?,
+    name: String,
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
+    logoPadding: Dp = 6.dp,
+    fallbackStyle: TextStyle = AppText.title2,
+    backgroundColor: Color = CloudTvSurfaceHigh,
+) {
+    Box(
+        modifier = modifier.clip(shape).background(backgroundColor),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (logoUrl.isNullOrBlank()) {
+            LogoMonogram(name = name, style = fallbackStyle)
+        } else {
+            SubcomposeAsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(logoUrl).crossfade(true).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(logoPadding),
+                loading = { LogoMonogram(name = name, style = fallbackStyle) },
+                error = { LogoMonogram(name = name, style = fallbackStyle) },
+                success = { SubcomposeAsyncImageContent() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LogoMonogram(name: String, style: TextStyle) {
+    val initials = remember(name) {
+        val words = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        when {
+            words.isEmpty() -> name.trim().take(2).uppercase()
+            words.size == 1 -> words[0].take(2).uppercase()
+            else -> (words[0].take(1) + words[1].take(1)).uppercase()
+        }
+    }
+    Text(
+        text = initials,
+        style = style,
+        color = Color.White.copy(alpha = 0.82f),
+        maxLines = 1,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+fun QualityBadge(text: String, unavailable: Boolean = false, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(5.dp))
+            .background(if (unavailable) CloudTvSurfaceHigh else CloudTvRed)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            style = AppText.badge,
+            color = if (unavailable) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun CategoryCard(
+    category: Category,
+    countText: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.03f else 1f, label = "categoryFocus")
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .aspectRatio(1.12f)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFF20242C), Color(0xFF0D0F13)),
+                )
+            )
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) CloudTvRed else CloudTvOutline,
+                shape = shape,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(132.dp)
+                .align(Alignment.TopEnd)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(CloudTvRed.copy(alpha = 0.38f), Color.Transparent),
+                    ),
+                    CircleShape,
+                ),
+        )
+        Text(
+            text = category.initials,
+            style = TextStyle(fontSize = 68.sp, fontWeight = FontWeight.Black),
+            color = Color.White.copy(alpha = 0.07f),
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.Center),
+        )
+        if (!category.artworkLogoUrl.isNullOrBlank()) {
+            SubcomposeAsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(category.artworkLogoUrl).crossfade(true).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(82.dp)
+                    .padding(4.dp),
+                loading = { CategoryGlyph() },
+                error = { CategoryGlyph() },
+                success = { SubcomposeAsyncImageContent() },
+            )
+        } else {
+            CategoryGlyph(modifier = Modifier.align(Alignment.Center))
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            0.45f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.90f),
+                        )
+                    )
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            Text(
+                text = category.name,
+                style = AppText.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = countText,
+                style = AppText.caption,
+                color = Color.White.copy(alpha = 0.72f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryGlyph(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(60.dp)
+            .clip(CircleShape)
+            .background(CloudTvRed.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Default.LiveTv,
+            contentDescription = null,
+            tint = CloudTvRed,
+            modifier = Modifier.size(30.dp),
+        )
+    }
+}
+
+@Composable
+fun ChannelCard(
+    channel: Channel,
+    selected: Boolean,
+    favorite: Boolean,
+    showQuality: Boolean,
+    unavailableText: String,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.04f else 1f, label = "channelFocus")
+    val shape = RoundedCornerShape(16.dp)
+    val borderColor = when {
+        focused -> CloudTvRed
+        selected -> CloudTvRed.copy(alpha = 0.85f)
+        else -> CloudTvOutline
+    }
+    val borderWidth = if (focused || selected) 2.dp else 1.dp
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .aspectRatio(0.92f)
+            .clip(shape)
+            .background(if (selected) Color(0xFF231015) else MaterialTheme.colorScheme.surface)
+            .border(borderWidth, borderColor, shape)
+            .semantics { this.selected = selected }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+    ) {
+        Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                ChannelLogo(
+                    logoUrl = channel.logoUrl,
+                    name = channel.name,
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(12.dp),
+                    logoPadding = 8.dp,
+                    fallbackStyle = AppText.title2,
+                    backgroundColor = Color(0xFF0D0F13),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = channel.name,
+                style = AppText.rowTitle.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val quality = if (showQuality) channel.quality?.label else null
+                when {
+                    !channel.isPlayable -> QualityBadge(unavailableText, unavailable = true)
+                    quality != null -> QualityBadge(quality)
+                    else -> Text(
+                        text = channel.category,
+                        style = AppText.caption2,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(CloudTvRed),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(R.string.cd_selected),
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable(role = Role.Button, onClick = onToggleFavorite),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = stringResource(
+                    if (favorite) R.string.cd_favorite_remove else R.string.cd_favorite_add,
+                    channel.name,
+                ),
+                tint = if (favorite) CloudTvRed else Color.White,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+    }
+}
+
 @Composable
 fun ChannelRow(
-    channel: LiveChannel,
-    secondaryText: String,
-    showNumber: Boolean,
-    showGuideButton: Boolean,
-    isFavorite: Boolean,
-    modifier: Modifier = Modifier,
+    channel: Channel,
+    favorite: Boolean,
+    showQuality: Boolean,
+    unavailableText: String,
     onClick: () -> Unit,
-    onGuide: (() -> Unit)? = null,
-    onToggleFavorite: (() -> Unit)? = null,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showNumber && channel.number > 0) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) CloudTvRed else CloudTvOutline,
+                shape = shape,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ChannelLogo(
+            logoUrl = channel.logoUrl,
+            name = channel.name,
+            modifier = Modifier.size(54.dp),
+            logoPadding = 5.dp,
+            fallbackStyle = AppText.rowTitle,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = channel.name,
+                style = AppText.rowTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = channel.number.toString(),
-                    style = AppText.caption2,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.width(26.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-            }
-            ChannelLogo(url = channel.icon, initials = channel.initials, size = 52.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = channel.name,
-                    style = AppText.rowTitle,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = secondaryText,
+                    text = channel.category,
                     style = AppText.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (showGuideButton && onGuide != null) {
-                Spacer(Modifier.width(10.dp))
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(AccentOrange.copy(alpha = 0.12f))
-                        .clickable { onGuide() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Default.CalendarMonth,
-                        contentDescription = stringResource(R.string.channels_guide_button),
-                        tint = AccentOrange,
-                        modifier = Modifier.size(19.dp),
-                    )
+                if (!channel.isPlayable) {
+                    Spacer(Modifier.width(8.dp))
+                    QualityBadge(unavailableText, unavailable = true)
+                } else {
+                    val quality = if (showQuality) channel.quality?.label else null
+                    if (quality != null) {
+                        Spacer(Modifier.width(8.dp))
+                        QualityBadge(quality)
+                    }
                 }
             }
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.channels_menu_play)) },
-                leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                onClick = {
-                    menuOpen = false
-                    onClick()
-                },
-            )
-            if (onGuide != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.channels_menu_guide)) },
-                    leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onGuide()
-                    },
-                )
-            }
-            if (onToggleFavorite != null) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (isFavorite) R.string.channels_menu_remove_favourite
-                                else R.string.channels_menu_add_favourite
-                            )
-                        )
-                    },
-                    onClick = {
-                        menuOpen = false
-                        onToggleFavorite()
-                    },
-                )
-            }
-        }
-    }
-}
-
-/** The grid layout channel card (also used in Favourites). */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun ChannelTile(
-    channel: LiveChannel,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null,
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 8.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ChannelLogo(url = channel.icon, initials = channel.initials, size = 64.dp)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = channel.name,
-            style = AppText.captionMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** Compact channel card for horizontal Home rails. */
-@Composable
-fun ChannelCompactCard(
-    channel: LiveChannel,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .width(148.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ChannelLogo(url = channel.icon, initials = channel.initials, size = 64.dp)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = channel.name,
-            style = AppText.captionMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (subtitle.isNotBlank()) {
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = AppText.caption2,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-/** Category card used on Home and the Live TV category grid. */
-@Composable
-fun CategoryTile(
-    category: Category,
-    channelCount: Int,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val countText = if (channelCount == 1) {
-        stringResource(R.string.channel_count_one)
-    } else {
-        stringResource(R.string.channel_count, channelCount)
-    }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 92.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable { onClick() }
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+        Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(AccentOrange.copy(alpha = 0.16f)),
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onToggleFavorite),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Tv, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(22.dp))
+            Icon(
+                imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = stringResource(
+                    if (favorite) R.string.cd_favorite_remove else R.string.cd_favorite_add,
+                    channel.name,
+                ),
+                tint = if (favorite) CloudTvRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
         }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+    }
+}
+
+@Composable
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = {
             Text(
-                text = category.name,
-                style = AppText.rowTitle,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 2,
+                text = placeholder,
+                style = AppText.body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(3.dp))
-            Text(text = countText, style = AppText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-fun ScreenTitle(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = AppText.screenTitle,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-    )
-}
-
-@Composable
-fun TopBar(
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable () -> Unit = {},
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .padding(horizontal = 6.dp),
-    ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(
-                    Icons.Default.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-            }
-        }
-        Text(
-            text = title,
-            style = AppText.rowTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
-        )
-        Box(modifier = Modifier.align(Alignment.CenterEnd)) {
-            actions()
-        }
-    }
-}
-
-@Composable
-fun SectionHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 22.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = AppText.title3,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
-        if (actionLabel != null && onAction != null) {
-            Text(
-                text = actionLabel,
-                style = AppText.rowTitle,
-                color = AccentOrange,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onAction() }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
+        },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_clear_search),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        textStyle = AppText.body.copy(color = MaterialTheme.colorScheme.onSurface),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            focusedBorderColor = CloudTvRed,
+            unfocusedBorderColor = CloudTvOutline,
+            cursorColor = CloudTvRed,
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    )
 }
 
 @Composable
@@ -428,26 +576,20 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    icon: ImageVector? = null,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(50.dp),
+        modifier = modifier.height(48.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = AccentOrange,
+            containerColor = CloudTvRed,
             contentColor = Color.White,
-            disabledContainerColor = AccentOrange.copy(alpha = 0.4f),
-            disabledContentColor = Color.White.copy(alpha = 0.7f),
+            disabledContainerColor = CloudTvRed.copy(alpha = 0.35f),
+            disabledContentColor = Color.White.copy(alpha = 0.6f),
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp),
     ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(text = text, style = AppText.rowTitle, color = Color.White)
+        Text(text = text, style = AppText.rowTitle, maxLines = 1)
     }
 }
 
@@ -456,19 +598,109 @@ fun BorderedButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    enabled: Boolean = true,
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(40.dp),
-        shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(horizontal = 14.dp),
+        enabled = enabled,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
     ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+        Text(text = text, style = AppText.rowTitle, maxLines = 1)
+    }
+}
+
+@Composable
+fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            style = AppText.screenTitle,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = AppText.footnote,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Text(text = text, style = AppText.captionMedium, color = MaterialTheme.colorScheme.onBackground)
+    }
+}
+
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier) {
+    Text(
+        text = title,
+        style = AppText.sectionLabel,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+fun RefreshIconButton(
+    refreshing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (refreshing) {
+            CircularProgressIndicator(
+                color = CloudTvRed,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(20.dp),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = stringResource(R.string.cd_refresh),
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun LoadingState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BrandMark(markSize = 72.dp)
+        Spacer(Modifier.height(28.dp))
+        CircularProgressIndicator(color = CloudTvRed, strokeWidth = 3.dp)
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = stringResource(R.string.state_loading),
+            style = AppText.title3,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.state_loading_subtitle),
+            style = AppText.footnote,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -476,194 +708,106 @@ fun BorderedButton(
 fun EmptyState(
     icon: ImageVector,
     title: String,
-    message: String,
-    modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-            modifier = Modifier.size(54.dp),
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(title, style = AppText.title3, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        Text(message, style = AppText.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(18.dp))
-            PrimaryButton(text = actionLabel, onClick = onAction)
-        }
-    }
-}
-
-@Composable
-fun LoadingState(
-    title: String,
-    subtitle: String,
+    message: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(36.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(color = AccentOrange, strokeWidth = 3.dp, modifier = Modifier.size(40.dp))
-        Spacer(Modifier.height(18.dp))
-        Text(title, style = AppText.rowTitle, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        Text(subtitle, style = AppText.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-fun ErrorBanner(text: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(AccentOrange.copy(alpha = 0.16f))
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = AppText.footnote.copy(fontWeight = FontWeight.Medium),
-            color = AccentOrange,
-        )
-    }
-}
-
-@Composable
-fun FilterChipPill(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surface)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = text,
-            style = AppText.rowTitle,
-            color = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onBackground,
-        )
-    }
-}
-
-@Composable
-fun SegmentedControl(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(2.dp),
-    ) {
-        options.forEachIndexed { index, label ->
-            val selected = index == selectedIndex
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
-                    .clickable { onSelect(index) }
-                    .padding(vertical = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = AppText.captionMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-                    color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun SettingsGroup(
-    title: String,
-    modifier: Modifier = Modifier,
-    footer: String? = null,
-    content: @Composable () -> Unit,
-) {
-    Column(modifier = modifier.fillMaxWidth().padding(top = 20.dp)) {
-        Text(
-            text = title.uppercase(),
-            style = AppText.sectionLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-        )
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surface),
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
         ) {
-            content()
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = CloudTvRed,
+                modifier = Modifier.size(28.dp),
+            )
         }
-        if (!footer.isNullOrBlank()) {
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = title,
+            style = AppText.title3,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        if (!message.isNullOrBlank()) {
+            Spacer(Modifier.height(6.dp))
             Text(
-                text = footer,
-                style = AppText.caption,
+                text = message,
+                style = AppText.footnote,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                textAlign = TextAlign.Center,
             )
         }
     }
 }
 
 @Composable
-fun SettingToggleRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    subtitle: String? = null,
+fun ErrorState(
+    error: CatalogError?,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val titleRes = if (error is CatalogError.Offline) R.string.state_offline_title else R.string.state_error_title
+    val messageRes = when (error) {
+        is CatalogError.Offline -> R.string.state_offline_message
+        is CatalogError.Server -> R.string.state_error_server_message
+        is CatalogError.InvalidResponse -> R.string.state_error_invalid_message
+        else -> R.string.state_error_unknown_message
+    }
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = AppText.body, color = MaterialTheme.colorScheme.onBackground)
-            if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = AppText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(CloudTvRed.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = null,
+                tint = CloudTvRed,
+                modifier = Modifier.size(28.dp),
+            )
         }
-        Spacer(Modifier.width(10.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = AccentOrange,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                uncheckedBorderColor = Color.Transparent,
-            ),
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(titleRes),
+            style = AppText.title3,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(messageRes),
+            style = AppText.footnote,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(20.dp))
+        PrimaryButton(text = stringResource(R.string.action_try_again), onClick = onRetry)
+    }
+}
+
+@Composable
+fun SettingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, CloudTvOutline, RoundedCornerShape(18.dp)),
+    ) {
+        content()
     }
 }
 
@@ -672,149 +816,157 @@ fun SettingsDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp)
-            .height(0.5.dp)
-            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+            .padding(horizontal = 16.dp)
+            .height(1.dp)
+            .background(CloudTvOutline.copy(alpha = 0.65f)),
     )
 }
 
 @Composable
-fun NavRow(
+fun SettingsToggleRow(
     title: String,
-    subtitle: String? = null,
+    subtitle: String?,
+    checked: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .background(if (focused) CloudTvRed.copy(alpha = 0.08f) else Color.Transparent)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Switch,
+                onClick = onClick,
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = AppText.body, color = MaterialTheme.colorScheme.onBackground)
-            if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = AppText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Icon(
-            Icons.Default.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-@Composable
-fun LabeledRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = AppText.body, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        Text(
-            text = value,
-            style = AppText.body,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(max = 190.dp),
-        )
-    }
-}
-
-/** Four PIN dots; shakes briefly whenever [errorNonce] increments. */
-@Composable
-fun PinDots(filled: Int, errorNonce: Int, modifier: Modifier = Modifier) {
-    val shake = remember { Animatable(0f) }
-    LaunchedEffect(errorNonce) {
-        if (errorNonce > 0) {
-            repeat(4) {
-                shake.animateTo(10f, animationSpec = tween(45))
-                shake.animateTo(-10f, animationSpec = tween(45))
-            }
-            shake.animateTo(0f, animationSpec = tween(45))
-        }
-    }
-    Row(
-        modifier = modifier.offset { IntOffset(shake.value.roundToInt(), 0) },
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (index in 0 until 4) {
-            val isFilled = index < filled
-            Box(
-                modifier = Modifier
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .then(
-                        if (isFilled) Modifier.background(MaterialTheme.colorScheme.onBackground)
-                        else Modifier.border(1.5.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.28f), CircleShape)
-                    )
+            Text(
+                text = title,
+                style = AppText.rowTitle,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = subtitle,
+                    style = AppText.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = CloudTvRed,
+                uncheckedThumbColor = CloudTvTextSecondary,
+                uncheckedTrackColor = CloudTvSurfaceHigh,
+                uncheckedBorderColor = CloudTvOutline,
+            ),
+        )
+    }
+}
+
+@Composable
+fun SettingsActionRow(
+    title: String,
+    subtitle: String?,
+    icon: ImageVector? = null,
+    showSpinner: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (focused) CloudTvRed.copy(alpha = 0.08f) else Color.Transparent)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = CloudTvRed,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(14.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = AppText.rowTitle,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = subtitle,
+                    style = AppText.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (showSpinner) {
+            Spacer(Modifier.width(12.dp))
+            CircularProgressIndicator(color = CloudTvRed, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
         }
     }
 }
 
 @Composable
-fun PinKeypad(
-    onDigit: (Char) -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
+fun SettingsChoiceRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
 ) {
-    val rows = listOf(
-        listOf("1", "2", "3"),
-        listOf("4", "5", "6"),
-        listOf("7", "8", "9"),
-        listOf("", "0", "del"),
-    )
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (focused) CloudTvRed.copy(alpha = 0.08f) else Color.Transparent)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (row in rows) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                for (key in row) {
-                    when (key) {
-                        "" -> Spacer(Modifier.size(64.dp))
-                        "del" -> Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .clickable { onDelete() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Default.Backspace,
-                                contentDescription = stringResource(R.string.pin_delete),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-                        else -> Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { onDigit(key[0]) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = key,
-                                style = AppText.title2,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                    }
-                }
-            }
+        Text(
+            text = title,
+            style = AppText.body,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = stringResource(R.string.cd_selected),
+                tint = CloudTvRed,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

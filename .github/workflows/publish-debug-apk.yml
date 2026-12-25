@@ -3,7 +3,7 @@ name: Publish CLOUDTV debug APK for download
 on:
   workflow_dispatch:
   push:
-    branches: [native-kotlin]
+    branches: [native-kotlin, premium-cloudtv]
     paths:
       - ".github/workflows/publish-debug-apk.yml"
 
@@ -28,23 +28,23 @@ jobs:
         run: |
           chmod +x gradlew
           bash ./gradlew --no-daemon --console=plain :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk"
-          ls -lh "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk"
-          apksigner verify --print-certs "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk" | head -6 || true
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CLOUDTV-4.0.0-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/CLOUDTV-4.0.0-debug.apk"
+          apksigner verify --print-certs "$GITHUB_WORKSPACE/CLOUDTV-4.0.0-debug.apk" | head -6 || true
 
       - name: Publish APK to downloads branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TMP="$(mktemp -d)"
-          cp "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk" "$TMP/CLOUDTV-3.1.1-debug.apk"
+          cp "$GITHUB_WORKSPACE/CLOUDTV-4.0.0-debug.apk" "$TMP/CLOUDTV-4.0.0-debug.apk"
           cd "$TMP"
           git init -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -b downloads
-          git add CLOUDTV-3.1.1-debug.apk
-          git commit -q -m "Publish CLOUDTV 3.1.1 live TV debug APK"
+          git add CLOUDTV-4.0.0-debug.apk
+          git commit -q -m "Publish CLOUDTV 4.0.0 premium debug APK"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" downloads
           echo "Published to downloads branch."
 
@@ -52,19 +52,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK="$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk"
-          NOTES="CLOUDTV native Android 3.1.1 debug build (Kotlin, Compose, Media3).
-          Live TV only, redesigned in the Stream House style: Xtream account sign-in, Home with account banner, Explore, Favourites, Recently Watched and Categories, Live TV category grid, channel list/grid layouts with logo initials fallback, channel numbers, TV guide button, long-press actions and view-only sorting, category hide and drag reorder saved per account, search by channel and category, Library favourites/history, TV Guide with replays, full-screen live player with top capsule and PiP, PIN lock and English/Arabic RTL.
-          This build is signed with a stable debug key stored in the repository, so future debug builds install as updates. If an older CLOUDTV debug build signed with a different debug key is installed, uninstall it once before installing this APK.
-          Includes an end-to-end Add Playlist flow test and more generous provider timeouts for large Xtream playlists.
-          No movies, series, subscriptions, downloads or external casting; no channels are bundled.
-          Package: co.cloudtv.app.debug (installs alongside the existing co.cloudtv.app Flutter app).
-          This is a debug-signed build for testing and sideloading, not a store release.
+          APK="$GITHUB_WORKSPACE/CLOUDTV-4.0.0-debug.apk"
+          NOTES="CLOUDTV native Android 4.0.0 debug build (Kotlin, Compose, Media3) — premium CLOUDTV TV experience.
+          Data comes only from the existing CLOUDTV CMS (channels, hero, site_settings, push-register): no Xtream, no M3U, no playlist management, no subscriptions, no bundled channels.
+          Main Live Channels screen with the original CLOUDTV mark and red/charcoal palette, real channel count, category search, favorites shortcut, 2-column category grid with real CMS artwork/counts and CMS ordering.
+          Category detail screen with selected-channel preview, favorite control, in-category search and 2-column channel grid (real logo, name and quality badge parsed from CMS names).
+          Full-screen live player in portrait and landscape with close/channel name/LIVE/measured resolution and fps, previous/play-pause/next within the category, Tracks (real audio/subtitle tracks), Fit (Fit/Fill/Stretch), Info (measured resolution, fps, bitrate, codecs, stream type) and Lock with visible unlock. Single ExoPlayer session, released on leaving, no PiP and no background playback.
+          English default, full Arabic RTL, light/dark/system themes, CLOUDTV push notification toggle, Android TV / Google TV landscape layout with D-pad focus.
+          Signed with the stable debug key stored in the repository so future debug builds install as updates. If an older CLOUDTV debug build signed with a different key is installed, uninstall it once first.
+          Package: co.cloudtv.app.debug (versionName 4.0.0-debug; installs alongside the production co.cloudtv.app app).
+          Debug QA fixtures (QA_SEED) are debug-only and never used in normal launches.
           Build commit: ${GITHUB_SHA}."
-          if gh release view v3.1.1-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v3.1.1-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view v4.0.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v4.0.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create v3.1.1-debug "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "CLOUDTV 3.1.1 - Live TV debug APK" --notes "$NOTES" --prerelease
+            gh release create v4.0.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "CLOUDTV 4.0.0 - Premium TV experience debug APK" --notes "$NOTES" --prerelease
           fi
-          echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v3.1.1-debug/CLOUDTV-3.1.1-debug.apk"
+          echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v4.0.0-debug/CLOUDTV-4.0.0-debug.apk"

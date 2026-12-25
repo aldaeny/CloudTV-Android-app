@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cloudtv_black">#000000</color>
-    <color name="cloudtv_surface">#1C1C1E</color>
-    <color name="cloudtv_accent">#F58A2E</color>
-    <color name="ic_launcher_background">#0B0D12</color>
+    <!-- Original CLOUDTV palette preserved from the existing app. -->
+    <color name="cloudtv_red">#E50914</color>
+    <color name="cloudtv_black">#08090B</color>
+    <color name="cloudtv_surface">#121418</color>
+    <color name="cloudtv_surface_high">#1B1E24</color>
+    <color name="cloudtv_text_secondary">#9A9EA8</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>

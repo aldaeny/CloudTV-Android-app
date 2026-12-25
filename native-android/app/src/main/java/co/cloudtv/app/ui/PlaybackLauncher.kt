@@ -1,14 +1,23 @@
 package co.cloudtv.app.ui
 
 import android.content.Context
-import co.cloudtv.app.data.LiveChannel
+import co.cloudtv.app.data.Channel
 import co.cloudtv.app.player.PlayerActivity
 
 fun launchLive(
     context: Context,
-    channel: LiveChannel,
+    channel: Channel,
     streamUrlOverride: String? = null,
-    isReplay: Boolean = false,
+    qaLandscape: Boolean = false,
+    keepControls: Boolean = false,
 ) {
-    context.startActivity(PlayerActivity.intent(context, channel, streamUrlOverride, isReplay))
+    context.startActivity(
+        PlayerActivity.intent(
+            context = context,
+            channelId = channel.id,
+            streamUrlOverride = streamUrlOverride,
+            qaLandscape = qaLandscape,
+            keepControls = keepControls,
+        )
+    )
 }
