@@ -16,6 +16,7 @@ fun filterChannels(
 ): List<Channel> {
     val normalizedQuery = normalizeSearchText(query)
     return channels.filter { channel ->
+        if (!channel.isActive) return@filter false
         if (playableOnly && !channel.isPlayable) return@filter false
         if (category != null && !channel.category.equals(category, ignoreCase = true)) return@filter false
         if (favoritesOnly && channel.id !in favorites) return@filter false

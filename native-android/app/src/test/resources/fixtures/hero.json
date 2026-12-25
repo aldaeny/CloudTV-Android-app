@@ -1,0 +1,15 @@
+{
+  "count": 1,
+  "slides": [
+    {
+      "id": "05eacb51-48b7-4203-9ab5-a6410a2c9327",
+      "title": "CloudTV",
+      "subtitle": "Live Sports Streaming",
+      "description": "Watch your favorite sports channels live.",
+      "image_url": "https://cnibdnyckyhxukgxyojz.supabase.co/functions/v1/media/hero/05ab6529-7852-451e-9a58-30ba4b7357f7.jpg",
+      "button_text": "Watch Live",
+      "button_url": "/live",
+      "sort_order": 1
+    }
+  ]
+}

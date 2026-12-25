@@ -1,0 +1,9 @@
+{
+  "count": 4,
+  "channels": [
+    {"id":"x1","name":"Beta Sports","logo_url":null,"stream_url":"https://example.test/beta.m3u8","category":"Sports","sort_order":1,"is_active":true,"unexpected_field":"ignored"},
+    {"id":"x2","name":"Hidden Channel","logo_url":null,"stream_url":"https://example.test/hidden.m3u8","category":"News","sort_order":2,"is_active":false},
+    {"id":"x3","name":"Empty Stream","logo_url":null,"stream_url":"","category":"Sports","sort_order":3,"is_active":true},
+    {"id":"x4","name":"Alpha News","logo_url":"https://example.test/alpha.png","stream_url":"https://example.test/alpha.m3u8","category":"News","sort_order":4,"is_active":true}
+  ]
+}
