@@ -18,11 +18,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,6 +65,7 @@ fun TvSettingsScreen(
     onImmersiveChange: (Boolean) -> Unit,
     onNotificationsChange: (Boolean) -> Unit,
     onOpenUrl: (String) -> Unit,
+    focusRestoreTick: Int = 0,
 ) {
     val language by viewModel.language.collectAsStateWithLifecycle()
     val immersiveEnabled by viewModel.immersiveEnabled.collectAsStateWithLifecycle()
@@ -92,6 +93,13 @@ fun TvSettingsScreen(
         withFrameNanos { }
         withFrameNanos { }
         runCatching { initialFocus.requestFocus() }
+    }
+
+    LaunchedEffect(focusRestoreTick) {
+        if (focusRestoreTick > 0) {
+            withFrameNanos { }
+            runCatching { initialFocus.requestFocus() }
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -370,7 +378,7 @@ fun TvSettingsScreen(
                     TvActionButton(
                         text = stringResource(R.string.settings_about_website),
                         onClick = { onOpenUrl("https://cloudtv.co") },
-                        icon = Icons.Rounded.OpenInNew,
+                        icon = Icons.AutoMirrored.Rounded.OpenInNew,
                         primary = false,
                         modifier = Modifier.weight(1f),
                     )

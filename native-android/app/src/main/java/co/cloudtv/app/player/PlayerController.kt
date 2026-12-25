@@ -433,9 +433,10 @@ class PlayerController(
         if (released || backgroundSuspended) return
         bufferWatchJob?.cancel()
         val online = networkMonitor.isOnline.value
+        val httpCode = error.httpStatusCodeInCause()
         val mapped = classifyPlaybackError(
             online = online,
-            httpAccessError = error.isHttpAccessDenied() || error.isHttpGone(),
+            httpAccessError = httpCode != null && httpCode in SESSION_REFRESH_HTTP_CODES,
             ioFailure = error.hasIOExceptionInCause(),
         )
         val current = _state.value ?: return
@@ -633,11 +634,14 @@ class PlayerController(
         player = null
     }
 
-    private fun PlaybackException.isHttpAccessDenied(): Boolean =
-        this is HttpDataSource.InvalidResponseCodeException && responseCode == 401
-
-    private fun PlaybackException.isHttpGone(): Boolean =
-        this is HttpDataSource.InvalidResponseCodeException && responseCode in listOf(403, 404, 410)
+    private fun PlaybackException.httpStatusCodeInCause(): Int? {
+        var cause: Throwable? = this
+        while (cause != null) {
+            if (cause is HttpDataSource.InvalidResponseCodeException) return cause.responseCode
+            cause = cause.cause
+        }
+        return null
+    }
 
     private fun PlaybackException.hasIOExceptionInCause(): Boolean {
         var cause: Throwable? = this
@@ -651,5 +655,6 @@ class PlayerController(
     companion object {
         const val MAX_AUTO_RETRIES = 2
         const val SLOW_BUFFER_THRESHOLD_MS = 9_000L
+        private val SESSION_REFRESH_HTTP_CODES = setOf(401, 403, 404, 410)
     }
 }

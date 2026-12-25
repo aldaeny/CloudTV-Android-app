@@ -62,6 +62,6 @@ class LocalStoreTest {
         val store = LocalStore(context)
         assertThat(store.immersiveEnabled.value).isTrue()
         assertThat(store.notificationsEnabled.value).isFalse()
-        assertThat(store.language.value).isAnyOf("en", "ar")
+        assertThat(listOf("en", "ar")).contains(store.language.value)
     }
 }

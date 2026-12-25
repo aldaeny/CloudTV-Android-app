@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import co.cloudtv.app.data.Catalog
@@ -106,7 +107,7 @@ class HomeAndLiveUiTest {
         composeRule.onAllNodesWithText("beIN SPORTS 1")[0].performClick()
         assertThat(clicked.firstOrNull()?.id).isEqualTo("c1")
 
-        composeRule.onNodeWithText("News").performClick()
+        composeRule.onNodeWithTag("category-News").performClick()
         assertThat(selectedCategory).isEqualTo("News")
     }
 

@@ -183,6 +183,7 @@ fun TvShell(
                                 onImmersiveChange = onImmersiveChange,
                                 onNotificationsChange = onNotificationsChange,
                                 onOpenUrl = onOpenUrl,
+                                focusRestoreTick = focusRestoreTick,
                             )
                         }
                     }

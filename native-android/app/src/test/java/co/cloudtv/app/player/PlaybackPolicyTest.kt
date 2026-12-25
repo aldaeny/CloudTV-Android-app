@@ -34,7 +34,7 @@ class PlaybackPolicyTest {
     @Test
     fun `automatic retries are bounded to two attempts`() {
         assertThat(PlayerController.MAX_AUTO_RETRIES).isEqualTo(2)
-        assertThat(PlaybackError.entries).contains(PlaybackError.Ended)
-        assertThat(ResizeMode.entries).containsExactly(ResizeMode.FIT, ResizeMode.FILL).inOrder()
+        assertThat(PlaybackError.values().toList()).contains(PlaybackError.Ended)
+        assertThat(ResizeMode.values().toList()).containsExactly(ResizeMode.FIT, ResizeMode.FILL).inOrder()
     }
 }
