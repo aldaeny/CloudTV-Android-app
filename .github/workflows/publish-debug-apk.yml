@@ -28,22 +28,23 @@ jobs:
         run: |
           chmod +x gradlew
           bash ./gradlew --no-daemon --console=plain :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CLOUDTV-3.1.0-debug.apk"
-          ls -lh "$GITHUB_WORKSPACE/CLOUDTV-3.1.0-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk"
+          apksigner verify --print-certs "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk" | head -6 || true
 
       - name: Publish APK to downloads branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TMP="$(mktemp -d)"
-          cp "$GITHUB_WORKSPACE/CLOUDTV-3.1.0-debug.apk" "$TMP/CLOUDTV-3.1.0-debug.apk"
+          cp "$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk" "$TMP/CLOUDTV-3.1.1-debug.apk"
           cd "$TMP"
           git init -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -b downloads
-          git add CLOUDTV-3.1.0-debug.apk
-          git commit -q -m "Publish CLOUDTV 3.1.0 live TV debug APK"
+          git add CLOUDTV-3.1.1-debug.apk
+          git commit -q -m "Publish CLOUDTV 3.1.1 live TV debug APK"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" downloads
           echo "Published to downloads branch."
 
@@ -51,17 +52,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK="$GITHUB_WORKSPACE/CLOUDTV-3.1.0-debug.apk"
-          NOTES="CLOUDTV native Android 3.1.0 debug build (Kotlin, Compose, Media3).
-          Live TV only, redesigned in the Stream House style: Xtream account sign-in, Home with account banner, Explore, Favourites, Recently Watched and Categories, Live TV category grid, channel list/grid layouts with logo initials fallback, channel numbers, TV guide button, long-press actions and view-only sorting (provider order, name, favourites first, recently watched first), category hide and drag reorder (saved per account), search by channel and category, Library favourites/history, TV Guide with replays, full-screen live player with top capsule and PiP, PIN lock and English/Arabic RTL.
+          APK="$GITHUB_WORKSPACE/CLOUDTV-3.1.1-debug.apk"
+          NOTES="CLOUDTV native Android 3.1.1 debug build (Kotlin, Compose, Media3).
+          Live TV only, redesigned in the Stream House style: Xtream account sign-in, Home with account banner, Explore, Favourites, Recently Watched and Categories, Live TV category grid, channel list/grid layouts with logo initials fallback, channel numbers, TV guide button, long-press actions and view-only sorting, category hide and drag reorder saved per account, search by channel and category, Library favourites/history, TV Guide with replays, full-screen live player with top capsule and PiP, PIN lock and English/Arabic RTL.
+          This build is signed with a stable debug key stored in the repository, so future debug builds install as updates. If an older CLOUDTV debug build signed with a different debug key is installed, uninstall it once before installing this APK.
           No movies, series, subscriptions, downloads or external casting; no channels are bundled.
           Package: co.cloudtv.app.debug (installs alongside the existing co.cloudtv.app Flutter app).
           This is a debug-signed build for testing and sideloading, not a store release.
           Build commit: ${GITHUB_SHA}."
-          if gh release view v3.1.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v3.1.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view v3.1.1-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v3.1.1-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create v3.1.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "CLOUDTV 3.1.0 - Live TV debug APK" --notes "$NOTES" --prerelease
+            gh release create v3.1.1-debug "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "CLOUDTV 3.1.1 - Live TV debug APK" --notes "$NOTES" --prerelease
           fi
-          echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v3.1.0-debug/CLOUDTV-3.1.0-debug.apk"
+          echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v3.1.1-debug/CLOUDTV-3.1.1-debug.apk"
