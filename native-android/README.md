@@ -214,10 +214,14 @@ cd native-android
   filtering, Arabic normalization, error classification, persistence, RTL and translations.
 - `HomeAndLiveUiTest` (Robolectric + Compose) renders Home and Live TV, checks no announcements
   on Home, checks unavailable channels are disabled, and exercises category/playback callbacks.
-- `PlayerPlaybackInstrumentedTest` plays the real authorized test streams
-  (`https://stream.cloudtv.co/hls/ch1/index.m3u8` → `.../ch2/index.m3u8`), checks the same
-  ExoPlayer instance is reused on channel switch, checks the media item URI changed, then
-  releases and asserts the player is idle with zero media items.
+- `PlayerPlaybackInstrumentedTest` plays the real authorized **Al Jazeera** CLOUDTV stream
+  (`https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8`), checks the same ExoPlayer
+  instance is reused on a channel switch to the first variant playlist of the same authorized
+  stream (`/AJA/01.m3u8`), checks the media item URI changed, then releases and asserts the
+  player is idle with zero media items. Al Jazeera is used because `stream.cloudtv.co` resolves
+  to the private address `192.168.254.2` and `vlue.tv` returns HTTP 403 from GitHub-hosted
+  runners; the production app still plays the exact `stream_url` supplied by the CMS for every
+  channel. See [docs/API_INTEGRATION_REPORT.md](docs/API_INTEGRATION_REPORT.md) section 6.
 - `CloudTvApiInstrumentedTest` loads the live catalog from inside a debug build.
 
 GitHub Actions workflows:
@@ -226,7 +230,29 @@ GitHub Actions workflows:
   APK/AAB, report artifacts.
 - `.github/workflows/qa-emulator.yml` — API 34 emulator, `connectedDebugAndroidTest`, and
   real screenshots of mobile and TV (force-TV debug mode) in English and Arabic. Screenshots
-  are uploaded as the `cloudtv-native-screenshots` artifact.
+  are uploaded as the `cloudtv-native-screenshots` artifact and published to the
+  [`qa-screenshots` branch](https://github.com/aldaeny/CloudTV-Android-app/tree/qa-screenshots).
+
+## Verified build artifacts and runs
+
+Final verified code commit: `212c84b` on `native-kotlin` (see
+[docs/TEST_REPORT.md](docs/TEST_REPORT.md) for full results and untested items).
+
+- Build, 34 JVM tests, lint, APK/AAB:
+  [run 51817178736](https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51817178736)
+  - [Debug APK artifact](https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51817178736/artifacts/17861290935)
+    (`app-debug.apk`, 23 MB, application ID `co.cloudtv.app.debug`; the ZIP also contains the
+    exact path `app/build/outputs/apk/debug/app-debug.apk`)
+  - [Release APK + AAB artifact](https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51817178736/artifacts/17860463535)
+    (`app-release-unsigned.apk` 3.4 MB and `app-release.aab` 6.6 MB)
+  - [Test + lint reports](https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51817178736/artifacts/17861685165)
+- Emulator QA, 2 instrumented tests, 13 screenshots:
+  [run 51817178754](https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51817178754)
+  - [Screenshots artifact](https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51817178754/artifacts/17861660782)
+  - [Screenshots on the `qa-screenshots` branch](https://github.com/aldaeny/CloudTV-Android-app/tree/qa-screenshots)
+  - [Emulator test reports](https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51817178754/artifacts/17861425909)
+
+GitHub artifact downloads may require signing in to GitHub.
 
 ## QA-only debug intent extras
 
@@ -243,9 +269,20 @@ Only read in debug builds:
 ## Known limits and honest status
 
 See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the final run results and untested items.
-The main limits are: no physical Android TV/Google TV hardware was available (TV flows are
-verified with emulator TV-mode screenshots, D-pad handling in code and unit/UI tests); the
-CLOUDTV CMS exposes no match schedule, VOD, DASH or DRM metadata; release artifacts are
-unsigned unless the existing keystore is supplied; FCM delivery/token registration depends on
-Firebase registration of the final package/signing certificate and was not exercised
-end-to-end without sender credentials.
+The main limits are:
+
+- No physical Android TV/Google TV or phone hardware was available. TV flows were verified on
+  an API 34 emulator in TV mode (forced TV shell, landscape, 540dp logical height), through
+  D-pad focus screenshots and code/unit/UI tests, not with a physical remote.
+- `stream.cloudtv.co` resolves to `192.168.254.2` and is unreachable from public CI;
+  `vlue.tv` returns HTTP 403 from CI. Al Jazeera's authorized stream is reachable, so it is
+  used for the real playback proof; the app surfaces buffering + Retry for unreachable
+  streams. CLOUDTV should review these stream-host/CDN behaviours.
+- The CLOUDTV CMS exposes no match schedule, VOD, DASH or DRM metadata; the player includes
+  HLS/DASH modules and track menus but only HLS live content exists to test.
+- Release artifacts are unsigned unless the existing production keystore is supplied as
+  Gradle properties; no replacement keystore was created.
+- FCM client identifiers are preserved from the published `co.cloudtv.app` Flutter APK and
+  push registration is implemented, but end-to-end delivery/token registration depends on
+  Firebase registration of the final package/signing certificate and was not exercised with
+  sender credentials.

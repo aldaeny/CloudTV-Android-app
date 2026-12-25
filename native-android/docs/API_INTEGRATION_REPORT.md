@@ -205,7 +205,35 @@ JSON; they are not treated as API routes.
 6. **Public API schema / OpenAPI.** `rest/v1/` requires a secret key; contracts were verified
    from actual published client requests and live responses, not from a published spec.
 
-## 6. Security and data-handling notes
+## 6. Playback stream reachability observed during QA
+
+The channel API is healthy, but on 2026-12-25 the stream hosts showed these external
+behaviours from GitHub-hosted runners (public Internet, US region):
+
+| CMS stream host | Channels using it | Observation from CI |
+| --- | --- | --- |
+| `stream.cloudtv.co` | beIN SPORTS 1–8, LaLiga 1/2, AD SPORT 1 HD, Starzplay Sports 2, Thamanyah 1–3 | DNS resolves to `192.168.254.2` (an RFC 1918 private address). Connections time out from the public CI network. |
+| `vlue.tv` | Starzplay Sports 1, Al Rabiaa Sports 2, Alkass One, Al Sharqiya News | HTTP 403 Forbidden with plain, browser-like and `Referer: https://cloudtv.co/` requests from CI. |
+| `live-hls-apps-aja-fa.getaj.net` | Al Jazeera | HTTP 200 master playlist, variant playlist and MPEG-TS segments; segment fetch completes in < 0.2 s. |
+
+Consequences and how the app handles them honestly:
+
+- The app never alters or proxies CMS stream URLs. Every playable channel is exposed with the
+  URL supplied by CLOUDTV; unavailable or unreachable streams surface the player's buffering
+  state, the "Still buffering… Check your connection or try again" hint with Retry after 9 s,
+  and bounded automatic retries for errors. If a stream fails with 401/403/404/410 or network
+  errors, the app re-reads `/functions/v1/channels` and retries with the fresh URL.
+- The emulator playback proof uses **Al Jazeera**, a real CLOUDTV catalog channel whose
+  authorized stream is reachable from CI. The same-player channel switch is exercised on the
+  first variant playlist of that same authorized Al Jazeera master (`/AJA/01.m3u8`) because
+  no second CMS stream host is reachable from the CI network. This is a test-environment
+  constraint, not a hardcoded production mapping; the production app always plays the exact
+  `stream_url` values returned by the CMS.
+- The stream host findings should be treated as an infrastructure/CDN item for CLOUDTV to
+  review (private-IP DNS record for `stream.cloudtv.co`, and `vlue.tv` 403 for non-browser
+  clients); the native app respects whatever authorized URL the CMS publishes.
+
+## 7. Security and data-handling notes
 
 - Production network security config disables cleartext traffic; debug builds allow cleartext
   only for `localhost`, `127.0.0.1` and `10.0.2.2` so local mock servers work.
