@@ -341,12 +341,6 @@ fun CategoryTile(
             Spacer(Modifier.height(3.dp))
             Text(text = countText, style = AppText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(
-            Icons.Default.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.size(18.dp),
-        )
     }
 }
 
