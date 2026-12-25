@@ -139,12 +139,15 @@ private fun LiveContent(
     val columns = gridColumnsForWidthDp(config.screenWidthDp)
     val isTv = LocalIsTv.current
     val firstFocus = remember { FocusRequester() }
+    var firstCardFocused by remember { mutableStateOf(false) }
 
     LaunchedEffect(isTv, categories.isNotEmpty()) {
         if (isTv && categories.isNotEmpty()) {
-            repeat(10) {
-                if (runCatching { firstFocus.requestFocus() }.isSuccess) return@LaunchedEffect
-                delay(120)
+            repeat(40) {
+                if (!firstCardFocused) {
+                    runCatching { firstFocus.requestFocus() }
+                }
+                delay(150)
             }
         }
     }
@@ -286,6 +289,9 @@ private fun LiveContent(
                     countText = channelCountLabel(category.channelCount),
                     onClick = { onOpenCategory(category.name) },
                     modifier = if (isTv && index == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                    onFocusChanged = { focused ->
+                        if (index == 0) firstCardFocused = focused
+                    },
                 )
             }
         }

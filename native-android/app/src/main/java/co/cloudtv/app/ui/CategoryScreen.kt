@@ -103,10 +103,12 @@ fun CategoryScreen(
     val selectedFocus = remember { FocusRequester() }
     val lifecycleOwner = LocalLifecycleOwner.current
     var focusNonce by remember { mutableStateOf(0) }
+    var selectedFocused by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, isTv, selectedChannel?.id) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && isTv) {
+                selectedFocused = false
                 focusNonce++
             }
         }
@@ -115,9 +117,11 @@ fun CategoryScreen(
     }
     LaunchedEffect(isTv, selectedChannel?.id, filtered.size, focusNonce) {
         if (isTv && selectedChannel != null && filtered.any { it.id == selectedChannel.id }) {
-            repeat(10) {
-                if (runCatching { selectedFocus.requestFocus() }.isSuccess) return@LaunchedEffect
-                delay(120)
+            repeat(40) {
+                if (!selectedFocused) {
+                    runCatching { selectedFocus.requestFocus() }
+                }
+                delay(150)
             }
         }
     }
@@ -237,6 +241,7 @@ fun CategoryScreen(
                             if (channel.isPlayable) onPlay(channel)
                         },
                         onToggleFavorite = onToggleFavorite,
+                        onSelectedFocusChanged = { selectedFocused = it },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
@@ -286,6 +291,7 @@ fun CategoryScreen(
                         if (channel.isPlayable) onPlay(channel)
                     },
                     onToggleFavorite = onToggleFavorite,
+                    onSelectedFocusChanged = { selectedFocused = it },
                     modifier = Modifier.fillMaxSize().weight(1f),
                 )
             }
@@ -305,6 +311,7 @@ private fun CategoryChannelGrid(
     contentPadding: PaddingValues,
     onSelect: (Channel) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onSelectedFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -325,6 +332,9 @@ private fun CategoryChannelGrid(
                 onClick = { onSelect(channel) },
                 onToggleFavorite = { onToggleFavorite(channel.id) },
                 modifier = if (isTv && isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
+                onFocusChanged = { focused ->
+                    if (isSelected) onSelectedFocusChanged(focused)
+                },
             )
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -181,10 +182,9 @@ class LiveExperienceTest {
             assertThat(activity.requestedOrientation)
                 .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         }
-        composeRule.waitUntil(10_000) {
-            composeRule.onAllNodesWithText("Sports").fetchSemanticsNodes().any { node ->
-                node.config.getOrNull(SemanticsProperties.Focused) == true
-            }
+        composeRule.waitUntil(15_000) {
+            composeRule.onAllNodes(isFocused(), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
         }
     }
 

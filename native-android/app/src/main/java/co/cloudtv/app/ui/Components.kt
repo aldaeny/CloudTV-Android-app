@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -188,6 +189,7 @@ fun CategoryCard(
     countText: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onFocusChanged: (Boolean) -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -195,6 +197,7 @@ fun CategoryCard(
     val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
+            .onFocusChanged { onFocusChanged(it.isFocused) }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -311,6 +314,7 @@ fun ChannelCard(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    onFocusChanged: (Boolean) -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -324,6 +328,7 @@ fun ChannelCard(
     val borderWidth = if (focused || selected) 2.dp else 1.dp
     Box(
         modifier = modifier
+            .onFocusChanged { onFocusChanged(it.isFocused) }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
