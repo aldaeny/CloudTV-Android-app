@@ -76,25 +76,40 @@ jobs:
           fi
           exit "$status"
 
-      - name: Lint, assemble debug and build release outputs
+      - name: Lint debug
+        working-directory: native-android
+        run: |
+          set +e
+          timeout 900 bash ./gradlew --no-daemon --console=plain :app:lintDebug > /tmp/lint.log 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "===== LINT FAILURE (tail of console) ====="
+            tail -20 /tmp/lint.log || true
+            if [ -f app/build/reports/lint-results-debug.txt ]; then
+              echo "===== LINT ERRORS ====="
+              grep -n -E ": Error:" app/build/reports/lint-results-debug.txt | head -80 || true
+              echo "===== LINT ERROR DETAILS ====="
+              grep -n -B2 -A8 ": Error:" app/build/reports/lint-results-debug.txt | head -160 || true
+            fi
+            exit "$status"
+          fi
+          echo "Lint passed."
+
+      - name: Assemble debug and build release outputs
         working-directory: native-android
         run: |
           set +e
           timeout 1200 bash ./gradlew --no-daemon --console=plain \
-            :app:lintDebug :app:assembleDebug :app:assembleRelease :app:bundleRelease > /tmp/build.log 2>&1
+            :app:assembleDebug :app:assembleRelease :app:bundleRelease > /tmp/build.log 2>&1
           status=$?
           if [ "$status" -ne 0 ]; then
-            echo "===== BUILD / LINT FAILURE ====="
-            grep -n -E "What went wrong|FAILURE:|> Task .* FAILED|Execution failed|Lint found|Error:|error:" -A 5 /tmp/build.log | head -140 || true
-            echo "===== TAIL ====="
-            tail -50 /tmp/build.log || true
-            if [ -f app/build/reports/lint-results-debug.txt ]; then
-              echo "===== LINT TEXT REPORT (head) ====="
-              head -100 app/build/reports/lint-results-debug.txt || true
-            fi
+            echo "===== BUILD TAIL ====="
+            tail -30 /tmp/build.log || true
+            echo "===== BUILD FAILURE SUMMARY ====="
+            grep -n -E "What went wrong|> Task .* FAILED|Missing class|Error:|error:|Caused by:" -A 6 /tmp/build.log | head -120 || true
             exit "$status"
           fi
-          echo "Lint, debug APK and release outputs built."
+          echo "Debug APK and release outputs built."
           ls -lh app/build/outputs/apk/debug/app-debug.apk || true
           ls -lh app/build/outputs/apk/release/ || true
           ls -lh app/build/outputs/bundle/release/ || true
