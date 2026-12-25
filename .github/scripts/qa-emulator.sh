@@ -18,6 +18,13 @@ cd "$ROOT" || exit 1
 echo "===== INSTRUMENTED TEST SUMMARY ====="
 grep -E "Tests? on .* (passed|failed)|FAILED|Starting [0-9]+ tests|Finished [0-9]+ tests|BUILD (SUCCESSFUL|FAILED)|There were failing tests" /tmp/instrumented-tests.log | tail -40
 
+if [ "$TEST_STATUS" -ne 0 ]; then
+  echo "===== INSTRUMENTED FAILURE DETAILS ====="
+  grep -R -h -A 14 "<failure" "$ROOT/native-android/app/build/outputs/androidTest-results" 2>/dev/null | head -100
+  echo "===== INSTRUMENTED LOG (failure context) ====="
+  grep -n -E "FAILED|AssertionError|ComparisonFailure|expected|but was|Timed out|Playback of|Exception" /tmp/instrumented-tests.log | head -60
+fi
+
 if ! adb shell pm list packages | grep -q co.cloudtv.app.debug; then
   echo "App not installed by connected tests; installing debug APK for screenshots."
   adb install -r "$ROOT/native-android/app/build/outputs/apk/debug/app-debug.apk"

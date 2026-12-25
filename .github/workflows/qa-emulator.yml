@@ -19,6 +19,8 @@ jobs:
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -75,6 +77,27 @@ jobs:
           path: qa/screenshots/
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Publish screenshots to qa-screenshots branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(ls -A qa/screenshots 2>/dev/null)" ]; then
+            echo "No screenshots to publish."
+            exit 0
+          fi
+          TMP="$(mktemp -d)"
+          cp -r qa/screenshots "$TMP/screenshots"
+          cd "$TMP"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b qa-screenshots
+          git add screenshots
+          git commit -q -m "Update CLOUDTV native QA screenshots"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" qa-screenshots
+          echo "Published screenshots to qa-screenshots branch."
 
       - name: Upload emulator test reports
         if: always()
