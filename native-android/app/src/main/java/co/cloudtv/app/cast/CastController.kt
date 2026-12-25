@@ -31,7 +31,7 @@ class CastController(
             (session as? CastSession)?.let(onCastStarted)
         }
 
-        override fun onSessionEnded(session: Session, sessionId: String) {
+        override fun onSessionEnded(session: Session, error: Int) {
             onCastEnded()
         }
 
@@ -49,14 +49,14 @@ class CastController(
 
     fun start() {
         try {
-            castContext?.sessionManager?.addListener(listener)
+            castContext?.sessionManager?.addSessionManagerListener(listener)
         } catch (_: Exception) {
         }
     }
 
     fun stop() {
         try {
-            castContext?.sessionManager?.removeListener(listener)
+            castContext?.sessionManager?.removeSessionManagerListener(listener)
         } catch (_: Exception) {
         }
     }
