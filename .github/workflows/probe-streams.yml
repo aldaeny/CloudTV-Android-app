@@ -1,0 +1,60 @@
+name: Probe CLOUDTV HLS streams
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-kotlin]
+    paths:
+      - .github/workflows/probe-streams.yml
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe live stream playlists from GitHub network
+        run: |
+          python3 - <<'PY'
+          import time, urllib.request, urllib.error, urllib.parse
+          urls = {
+            "ch1": "https://stream.cloudtv.co/hls/ch1/index.m3u8",
+            "ch2": "https://stream.cloudtv.co/hls/ch2/index.m3u8",
+            "aljazeera": "https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8",
+            "sharqiya": "https://vlue.tv/hls/06fcebdc-011e-566e-b3ab-74182264cb10/index.m3u8",
+            "starzplay1": "https://vlue.tv/hls/686fa1d8-5ba2-5e1e-ab37-770c1333c84b/8pV6W0vRhJYAE3WvYwLGWfBoYMuJRJ1p.JnZXbJAgqRiAHaFUEsUertTElrP4nFc0fnPFn4t7DH8/index.m3u8",
+          }
+          headers = {"User-Agent": "ExoPlayerLib/1.5.1 (Linux; Android 14)"}
+          def get(url, limit=512*1024):
+              req = urllib.request.Request(url, headers=headers)
+              t0 = time.time()
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  data = r.read(limit)
+                  return r.status, r.headers.get("Content-Type"), time.time()-t0, data.decode("utf-8", "replace")
+          for name, master_url in urls.items():
+              print("=====", name, master_url)
+              try:
+                  status, ctype, dt, text = get(master_url)
+                  lines = [l.strip() for l in text.splitlines() if l.strip()]
+                  print("master", status, ctype, round(dt,2), "lines", len(lines), "first", lines[:3])
+                  variant_url = master_url
+                  if any(l.startswith("#EXT-X-STREAM-INF") for l in lines):
+                      for i,l in enumerate(lines):
+                          if l.startswith("#EXT-X-STREAM-INF") and i+1 < len(lines):
+                              variant_url = urllib.parse.urljoin(master_url, lines[i+1]); break
+                      print("variant", variant_url)
+                      status, ctype, dt, text = get(variant_url)
+                      lines = [l.strip() for l in text.splitlines() if l.strip()]
+                      print("variant", status, ctype, round(dt,2), "lines", len(lines), "first", lines[:4])
+                  seg = None
+                  for l in lines:
+                      if not l.startswith("#"):
+                          seg = l; break
+                  if seg:
+                      seg_url = urllib.parse.urljoin(variant_url, seg)
+                      print("segment", seg_url)
+                      status, ctype, dt, chunk = get(seg_url, 32*1024)
+                      print("segment", status, ctype, round(dt,2), "bytes>=", len(chunk))
+                  else:
+                      print("no segment found; playlist:", text[:400])
+              except Exception as e:
+                  print("ERROR", type(e).__name__, str(e))
+          PY
