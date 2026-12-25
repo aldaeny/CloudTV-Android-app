@@ -1,5 +1,6 @@
 package co.cloudtv.app.ui
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -191,10 +192,11 @@ private fun HomeContent(
     val recentChannels = state.prefs.history.mapNotNull { entry -> channelById[entry.id]?.let { entry to it } }
     val visibleCategories = co.cloudtv.app.data.CatalogPolicy.visibleCategories(cache.categories, state.prefs)
     val user = state.profile?.user
+    val bannerText = accountBannerText(state)
+    val counts = remember(cache.channels) { cache.channels.groupingBy { it.categoryId }.eachCount() }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
         // 1. Account banner
-        val bannerText = accountBannerText(state)
         if (bannerText != null) {
             item {
                 Row(
@@ -316,7 +318,6 @@ private fun HomeContent(
         // 5. Categories
         if (visibleCategories.isNotEmpty()) {
             item { SectionHeader(title = stringResource(R.string.home_categories)) }
-            val counts = remember(cache.channels) { cache.channels.groupingBy { it.categoryId }.eachCount() }
             item {
                 Column(
                     modifier = Modifier.padding(horizontal = 20.dp),
