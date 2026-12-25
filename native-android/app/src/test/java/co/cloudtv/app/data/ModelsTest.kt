@@ -93,7 +93,7 @@ class ModelsTest {
         )
         val sports = catalog.categories.first { it.name == "Sports" }
         assertThat(sports.artworkLogoUrl).isEqualTo("https://cdn.example/b.png")
-        assertThat(sports.initials).isEqualTo("S")
+        assertThat(sports.initials).isEqualTo("SP")
         val kids = catalog.categories.first { it.name == "Kids & Family" }
         assertThat(kids.initials).isEqualTo("K&")
     }

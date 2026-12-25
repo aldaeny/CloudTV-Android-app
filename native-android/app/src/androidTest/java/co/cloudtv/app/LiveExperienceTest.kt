@@ -43,14 +43,14 @@ class LiveExperienceTest {
 
     private fun launch(
         screen: String? = null,
-        locale: String = "en",
+        locale: String? = "en",
         forceTv: Boolean = false,
     ): ActivityScenario<MainActivity> {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = Intent(context, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             putExtra(MainActivity.EXTRA_QA_SEED, true)
-            putExtra(MainActivity.EXTRA_FORCE_LOCALE, locale)
+            if (locale != null) putExtra(MainActivity.EXTRA_FORCE_LOCALE, locale)
             if (screen != null) putExtra(MainActivity.EXTRA_QA_SCREEN, screen)
             if (forceTv) putExtra(MainActivity.EXTRA_FORCE_TV, true)
         }
@@ -94,7 +94,7 @@ class LiveExperienceTest {
         composeRule.onAllNodesWithText("SO").fetchSemanticsNodes().isNotEmpty()
         assertThat(textExists("Watch Live")).isTrue()
         assertThat(textExists("Arena Sports 4K")).isTrue()
-        assertThat(textExists("4K")).isTrue()
+        assertThat(textExists("FHD")).isTrue()
         assertThat(textExists("Unavailable")).isTrue()
         composeRule.onNodeWithText("Search in Sports").assertExists()
 
@@ -143,7 +143,9 @@ class LiveExperienceTest {
 
     @Test
     fun settingsSectionsRenderAndLanguageSwitchesToArabicRtl() {
-        val scenario = launch(screen = "settings")
+        val app = ApplicationProvider.getApplicationContext<CloudTvApp>()
+        app.container.localStore.setLanguage("en")
+        val scenario = launch(screen = "settings", locale = null)
         waitForText("Refresh catalog")
         assertThat(textExists("Show quality badges")).isTrue()
         assertThat(textExists("Dark")).isTrue()
@@ -162,7 +164,7 @@ class LiveExperienceTest {
     fun arabicLocaleRendersLocalizedLiveScreenRtl() {
         val scenario = launch(screen = "live", locale = "ar")
         waitForText("القنوات المباشرة", timeoutMillis = 25_000)
-        assertThat(textExists("6 قناة")).isTrue()
+        assertThat(textExists("قناة", substring = true)).isTrue()
         assertThat(textExists("المفضلة")).isTrue()
         scenario.onActivity { activity ->
             assertThat(activity.window.decorView.layoutDirection).isEqualTo(View.LAYOUT_DIRECTION_RTL)

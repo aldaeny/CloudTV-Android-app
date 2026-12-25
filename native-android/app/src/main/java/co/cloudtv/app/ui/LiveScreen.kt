@@ -75,6 +75,7 @@ import co.cloudtv.app.ui.theme.CloudTvRed
 import co.cloudtv.app.ui.theme.LocalIsTv
 import co.cloudtv.app.util.formatCount
 import co.cloudtv.app.util.gridColumnsForWidthDp
+import kotlinx.coroutines.delay
 
 @Composable
 fun LiveScreen(
@@ -131,15 +132,20 @@ private fun LiveContent(
     onOpenCategory: (String) -> Unit,
     onOpenFavorites: () -> Unit,
 ) {
+    val config = LocalConfiguration.current
     val catalog = catalogState.catalog
+    val landscape = config.screenWidthDp > config.screenHeightDp
     val categories = remember(catalog, query) { catalog.categoriesMatching(query) }
-    val columns = gridColumnsForWidthDp(LocalConfiguration.current.screenWidthDp)
+    val columns = gridColumnsForWidthDp(config.screenWidthDp)
     val isTv = LocalIsTv.current
     val firstFocus = remember { FocusRequester() }
 
-    LaunchedEffect(isTv) {
+    LaunchedEffect(isTv, categories.isNotEmpty()) {
         if (isTv && categories.isNotEmpty()) {
-            runCatching { firstFocus.requestFocus() }
+            repeat(10) {
+                if (runCatching { firstFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+                delay(120)
+            }
         }
     }
 
@@ -151,48 +157,83 @@ private fun LiveContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BrandMark()
-                    Spacer(Modifier.weight(1f))
-                    RefreshIconButton(refreshing = catalogState.refreshing, onClick = onRefresh)
-                }
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = stringResource(R.string.live_title),
-                    style = AppText.bigTitle,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(CloudTvRed),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = channelCountLabel(catalog.channels.size),
-                        style = AppText.footnote,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                SearchField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    placeholder = stringResource(R.string.live_category_search_hint),
-                )
-                if (catalogState.error != null) {
+            if (landscape) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BrandMark(markSize = 28.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Text(
+                            text = stringResource(R.string.live_title),
+                            style = AppText.screenTitle,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        LiveCountRow(catalog.channels.size)
+                        Spacer(Modifier.width(12.dp))
+                        RefreshIconButton(refreshing = catalogState.refreshing, onClick = onRefresh)
+                    }
                     Spacer(Modifier.height(10.dp))
-                    RefreshErrorBanner()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        SearchField(
+                            value = query,
+                            onValueChange = onQueryChange,
+                            placeholder = stringResource(R.string.live_category_search_hint),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (query.isBlank()) {
+                            ShortcutPill(
+                                icon = Icons.Default.Favorite,
+                                label = stringResource(R.string.live_favorites_shortcut),
+                                count = state.favorites.size,
+                                onClick = onOpenFavorites,
+                            )
+                        }
+                    }
+                    if (catalogState.error != null) {
+                        Spacer(Modifier.height(10.dp))
+                        RefreshErrorBanner()
+                    }
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BrandMark()
+                        Spacer(Modifier.weight(1f))
+                        RefreshIconButton(refreshing = catalogState.refreshing, onClick = onRefresh)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = stringResource(R.string.live_title),
+                        style = AppText.bigTitle,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    LiveCountRow(catalog.channels.size)
+                    Spacer(Modifier.height(14.dp))
+                    SearchField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        placeholder = stringResource(R.string.live_category_search_hint),
+                    )
+                    if (catalogState.error != null) {
+                        Spacer(Modifier.height(10.dp))
+                        RefreshErrorBanner()
+                    }
                 }
             }
         }
@@ -209,7 +250,7 @@ private fun LiveContent(
             }
         }
 
-        if (query.isBlank()) {
+        if (query.isBlank() && !landscape) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     ShortcutPill(
@@ -248,6 +289,25 @@ private fun LiveContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LiveCountRow(count: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(CloudTvRed),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = channelCountLabel(count),
+            style = AppText.footnote,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
 }
 

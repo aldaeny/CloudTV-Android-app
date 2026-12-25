@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -66,6 +68,7 @@ import co.cloudtv.app.ui.theme.CloudTvRed
 import co.cloudtv.app.ui.theme.LocalIsTv
 import co.cloudtv.app.util.formatCount
 import co.cloudtv.app.util.gridColumnsForWidthDp
+import kotlinx.coroutines.delay
 
 @Composable
 fun CategoryScreen(
@@ -99,25 +102,37 @@ fun CategoryScreen(
     val isTv = LocalIsTv.current
     val selectedFocus = remember { FocusRequester() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    var focusNonce by remember { mutableStateOf(0) }
 
     DisposableEffect(lifecycleOwner, isTv, selectedChannel?.id) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && isTv) {
-                runCatching { selectedFocus.requestFocus() }
+                focusNonce++
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(isTv, selectedChannel?.id, filtered.size) {
+    LaunchedEffect(isTv, selectedChannel?.id, filtered.size, focusNonce) {
         if (isTv && selectedChannel != null && filtered.any { it.id == selectedChannel.id }) {
-            runCatching { selectedFocus.requestFocus() }
+            repeat(10) {
+                if (runCatching { selectedFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+                delay(120)
+            }
         }
     }
 
     val config = LocalConfiguration.current
-    val columns = gridColumnsForWidthDp(config.screenWidthDp)
-    val previewHeight = remember(config.screenWidthDp) {
+    val landscape = config.screenWidthDp > config.screenHeightDp
+    val paneWidthDp = if (config.screenWidthDp >= 900) 380 else 280
+    val columns = if (landscape) {
+        gridColumnsForWidthDp((config.screenWidthDp - 32 - paneWidthDp - 14).coerceAtLeast(200))
+    } else {
+        gridColumnsForWidthDp(config.screenWidthDp)
+    }
+    val previewHeight = if (landscape) {
+        if (config.screenWidthDp >= 900) 210.dp else 148.dp
+    } else {
         minOf((config.screenWidthDp - 32).coerceAtLeast(200) * 9f / 16f, 230f).dp
     }
 
@@ -169,6 +184,63 @@ fun CategoryScreen(
                     message = stringResource(R.string.category_empty_message),
                 )
             }
+        } else if (landscape) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Column(modifier = Modifier.width(paneWidthDp).fillMaxHeight()) {
+                    CategoryPreview(
+                        categoryName = categoryName,
+                        channel = selectedChannel,
+                        favorite = selectedChannel != null && selectedChannel.id in state.favorites,
+                        showQuality = state.settings.showQualityBadges,
+                        unavailableText = stringResource(R.string.channel_unavailable),
+                        compact = true,
+                        onToggleFavorite = { selectedChannel?.let { onToggleFavorite(it.id) } },
+                        onPlay = { selectedChannel?.let(onPlay) },
+                        modifier = Modifier.fillMaxWidth().height(previewHeight),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.category_search_hint, categoryName),
+                    )
+                }
+                if (filtered.isEmpty()) {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EmptyState(
+                            icon = Icons.Default.SearchOff,
+                            title = stringResource(R.string.category_search_empty_title),
+                            message = stringResource(R.string.category_search_empty_message, query.trim()),
+                        )
+                    }
+                } else {
+                    CategoryChannelGrid(
+                        channels = filtered,
+                        selectedChannel = selectedChannel,
+                        favorites = state.favorites,
+                        showQuality = state.settings.showQualityBadges,
+                        isTv = isTv,
+                        selectedFocus = selectedFocus,
+                        columns = columns,
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                        onSelect = { channel ->
+                            localSelectedId = channel.id
+                            if (channel.isPlayable) onPlay(channel)
+                        },
+                        onToggleFavorite = onToggleFavorite,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+            }
         } else {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 CategoryPreview(
@@ -200,31 +272,60 @@ fun CategoryScreen(
                     )
                 }
             } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
-                    modifier = Modifier.fillMaxSize().weight(1f),
+                CategoryChannelGrid(
+                    channels = filtered,
+                    selectedChannel = selectedChannel,
+                    favorites = state.favorites,
+                    showQuality = state.settings.showQualityBadges,
+                    isTv = isTv,
+                    selectedFocus = selectedFocus,
+                    columns = columns,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(filtered, key = { it.id }) { channel ->
-                        val isSelected = selectedChannel?.id == channel.id
-                        ChannelCard(
-                            channel = channel,
-                            selected = isSelected,
-                            favorite = channel.id in state.favorites,
-                            showQuality = state.settings.showQualityBadges,
-                            unavailableText = stringResource(R.string.channel_unavailable),
-                            onClick = {
-                                localSelectedId = channel.id
-                                if (channel.isPlayable) onPlay(channel)
-                            },
-                            onToggleFavorite = { onToggleFavorite(channel.id) },
-                            modifier = if (isTv && isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
-                        )
-                    }
-                }
+                    onSelect = { channel ->
+                        localSelectedId = channel.id
+                        if (channel.isPlayable) onPlay(channel)
+                    },
+                    onToggleFavorite = onToggleFavorite,
+                    modifier = Modifier.fillMaxSize().weight(1f),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChannelGrid(
+    channels: List<Channel>,
+    selectedChannel: Channel?,
+    favorites: Set<String>,
+    showQuality: Boolean,
+    isTv: Boolean,
+    selectedFocus: FocusRequester,
+    columns: Int,
+    contentPadding: PaddingValues,
+    onSelect: (Channel) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        modifier = modifier,
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(channels, key = { it.id }) { channel ->
+            val isSelected = selectedChannel?.id == channel.id
+            ChannelCard(
+                channel = channel,
+                selected = isSelected,
+                favorite = channel.id in favorites,
+                showQuality = showQuality,
+                unavailableText = stringResource(R.string.channel_unavailable),
+                onClick = { onSelect(channel) },
+                onToggleFavorite = { onToggleFavorite(channel.id) },
+                modifier = if (isTv && isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
+            )
         }
     }
 }
@@ -267,6 +368,7 @@ private fun CategoryPreview(
     favorite: Boolean,
     showQuality: Boolean,
     unavailableText: String,
+    compact: Boolean = false,
     onToggleFavorite: () -> Unit,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
@@ -281,7 +383,7 @@ private fun CategoryPreview(
         if (channel == null) return@Box
         Box(
             modifier = Modifier
-                .size(190.dp)
+                .size(if (compact) 140.dp else 190.dp)
                 .align(Alignment.TopEnd)
                 .background(
                     Brush.radialGradient(listOf(CloudTvRed.copy(alpha = 0.32f), Color.Transparent)),
@@ -291,10 +393,13 @@ private fun CategoryPreview(
         ChannelLogo(
             logoUrl = channel.logoUrl,
             name = channel.name,
-            modifier = Modifier.align(Alignment.Center).size(104.dp),
-            shape = RoundedCornerShape(22.dp),
-            logoPadding = 8.dp,
-            fallbackStyle = AppText.bigTitle,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = if (compact) (-8).dp else (-16).dp)
+                .size(if (compact) 64.dp else 88.dp),
+            shape = RoundedCornerShape(if (compact) 16.dp else 20.dp),
+            logoPadding = if (compact) 5.dp else 7.dp,
+            fallbackStyle = if (compact) AppText.title2 else AppText.bigTitle,
             backgroundColor = Color(0xFF0C0E12),
         )
         Box(
@@ -317,8 +422,8 @@ private fun CategoryPreview(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(10.dp)
-                .size(40.dp)
+                .padding(if (compact) 8.dp else 10.dp)
+                .size(if (compact) 34.dp else 40.dp)
                 .clip(CircleShape)
                 .background(Color.Black.copy(alpha = 0.5f))
                 .border(
@@ -341,7 +446,7 @@ private fun CategoryPreview(
                     channel.name,
                 ),
                 tint = if (favorite) CloudTvRed else Color.White,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(if (compact) 17.dp else 20.dp),
             )
         }
         Box(
@@ -361,23 +466,25 @@ private fun CategoryPreview(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(if (compact) 10.dp else 14.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.category_selected_channel).uppercase(),
-                    style = AppText.caption2Bold,
-                    color = Color.White.copy(alpha = 0.62f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
+                if (!compact) {
+                    Text(
+                        text = stringResource(R.string.category_selected_channel).uppercase(),
+                        style = AppText.caption2Bold,
+                        color = Color.White.copy(alpha = 0.62f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
                 Text(
                     text = channel.name,
-                    style = AppText.title3,
+                    style = if (compact) AppText.playerTitle else AppText.title3,
                     color = Color.White,
-                    maxLines = 2,
+                    maxLines = if (compact) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))

@@ -133,7 +133,7 @@ class CloudTvRepositoryTest {
     }
 
     @Test
-    fun refreshChannelUpdatesStreamUrlAndKeepsOtherChannels() = runBlocking {
+    fun refreshChannelUpdatesStreamUrlAndKeepsOtherChannels(): Unit = runBlocking {
         repository.loadCatalog().getOrThrow()
         val updatedJson = channelsJson.replace("https://stream.example/s1.m3u8", "https://stream.example/s1-fresh.m3u8")
         server.dispatcher = object : Dispatcher() {
@@ -179,7 +179,7 @@ class CloudTvRepositoryTest {
     }
 
     @Test
-    fun applyQaCatalogServesFixtureWithoutNetwork() = runBlocking {
+    fun applyQaCatalogServesFixtureWithoutNetwork(): Unit = runBlocking {
         server.shutdown()
         val offlineRepository = CloudTvRepository(
             CloudTvApi(OkHttpClient(), "http://127.0.0.1:1/", "key")

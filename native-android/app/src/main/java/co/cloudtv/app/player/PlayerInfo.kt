@@ -110,7 +110,7 @@ fun resolutionLabel(width: Int?, height: Int?): String? {
 fun fpsText(frameRate: Float?): String? {
     if (frameRate == null || frameRate <= 0.5f) return null
     val rounded = frameRate.roundToInt()
-    return if (abs(frameRate - rounded) < 0.05f) {
+    return if (abs(frameRate - rounded) < 0.01f) {
         rounded.toString()
     } else {
         String.format(Locale.US, "%.2f", frameRate).trimEnd('0').trimEnd('.')

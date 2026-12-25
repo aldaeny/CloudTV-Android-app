@@ -229,13 +229,6 @@ fun CategoryCard(
                     CircleShape,
                 ),
         )
-        Text(
-            text = category.initials,
-            style = TextStyle(fontSize = 68.sp, fontWeight = FontWeight.Black),
-            color = Color.White.copy(alpha = 0.07f),
-            maxLines = 1,
-            modifier = Modifier.align(Alignment.Center),
-        )
         if (!category.artworkLogoUrl.isNullOrBlank()) {
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(LocalContext.current).data(category.artworkLogoUrl).crossfade(true).build(),
@@ -243,7 +236,7 @@ fun CategoryCard(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(82.dp)
+                    .size(88.dp)
                     .padding(4.dp),
                 loading = { CategoryGlyph() },
                 error = { CategoryGlyph() },
@@ -293,16 +286,17 @@ fun CategoryCard(
 private fun CategoryGlyph(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .size(60.dp)
+            .size(72.dp)
             .clip(CircleShape)
-            .background(CloudTvRed.copy(alpha = 0.16f)),
+            .background(CloudTvRed.copy(alpha = 0.16f))
+            .border(1.dp, CloudTvRed.copy(alpha = 0.35f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Default.LiveTv,
             contentDescription = null,
             tint = CloudTvRed,
-            modifier = Modifier.size(30.dp),
+            modifier = Modifier.size(36.dp),
         )
     }
 }
