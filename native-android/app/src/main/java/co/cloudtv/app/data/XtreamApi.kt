@@ -145,7 +145,7 @@ class XtreamApi(
         val obj = root as? JsonObject
         val listings = obj?.objects("epg_listings") ?: (root as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
         listings.mapNotNull { listing ->
-            Epg.programmeFromListing(listing, timeZoneId)
+            Epg.programmeFromListing(listing, timeZoneId, defaultHasArchive = true)
         }.sortedBy { it.startMs }.distinctBy { it.startMs to it.title }
     }
 

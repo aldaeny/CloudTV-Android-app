@@ -481,7 +481,7 @@ fun SeriesDetailsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (inProgress) {
-                                Text(stringResource(R.string.history_watched), color = SoftText, fontSize = 11.sp)
+                                Text(stringResource(R.string.details_resume), color = AccentOrange, fontSize = 11.sp)
                             }
                             TextButton(onClick = {
                                 when {

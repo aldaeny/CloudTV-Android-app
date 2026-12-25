@@ -56,10 +56,13 @@ class AppRepository(
     val providerCodeProfile = MutableStateFlow<ProviderCodeProfile?>(null)
 
     private var xmltvCache: XmltvData? = store.loadXmltv()
+    @Volatile
+    private var qaSeedActive: Boolean = false
 
     init {
         syncLanguage(settings.value.language)
         scope.launch {
+            if (qaSeedActive) return@launch
             val initial = accounts.value.firstOrNull { it.id == settings.value.activeAccountId } ?: accounts.value.firstOrNull()
             if (initial != null) activate(initial) else library.value = LibraryState.NoAccount
         }
@@ -655,6 +658,7 @@ class AppRepository(
      * intent extra). It never runs in normal launches and is never persisted to disk.
      */
     fun debugSeedDemo() {
+        qaSeedActive = true
         val now = System.currentTimeMillis()
         val liveCategories = listOf(
             Category("1", "News"), Category("2", "Sports"), Category("3", "Entertainment"),
