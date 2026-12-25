@@ -11,26 +11,20 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Download the published CLOUDTV APK
-        run: |
-          curl -fL --retry 3 -o /tmp/cloudtv.apk "https://cloudtv.co/downloads/CLOUDTV-v8-bein.apk" || \
-          curl -fL --retry 3 -o /tmp/cloudtv.apk "https://cloudtv.co/__l5e/assets-v1/8df24b4b-59a5-4cf1-bbb9-dfbd03c8a603/CLOUDTV_v7.apk"
-          echo "APK_BYTES=$(stat -c%s /tmp/cloudtv.apk)"
-
-      - name: Package summary
+      - name: Inspect both published APKs
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/aapt2" dump badging /tmp/cloudtv.apk | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission|uses-feature|application-label|launchable-activity|native-code)" || true
-          echo "CERT_SUBJECT=$("$BT/apksigner" verify --print-certs /tmp/cloudtv.apk 2>/dev/null | grep 'certificate DN' | head -1)"
-          echo "CERT_SHA256=$("$BT/apksigner" verify --print-certs /tmp/cloudtv.apk 2>/dev/null | grep 'SHA-256 digest' | head -1)"
-
-      - name: Firebase and push hints
-        run: |
-          rm -rf /tmp/apk && mkdir -p /tmp/apk && unzip -q /tmp/cloudtv.apk -d /tmp/apk
-          echo "FIREBASE_STRINGS:"
-          grep -RaoE "google_app_id|gcm_defaultSenderId|default_web_client_id|project_id|google_api_key|firebase_database_url|google_storage_bucket" /tmp/apk/resources.arsc 2>/dev/null | sort -u | head -20 || true
-          echo "API_KEYS_FOUND:"
-          grep -RaoE "AIza[0-9A-Za-z_-]{35}" /tmp/apk 2>/dev/null | cut -d: -f2 | sort -u | head -5 || true
-          echo "PUSH_HINTS:"
-          for f in /tmp/apk/classes*.dex; do strings -n 6 "$f" | grep -E "push|Push|PUSH|cloudtv\.co|functions/v1|firebase|Firebase|Fcm|FCM" | grep -vE "^L|^\[|kotlin|androidx|google/android|com/google/android/gms|^\(|^\)" | sort -u | head -30; done
-          echo "DONE"
+          for pair in "v7|https://cloudtv.co/__l5e/assets-v1/8df24b4b-59a5-4cf1-bbb9-dfbd03c8a603/CLOUDTV_v7.apk" "v8|https://cloudtv.co/downloads/CLOUDTV-v8-bein.apk"; do
+            name="${pair%%|*}"; url="${pair#*|}"
+            echo "===== $name ====="
+            curl -fsSL --retry 2 -o /tmp/cloudtv.apk "$url" || { echo "download failed"; continue; }
+            echo "APK_BYTES=$(stat -c%s /tmp/cloudtv.apk)"
+            "$BT/aapt2" dump badging /tmp/cloudtv.apk | grep -E "^(package:|sdkVersion:|targetSdkVersion:|uses-permission:|uses-feature:|launchable-activity:|native-code:)" || true
+            "$BT/apksigner" verify --print-certs /tmp/cloudtv.apk 2>/dev/null | grep -E "certificate DN|SHA-256 digest" | head -2 || true
+            rm -rf /tmp/apk && mkdir -p /tmp/apk && unzip -q /tmp/cloudtv.apk -d /tmp/apk
+            echo "FIREBASE_RES_NAMES: $(grep -RaoE 'google_app_id|gcm_defaultSenderId|default_web_client_id|google_api_key|firebase_database_url' /tmp/apk/resources.arsc 2>/dev/null | cut -d: -f2 | sort -u | tr '\n' ' ')"
+            echo "API_KEYS: $(grep -RaoE 'AIza[0-9A-Za-z_-]{35}' /tmp/apk 2>/dev/null | cut -d: -f2 | sort -u | wc -l)"
+            echo "ENDPOINT_HINTS:"
+            for f in /tmp/apk/classes*.dex; do strings -n 6 "$f" | grep -E "functions/v1|push-register|cloudtv\.co|supabase\.co" | grep -vE "stream\.cloudtv\.co/hls/ch" | sort -u | head -20; done
+            echo "ASSETS: $(ls /tmp/apk/assets 2>/dev/null | tr '\n' ' ')"
+          done
