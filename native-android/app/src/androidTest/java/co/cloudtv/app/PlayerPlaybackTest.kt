@@ -46,8 +46,10 @@ class PlayerPlaybackTest {
             assertThat(app.container.repository.lastPlayedChannelId.value).isEqualTo(QaFixture.SPORTS_ONE_ID)
 
             scenario.onActivity { activity ->
-                activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CHANNEL_UP))
-                activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CHANNEL_UP))
+                activity.onKeyDown(
+                    KeyEvent.KEYCODE_CHANNEL_UP,
+                    KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CHANNEL_UP),
+                )
             }
             waitUntil(60_000, "next channel playback after switching") {
                 app.container.repository.lastPlayedChannelId.value == QaFixture.SPORTS_TWO_ID &&

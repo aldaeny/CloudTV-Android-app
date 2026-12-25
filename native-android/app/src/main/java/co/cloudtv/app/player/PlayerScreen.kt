@@ -1,3 +1,5 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package co.cloudtv.app.player
 
 import androidx.compose.foundation.background

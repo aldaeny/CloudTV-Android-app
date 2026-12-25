@@ -156,7 +156,8 @@ class LiveExperienceTest {
         waitForText("تحديث الكتالوج", timeoutMillis = 25_000)
         assertThat(textExists("الإعدادات")).isTrue()
         scenario.onActivity { activity ->
-            assertThat(activity.window.decorView.layoutDirection).isEqualTo(View.LAYOUT_DIRECTION_RTL)
+            assertThat(activity.resources.configuration.layoutDirection)
+                .isEqualTo(View.LAYOUT_DIRECTION_RTL)
         }
     }
 
@@ -167,7 +168,8 @@ class LiveExperienceTest {
         assertThat(textExists("قناة", substring = true)).isTrue()
         assertThat(textExists("المفضلة")).isTrue()
         scenario.onActivity { activity ->
-            assertThat(activity.window.decorView.layoutDirection).isEqualTo(View.LAYOUT_DIRECTION_RTL)
+            assertThat(activity.resources.configuration.layoutDirection)
+                .isEqualTo(View.LAYOUT_DIRECTION_RTL)
         }
     }
 
