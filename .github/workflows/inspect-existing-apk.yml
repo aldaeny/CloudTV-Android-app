@@ -11,8 +11,6 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
       - name: Download the published CLOUDTV APK
         run: |
           curl -fL --retry 3 -o /tmp/cloudtv-existing.apk "https://cloudtv.co/downloads/CLOUDTV-v8-bein.apk" || \
@@ -21,34 +19,41 @@ jobs:
 
       - name: Inspect package, SDK, permissions and signing certificate
         run: |
-          set -x
-          ls "$ANDROID_HOME/build-tools"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          echo "build-tools=$BT"
-          "$BT/aapt2" dump badging /tmp/cloudtv-existing.apk | head -80 || true
+          echo "BUILD_TOOLS=$BT"
+          "$BT/aapt2" dump badging /tmp/cloudtv-existing.apk | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission|uses-feature|application-label|launchable-activity|native-code)" || true
+          echo "--- SIGNING CERT ---"
           "$BT/apksigner" verify --print-certs /tmp/cloudtv-existing.apk || true
 
       - name: Inspect manifest and Firebase resources
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/aapt2" dump xmltree /tmp/cloudtv-existing.apk --file AndroidManifest.xml > /tmp/manifest.txt || true
-          grep -Ei "package=|versionCode|versionName|minSdk|targetSdk|permission|leanback|banner|activity|service|provider" /tmp/manifest.txt | head -120 || true
+          grep -Ei "package=|versionCode|versionName|minSdk|targetSdk|permission|leanback|banner|activity|service|provider|deepLink|scheme|host" /tmp/manifest.txt | head -90 || true
           "$BT/aapt2" dump resources /tmp/cloudtv-existing.apk > /tmp/resources.txt || true
-          grep -Ei "google_app_id|gcm_defaultSenderId|project_id|google_api_key|google_storage_bucket|default_web_client_id|firebase_database_url|firebase" /tmp/resources.txt | head -60 || true
+          echo "--- FIREBASE RESOURCES ---"
+          grep -Ei -A2 "google_app_id|gcm_defaultSenderId|project_id|google_api_key|google_storage_bucket|default_web_client_id|firebase_database_url" /tmp/resources.txt | head -80 || true
 
       - name: Inspect dex strings (endpoints and push contract hints)
         run: |
           rm -rf /tmp/apk && mkdir -p /tmp/apk && unzip -q /tmp/cloudtv-existing.apk -d /tmp/apk
-          ls -la /tmp/apk | head -40
-          ls -la /tmp/apk/assets 2>/dev/null | head -40 || true
+          ls -la /tmp/apk | head -20
+          echo "--- ASSET FILES ---"
+          find /tmp/apk/assets -maxdepth 2 -type f | head -30
+          echo "--- channels.json head ---"
+          head -c 1500 /tmp/apk/assets/channels.json 2>/dev/null || true
+          echo ""
+          echo "--- DEX STRINGS (filtered) ---"
           for f in /tmp/apk/classes*.dex; do
-            echo "== $f"
-            strings -n 5 "$f" | grep -Ei "cloudtv|push-register|functions/v1|rest/v1|supabase|firebase|messaging|hero|channels|settings|status|stream\.cloudtv|co\.cloudtv" | sort -u | head -160 || true
+            echo "== $(basename "$f")"
+            strings -n 5 "$f" | grep -Ei "push-register|functions/v1|rest/v1|supabase\.co|cloudtv\.co|firebase|messaging|registerPush|PushRegister|push_devices|fcm|co\.cloudtv\.app|api_base|base_url|push_token|device_id|deviceId|/channels|/hero|/settings|/status|stream\.cloudtv|hero_slide|site_settings|app_config|web-push" | grep -vi "kotlinx\|okhttp3\|retrofit2\|coil3\|androidx" | sort -u | head -120 || true
           done
 
-      - name: Search assets for embedded config
+      - name: Extract Firebase and app config strings
         run: |
-          find /tmp/apk/assets -maxdepth 3 -type f 2>/dev/null | head -60
-          grep -RIl --include='*.json' --include='*.xml' --include='*.txt' --include='*.js' --include='*.html' -Ei "cloudtv|firebase|supabase|push" /tmp/apk/assets 2>/dev/null | head -20 || true
-          find /tmp/apk/res -maxdepth 2 -type f -name '*.xml' | head -20
-          for f in /tmp/apk/res/values*/strings.xml; do echo "== $f"; grep -Ei "cloudtv|firebase|gcm|google|push|channel" "$f" | head -40 || true; done
+          echo "--- RESOURCE STRINGS (filtered) ---"
+          strings -n 4 /tmp/apk/resources.arsc | grep -Ei "1:[0-9]+:|firebase|google_app_id|gcm_defaultSenderId|default_web_client_id|google_api_key|google_storage_bucket|project_id|cloudtv" | grep -vi "firebase_|google_play_services\|core-common\|messaging_|common_google" | sort -u | head -100 || true
+          echo "--- XML resource names related to config ---"
+          find /tmp/apk/res -type f | grep -Ei "google|firebase|value|string|xml|raw" | head -40 || true
+          grep -RaoE "AIza[0-9A-Za-z_-]{35}" /tmp/apk 2>/dev/null | sort -u | head -5 || true
+          grep -RaoE "[0-9]+:[0-9]+:android:[0-9a-fA-F]+" /tmp/apk/resources.arsc 2>/dev/null | sort -u | head -5 || true
