@@ -204,3 +204,11 @@ UI stays hidden; Cast defaults to Google's public Default Media Receiver `CC1AD8
 
 See [docs/API_INTEGRATION_REPORT.md](docs/API_INTEGRATION_REPORT.md) and
 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the API contract and verified test results.
+
+## Download
+
+Debug APK (debug-signed, `co.cloudtv.app.debug`, installs alongside the existing Flutter app):
+https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.0.0-debug/CLOUDTV-3.0.0-debug.apk
+
+The app ships no content. On first launch, add your Xtream playlist (provider address, username
+and password) to load live channels, movies and series from your provider.
