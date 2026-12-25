@@ -66,8 +66,22 @@ jobs:
         working-directory: native-android
         run: |
           set +e
-          timeout 900 bash ./gradlew --no-daemon --console=plain :app:testDebugUnitTest > /tmp/unit-tests.log 2>&1
-          status=$?
+          status=1
+          for attempt in 1 2 3; do
+            timeout 900 bash ./gradlew --no-daemon --console=plain :app:testDebugUnitTest > /tmp/unit-tests.log 2>&1
+            status=$?
+            if [ "$status" -eq 0 ]; then
+              break
+            fi
+            # Robolectric fetches its android-all runtime jar directly from Maven at test time;
+            # retry only when that external fetch failed, never to hide an assertion failure.
+            if grep -R -q "Failed to fetch maven artifact" app/build/test-results/testDebugUnitTest 2>/dev/null; then
+              echo "Transient Robolectric Maven fetch failure on attempt ${attempt}; retrying."
+              sleep 5
+              continue
+            fi
+            break
+          done
           echo "===== UNIT TEST OUTPUT (tail) ====="
           tail -40 /tmp/unit-tests.log || true
           if [ -d app/build/test-results/testDebugUnitTest ]; then
