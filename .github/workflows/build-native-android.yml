@@ -1,0 +1,95 @@
+name: Native Android build and tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-kotlin]
+    paths:
+      - "native-android/**"
+      - ".github/workflows/build-native-android.yml"
+
+concurrency:
+  group: native-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Android SDK 35 components
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null || true
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+
+      - name: Build, test and lint
+        working-directory: native-android
+        run: |
+          chmod +x gradlew
+          bash ./gradlew --no-daemon --stacktrace \
+            :app:testDebugUnitTest \
+            :app:lintDebug \
+            :app:assembleDebug \
+            :app:assembleRelease \
+            :app:bundleRelease
+
+      - name: Verify outputs
+        working-directory: native-android
+        run: |
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/release/ || true
+          ls -lh app/build/outputs/bundle/release/ || true
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudTV-2.0.0-debug-apk
+          path: native-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload release outputs (unsigned unless signing properties are configured)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudTV-2.0.0-release-unsigned
+          path: |
+            native-android/app/build/outputs/apk/release/*.apk
+            native-android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-android-reports
+          path: |
+            native-android/app/build/reports/lint-results-debug.html
+            native-android/app/build/reports/lint-results-debug.txt
+            native-android/app/build/reports/tests/
+            native-android/app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
