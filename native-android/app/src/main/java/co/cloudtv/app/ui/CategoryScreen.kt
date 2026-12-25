@@ -192,7 +192,7 @@ fun CategoryScreen(
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(modifier = Modifier.width(paneWidthDp).fillMaxHeight()) {
+                Column(modifier = Modifier.width(paneWidthDp.dp).fillMaxHeight()) {
                     CategoryPreview(
                         categoryName = categoryName,
                         channel = selectedChannel,
