@@ -425,9 +425,9 @@ class PlayerActivity : ComponentActivity() {
                 height = state.video.height ?: videoFormat?.height?.takeIf { it > 0 },
                 frameRate = videoFormat?.frameRate?.takeIf { it > 0f },
                 bitrate = videoFormat?.bitrate?.takeIf { it > 0 },
-                videoCodec = codecLabel(videoFormat?.mimeType, videoFormat?.codecs),
-                audioCodec = codecLabel(selectedAudioFormat?.mimeType, selectedAudioFormat?.codecs),
-                mimeType = videoFormat?.mimeType,
+                videoCodec = codecLabel(videoFormat?.sampleMimeType, videoFormat?.codecs),
+                audioCodec = codecLabel(selectedAudioFormat?.sampleMimeType, selectedAudioFormat?.codecs),
+                mimeType = videoFormat?.sampleMimeType,
             )
             state.copy(
                 video = mergedVideo,

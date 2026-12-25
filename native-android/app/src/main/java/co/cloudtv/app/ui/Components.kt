@@ -76,9 +76,11 @@ import co.cloudtv.app.data.CatalogError
 import co.cloudtv.app.data.Category
 import co.cloudtv.app.data.Channel
 import co.cloudtv.app.ui.theme.AppText
+import co.cloudtv.app.ui.theme.CloudTvOutline
 import co.cloudtv.app.ui.theme.CloudTvRed
 import co.cloudtv.app.ui.theme.CloudTvSurface
 import co.cloudtv.app.ui.theme.CloudTvSurfaceHigh
+import co.cloudtv.app.ui.theme.CloudTvTextSecondary
 import co.cloudtv.app.util.formatCount
 
 @Composable

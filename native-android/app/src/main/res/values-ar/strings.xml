@@ -105,6 +105,8 @@
     <string name="settings_notifications_subtitle">تنبيهات القنوات والخدمة من CLOUDTV</string>
     <string name="settings_notifications_unavailable">تتطلب الإشعارات نسخة CLOUDTV مفعّلة مع Firebase.</string>
     <string name="settings_notifications_blocked">الإشعارات محظورة في إعدادات Android. اسمح بها لتلقي تنبيهات CLOUDTV.</string>
+    <string name="settings_notifications_on">مفعّل</string>
+    <string name="settings_notifications_off">متوقف</string>
     <string name="settings_content">المحتوى</string>
     <string name="settings_refresh_title">تحديث الكتالوج</string>
     <string name="settings_refresh_subtitle">تحقق من CLOUDTV بحثاً عن قنوات جديدة أو محدثة.</string>

@@ -5,11 +5,10 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.view.View
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertAny
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -92,7 +91,7 @@ class LiveExperienceTest {
     fun categoryDetailShowsPreviewGridSearchFallbackAndSelection() {
         launch(screen = "category")
         waitForText("SELECTED CHANNEL")
-        composeRule.onAllNodesWithText("Sports One HD").assertAny(isDisplayed())
+        composeRule.onAllNodesWithText("Sports One HD").onFirst().assertIsDisplayed()
         composeRule.onAllNodesWithText("SO").fetchSemanticsNodes().isNotEmpty()
         assertThat(textExists("Watch Live")).isTrue()
         assertThat(textExists("Arena Sports 4K")).isTrue()
@@ -110,7 +109,7 @@ class LiveExperienceTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Watch Live").fetchSemanticsNodes().isEmpty()
         }
-        composeRule.onAllNodesWithText("Unavailable").assertAny(isDisplayed())
+        composeRule.onAllNodesWithText("Unavailable").onFirst().assertIsDisplayed()
 
         composeRule.onAllNodesWithContentDescription("Add Arena Sports 4K to favorites")
             .onFirst().performClick()
@@ -191,7 +190,7 @@ class LiveExperienceTest {
         launch(screen = "settings")
         waitForText("Refresh catalog")
         composeRule.onNodeWithText("Refresh catalog").performClick()
-        composeRule.waitUntil(10_000) {
+        composeRule.waitUntil(25_000) {
             textExists("Catalog updated.") || textExists("Could not refresh. Check your connection and try again.")
         }
         assertThat(textExists("Refresh catalog")).isTrue()

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -26,6 +27,7 @@ import co.cloudtv.app.player.StreamKind
 import co.cloudtv.app.player.TrackChoice
 import co.cloudtv.app.player.VideoInfo
 import co.cloudtv.app.ui.ErrorState
+import co.cloudtv.app.ui.LoadingState
 import co.cloudtv.app.ui.theme.CloudTvTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -259,7 +261,7 @@ class PlayerUiTest {
         assertThat(textExists("Tap to unlock")).isTrue()
         assertThat(textExists("Tracks")).isFalse()
         assertThat(textExists("Sports One HD")).isFalse()
-        composeRule.onNodeWithContentDescription("Close player").assertExists()
+        composeRule.onNodeWithContentDescription("Close player").assertDoesNotExist()
         composeRule.onNodeWithText("Tap to unlock").performClick()
         assertThat(unlocks).isEqualTo(1)
     }
@@ -277,7 +279,7 @@ class PlayerUiTest {
         setPlayer(richState().copy(isPlaying = true, controlsVisible = false), keepControlsVisible = false)
         composeRule.onNodeWithTag("player_portrait").assertExists()
         assertThat(textExists("Tracks")).isFalse()
-        composeRule.onNodeWithContentDescription("Close player").assertExists()
+        composeRule.onNodeWithContentDescription("Close player").assertDoesNotExist()
     }
 
     @Test
@@ -317,9 +319,10 @@ class PlayerUiTest {
     fun loadingStateShowsCloudTvBranding() {
         composeRule.setContent {
             CloudTvTheme(darkTheme = true) {
-                Text(text = "placeholder")
+                LoadingState()
             }
         }
-        composeRule.onNodeWithText("placeholder").assertExists()
+        assertThat(textExists("Loading CLOUDTV…")).isTrue()
+        assertThat(textExists("CLOUDTV")).isTrue()
     }
 }

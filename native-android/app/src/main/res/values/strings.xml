@@ -105,6 +105,8 @@
     <string name="settings_notifications_subtitle">Channel and service alerts from CLOUDTV</string>
     <string name="settings_notifications_unavailable">Push notifications need a Firebase-enabled build of CLOUDTV.</string>
     <string name="settings_notifications_blocked">Notifications are blocked in Android settings. Allow them for CLOUDTV to receive alerts.</string>
+    <string name="settings_notifications_on">On</string>
+    <string name="settings_notifications_off">Off</string>
     <string name="settings_content">Content</string>
     <string name="settings_refresh_title">Refresh catalog</string>
     <string name="settings_refresh_subtitle">Check CLOUDTV for new or updated channels.</string>
