@@ -30,6 +30,8 @@ val backupProviderUrl = propOrEnv("cloudtv.backup.url", "CLOUDTV_BACKUP_URL", ""
 val providerCodeUrl = propOrEnv("cloudtv.providerCode.url", "CLOUDTV_PROVIDER_CODE_URL", "")
 val relayBaseUrl = propOrEnv("cloudtv.relay.url", "CLOUDTV_RELAY_URL", "")
 val footballApiUrl = propOrEnv("cloudtv.football.url", "CLOUDTV_FOOTBALL_URL", "")
+// Google Cast Default Media Receiver; overridable for a custom receiver.
+val castReceiverAppId = propOrEnv("cloudtv.cast.receiverAppId", "CLOUDTV_CAST_RECEIVER_APP_ID", "CC1AD845")
 
 android {
     namespace = "co.cloudtv.app"
@@ -50,6 +52,7 @@ android {
         buildConfigField("String", "DEFAULT_PROVIDER_CODE_URL", "\"$providerCodeUrl\"")
         buildConfigField("String", "DEFAULT_RELAY_URL", "\"$relayBaseUrl\"")
         buildConfigField("String", "DEFAULT_FOOTBALL_URL", "\"$footballApiUrl\"")
+        buildConfigField("String", "CAST_RECEIVER_APP_ID", "\"$castReceiverAppId\"")
     }
 
     buildTypes {
@@ -141,6 +144,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.billing.ktx)
+    implementation(libs.play.services.cast.framework)
+    implementation(libs.androidx.mediarouter)
+    implementation(libs.androidx.appcompat)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

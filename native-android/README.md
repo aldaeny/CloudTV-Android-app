@@ -88,8 +88,9 @@ CLOUDTV backend on `main` are untouched.
 - Progress saved every 5 seconds and on pause/close/end; **watched at 90%**, which removes the
   item from Continue Watching.
 - Auto-play next episode for series when enabled in Settings, with a manual Next button too.
-- Picture-in-Picture (Android 8+) and background audio through a `mediaPlayback` foreground
-  service with notification play/pause/close actions.
+- Picture-in-Picture (Android 8+), **Google Cast** (Cast framework with the Default Media
+  Receiver, receiver app ID overridable via `cloudtv.cast.receiverAppId`) and background audio
+  through a `mediaPlayback` foreground service with notification play/pause/close actions.
 - Live TV guide: short EPG with base64 title/description decoding, ordered programmes, progress
   bar, **ON NOW** badge, and **Watch Replay** for ended programmes when the channel supports
   catch-up. Optional XMLTV URL parser with a 30-minute local archive is used as a fallback.
@@ -151,7 +152,7 @@ CLOUDTV backend on `main` are untouched.
 | --- | --- |
 | Keychain | AES-256-GCM key in Android Keystore |
 | StoreKit 2 | Play Billing 7 (annual subscription) with local trial fallback |
-| AirPlay / PiP | Android PiP (8+), background audio foreground service |
+| AirPlay / PiP | Android PiP (8+) and Google Cast (Default Media Receiver) |
 | iCloud backup | Local JSON export/import + configurable backup server |
 | RTL Arabic | `values-ar` + locale-wrapped Activity context |
 
@@ -198,7 +199,8 @@ Release signing is optional:
 
 Optional service defaults can be set with Gradle properties/environment variables:
 `cloudtv.plus.productId`, `cloudtv.backup.url`, `cloudtv.providerCode.url`, `cloudtv.relay.url`,
-`cloudtv.football.url` (all empty by default so the corresponding UI stays hidden).
+`cloudtv.football.url`, `cloudtv.cast.receiverAppId` (all empty by default so the corresponding
+UI stays hidden; Cast defaults to Google's public Default Media Receiver `CC1AD845`).
 
 See [docs/API_INTEGRATION_REPORT.md](docs/API_INTEGRATION_REPORT.md) and
 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the API contract and verified test results.

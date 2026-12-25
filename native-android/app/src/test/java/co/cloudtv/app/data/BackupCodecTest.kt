@@ -48,7 +48,7 @@ class BackupCodecTest {
     @Test
     fun decode_rejectsInvalidJson() {
         assertThat(BackupCodec.decode("not json")).isNull()
-        assertThat(BackupCodec.decode("{}")).isNull()
+        assertThat(BackupCodec.decode("[1,2]")).isNull()
     }
 
     @Test

@@ -86,9 +86,13 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.mediarouter.app.MediaRouteButton
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.CloudTvApp
 import co.cloudtv.app.R
+import co.cloudtv.app.cast.CastController
+import com.google.android.gms.cast.framework.CastButtonFactory
+import com.google.android.gms.cast.framework.CastSession
 import co.cloudtv.app.data.AppJson
 import co.cloudtv.app.data.CatalogPolicy
 import co.cloudtv.app.data.EpgProgramme
@@ -128,6 +132,7 @@ data class PlayerUiState(
     val inPip: Boolean = false,
     val canPictureInPicture: Boolean = false,
     val canGuide: Boolean = false,
+    val castAvailable: Boolean = false,
 )
 
 class PlayerActivity : ComponentActivity() {
@@ -144,11 +149,29 @@ class PlayerActivity : ComponentActivity() {
     private var liveRecordedFor: String? = null
     private var progressJob: Job? = null
     private var positionJob: Job? = null
+    private var castController: CastController? = null
+    private var castSession: CastSession? = null
+    private var currentStreamUrl: String? = null
     private val uiState = MutableStateFlow(PlayerUiState())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         container = (application as CloudTvApp).container
+        castController = CastController(
+            context = this,
+            onCastStarted = { session ->
+                runOnUiThread {
+                    castSession = session
+                    loadCurrentOnCast(session)
+                }
+            },
+            onCastEnded = {
+                runOnUiThread {
+                    castSession = null
+                    exoPlayer?.play()
+                }
+            },
+        )
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
         lifecycleScope.launch {
@@ -257,8 +280,10 @@ class PlayerActivity : ComponentActivity() {
             inPip = pipMode,
         )
         val uri: Uri
+        val streamUrl: String?
         if (!localPath.isNullOrBlank() && File(localPath).exists()) {
             uri = Uri.fromFile(File(localPath))
+            streamUrl = null
         } else {
             val account = container.repository.activeAccount.value
             val password = account?.let { container.repository.passwordFor(it.id) }
@@ -270,6 +295,11 @@ class PlayerActivity : ComponentActivity() {
                 return
             }
             uri = Uri.parse(url)
+            streamUrl = url
+        }
+        currentStreamUrl = streamUrl
+        if (streamUrl != null && castController?.isAvailable == true) {
+            uiState.update { it.copy(castAvailable = true) }
         }
         val history = container.repository.findHistory(item)
         if (item.type != PlaybackItem.TYPE_LIVE && history != null && history.id == item.id && !history.watched) {
@@ -282,6 +312,22 @@ class PlayerActivity : ComponentActivity() {
         player.setMediaItem(MediaItem.fromUri(uri))
         player.prepare()
         player.playWhenReady = true
+        castSession?.let { loadCurrentOnCast(it) }
+    }
+
+    private fun loadCurrentOnCast(session: CastSession) {
+        val item = currentItem ?: return
+        val url = currentStreamUrl ?: return
+        val isLive = item.type == PlaybackItem.TYPE_LIVE && !item.isCatchup
+        val loaded = castController?.load(
+            session = session,
+            url = url,
+            contentType = CastController.contentTypeFor(url),
+            title = item.title,
+            subtitle = item.subtitleLabel(),
+            isLive = isLive,
+        ) ?: false
+        if (loaded) exoPlayer?.pause()
     }
 
     private val playerListener = object : Player.Listener {
@@ -499,8 +545,14 @@ class PlayerActivity : ComponentActivity() {
         if (!isInPictureInPictureMode) hideSystemBars()
     }
 
+    override fun onStart() {
+        super.onStart()
+        castController?.start()
+    }
+
     override fun onStop() {
         super.onStop()
+        castController?.stop()
         saveProgressNow()
         val settings = container.repository.settings.value
         if (!pipMode && !settings.backgroundAudio && exoPlayer?.isPlaying == true) {
@@ -510,6 +562,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onDestroy() {
         saveProgressBlocking()
+        castController?.stop()
         exoPlayer?.release()
         exoPlayer = null
         PlaybackBridge.onTogglePlay = null
@@ -762,6 +815,19 @@ private fun PlayerScreen(
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    if (state.castAvailable) {
+                        AndroidView(
+                            modifier = Modifier.size(44.dp),
+                            factory = { ctx ->
+                                MediaRouteButton(ctx).also { button ->
+                                    try {
+                                        CastButtonFactory.setUpMediaRouteButton(ctx, button)
+                                    } catch (_: Exception) {
+                                    }
+                                }
+                            },
+                        )
+                    }
                     if (state.audioTracks.isNotEmpty()) {
                         TextButton(onClick = { showAudio = true }) {
                             Icon(Icons.Default.Audiotrack, contentDescription = null, tint = Color.White)

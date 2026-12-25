@@ -16,11 +16,14 @@ object Epg {
     fun decodeBase64(raw: String): String {
         val value = raw.trim()
         if (value.isEmpty()) return ""
+        // Base64 payloads never contain spaces; plain titles usually do.
+        if (value.any { it.isWhitespace() }) return value
         return try {
             val bytes = Base64.decode(value, Base64.DEFAULT)
             if (bytes.isEmpty()) return raw
             val text = String(bytes, Charsets.UTF_8)
-            if (text.any { it.code < 9 || (it.code in 14..31) }) raw else text.trim()
+            val looksBroken = text.contains('\uFFFD') || text.any { it.code < 9 || (it.code in 14..31) }
+            if (looksBroken) raw else text.trim()
         } catch (_: Exception) {
             raw
         }
