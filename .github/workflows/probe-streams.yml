@@ -11,50 +11,40 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe live stream playlists from GitHub network
+      - name: Probe all playable CMS streams with curl
         run: |
-          python3 - <<'PY'
-          import time, urllib.request, urllib.error, urllib.parse
-          urls = {
-            "ch1": "https://stream.cloudtv.co/hls/ch1/index.m3u8",
-            "ch2": "https://stream.cloudtv.co/hls/ch2/index.m3u8",
-            "aljazeera": "https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8",
-            "sharqiya": "https://vlue.tv/hls/06fcebdc-011e-566e-b3ab-74182264cb10/index.m3u8",
-            "starzplay1": "https://vlue.tv/hls/686fa1d8-5ba2-5e1e-ab37-770c1333c84b/8pV6W0vRhJYAE3WvYwLGWfBoYMuJRJ1p.JnZXbJAgqRiAHaFUEsUertTElrP4nFc0fnPFn4t7DH8/index.m3u8",
-          }
-          headers = {"User-Agent": "ExoPlayerLib/1.5.1 (Linux; Android 14)"}
-          def get(url, limit=512*1024):
-              req = urllib.request.Request(url, headers=headers)
-              t0 = time.time()
-              with urllib.request.urlopen(req, timeout=20) as r:
-                  data = r.read(limit)
-                  return r.status, r.headers.get("Content-Type"), time.time()-t0, data.decode("utf-8", "replace")
-          for name, master_url in urls.items():
-              print("=====", name, master_url)
-              try:
-                  status, ctype, dt, text = get(master_url)
-                  lines = [l.strip() for l in text.splitlines() if l.strip()]
-                  print("master", status, ctype, round(dt,2), "lines", len(lines), "first", lines[:3])
-                  variant_url = master_url
-                  if any(l.startswith("#EXT-X-STREAM-INF") for l in lines):
-                      for i,l in enumerate(lines):
-                          if l.startswith("#EXT-X-STREAM-INF") and i+1 < len(lines):
-                              variant_url = urllib.parse.urljoin(master_url, lines[i+1]); break
-                      print("variant", variant_url)
-                      status, ctype, dt, text = get(variant_url)
-                      lines = [l.strip() for l in text.splitlines() if l.strip()]
-                      print("variant", status, ctype, round(dt,2), "lines", len(lines), "first", lines[:4])
-                  seg = None
-                  for l in lines:
-                      if not l.startswith("#"):
-                          seg = l; break
-                  if seg:
-                      seg_url = urllib.parse.urljoin(variant_url, seg)
-                      print("segment", seg_url)
-                      status, ctype, dt, chunk = get(seg_url, 32*1024)
-                      print("segment", status, ctype, round(dt,2), "bytes>=", len(chunk))
-                  else:
-                      print("no segment found; playlist:", text[:400])
-              except Exception as e:
-                  print("ERROR", type(e).__name__, str(e))
+          API="https://c--a01aed30-0b20-4beb-b95d-a872f9a32a0b-prod.lovable.cloud"
+          KEY="sb_publishable_nwuH7oRgN__lqTNehBeiZQ_3ZuF2atT"
+          curl -sS --max-time 20 -H "apikey: $KEY" "$API/functions/v1/channels" -o /tmp/channels.json
+          python3 - <<'PY' > /tmp/streams.txt
+          import json
+          d=json.load(open('/tmp/channels.json'))
+          for c in d['channels']:
+              if c.get('is_active') and (c.get('stream_url') or '').strip():
+                  print(c['name'] + '\t' + c['stream_url'])
           PY
+          echo "Playable stream count: $(wc -l < /tmp/streams.txt)"
+          echo "===== HOST RESOLUTION ====="
+          getent ahosts stream.cloudtv.co | head -6 || true
+          echo "===== CURL PER STREAM (IPv4, 8s) ====="
+          while IFS=$'\t' read -r name url; do
+            out=$(curl -4 -sS -L --max-time 8 -o /tmp/pl.m3u8 -w 'http=%{http_code} time=%{time_total} ip=%{remote_ip} bytes=%{size_download}' "$url" 2>&1)
+            first=$(head -c 160 /tmp/pl.m3u8 2>/dev/null | tr '\n' '|' | cut -c1-120)
+            echo "$name :: $out :: $first"
+          done < /tmp/streams.txt
+          echo "===== HEADER VARIANTS FOR VLUE AND CLOUDTV ====="
+          for url in \
+            "https://vlue.tv/hls/06fcebdc-011e-566e-b3ab-74182264cb10/index.m3u8" \
+            "https://vlue.tv/hls/686fa1d8-5ba2-5e1e-ab37-770c1333c84b/8pV6W0vRhJYAE3WvYwLGWfBoYMuJRJ1p.JnZXbJAgqRiAHaFUEsUertTElrP4nFc0fnPFn4t7DH8/index.m3u8" \
+            "https://stream.cloudtv.co/hls/ch1/index.m3u8"; do
+            echo "--- $url"
+            for mode in "plain" "browser" "referer"; do
+              case "$mode" in
+                plain) hdr=();;
+                browser) hdr=(-A "Mozilla/5.0 (Linux; Android 14; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36");;
+                referer) hdr=(-A "Mozilla/5.0 (Linux; Android 14; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36" -H "Referer: https://cloudtv.co/" -H "Origin: https://cloudtv.co");;
+              esac
+              out=$(curl -4 -sS -L --max-time 8 -o /tmp/plx.m3u8 -w 'http=%{http_code} time=%{time_total} ip=%{remote_ip} bytes=%{size_download}' "${hdr[@]}" "$url" 2>&1)
+              echo "$mode :: $out"
+            done
+          done
