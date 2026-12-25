@@ -28,22 +28,22 @@ jobs:
         run: |
           chmod +x gradlew
           bash ./gradlew --no-daemon --console=plain :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CLOUDTV-2.0.0-debug.apk"
-          ls -lh "$GITHUB_WORKSPACE/CLOUDTV-2.0.0-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CLOUDTV-3.0.0-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/CLOUDTV-3.0.0-debug.apk"
 
       - name: Publish APK to downloads branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TMP="$(mktemp -d)"
-          cp "$GITHUB_WORKSPACE/CLOUDTV-2.0.0-debug.apk" "$TMP/CLOUDTV-2.0.0-debug.apk"
+          cp "$GITHUB_WORKSPACE/CLOUDTV-3.0.0-debug.apk" "$TMP/CLOUDTV-3.0.0-debug.apk"
           cd "$TMP"
           git init -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -b downloads
-          git add CLOUDTV-2.0.0-debug.apk
-          git commit -q -m "Publish CLOUDTV 2.0.0 debug APK"
+          git add CLOUDTV-3.0.0-debug.apk
+          git commit -q -m "Publish CLOUDTV 3.0.0 debug APK"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" downloads
           echo "Published to downloads branch."
 
@@ -51,15 +51,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK="$GITHUB_WORKSPACE/CLOUDTV-2.0.0-debug.apk"
-          NOTES="CLOUDTV native Android 2.0.0 debug build (Kotlin, Compose, Media3).
-          Package: co.cloudtv.app.debug (installs alongside the existing Flutter app).
+          APK="$GITHUB_WORKSPACE/CLOUDTV-3.0.0-debug.apk"
+          NOTES="CLOUDTV native Android 3.0.0 debug build (Kotlin, Compose, Media3).
+          Xtream IPTV player and library: playlists with multiple accounts, live TV with EPG/catch-up, movies and series with details, search, favourites and history, Settings with layouts/PIN lock/Plus, multi-view, offline downloads, PiP and background audio, optional Provider Code/Relay/football services and backup/restore.
+          Package: co.cloudtv.app.debug (installs alongside the existing co.cloudtv.app Flutter app).
           This is a debug-signed build for testing and sideloading, not a store release.
           Build commit: ${GITHUB_SHA}."
-          if gh release view v2.0.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v2.0.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view v3.0.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v3.0.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create v2.0.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "CLOUDTV 2.0.0 - debug APK" --notes "$NOTES" --prerelease
+            gh release create v3.0.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "CLOUDTV 3.0.0 - debug APK" --notes "$NOTES" --prerelease
           fi
-          echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v2.0.0-debug/CLOUDTV-2.0.0-debug.apk"
+          echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v3.0.0-debug/CLOUDTV-3.0.0-debug.apk"

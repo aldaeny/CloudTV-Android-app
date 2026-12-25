@@ -1,191 +1,424 @@
 package co.cloudtv.app.data
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Wire models for the verified CLOUDTV CMS endpoints. Field names match the live JSON. */
-@Serializable
-data class ChannelDto(
-    val id: String,
-    val name: String = "",
-    @SerialName("logo_url") val logoUrl: String? = null,
-    @SerialName("stream_url") val streamUrl: String? = null,
-    val category: String? = null,
-    @SerialName("sort_order") val sortOrder: Int = 0,
-    @SerialName("is_active") val isActive: Boolean = true,
-)
+// ---------- Persisted app state ----------
 
 @Serializable
-data class ChannelsResponse(
-    val count: Int = 0,
-    val channels: List<ChannelDto> = emptyList(),
-)
-
-@Serializable
-data class HeroSlideDto(
-    val id: String,
-    val title: String = "",
-    val subtitle: String = "",
-    val description: String = "",
-    @SerialName("image_url") val imageUrl: String? = null,
-    @SerialName("button_text") val buttonText: String? = null,
-    @SerialName("button_url") val buttonUrl: String? = null,
-    @SerialName("sort_order") val sortOrder: Int = 0,
-    @SerialName("is_active") val isActive: Boolean = true,
-)
-
-@Serializable
-data class HeroResponse(
-    val count: Int = 0,
-    val slides: List<HeroSlideDto> = emptyList(),
-)
-
-@Serializable
-data class SettingDto(
-    @SerialName("setting_key") val key: String,
-    @SerialName("setting_value") val value: String? = null,
-)
-
-@Serializable
-data class PushRegisterRequest(val token: String)
-
-data class Channel(
+data class Account(
     val id: String,
     val name: String,
-    val logoUrl: String?,
-    val streamUrl: String?,
-    val category: String,
-    val sortOrder: Int,
-    val isActive: Boolean,
-    val isPlayable: Boolean,
+    val host: String,
+    val username: String,
+    val createdAt: Long = 0L,
 )
 
-data class HeroSlide(
+@Serializable
+data class UserInfo(
+    val auth: Boolean = false,
+    val status: String = "",
+    val expDate: Long? = null,
+    val maxConnections: Int = 1,
+    val allowedFormats: List<String> = emptyList(),
+    val message: String = "",
+    val username: String = "",
+) {
+    val isExpired: Boolean
+        get() {
+            val exp = expDate ?: return false
+            return exp > 0 && exp * 1000L < System.currentTimeMillis()
+        }
+
+    val expiresSoon: Boolean
+        get() {
+            val exp = expDate ?: return false
+            if (exp <= 0) return false
+            val now = System.currentTimeMillis()
+            val end = exp * 1000L
+            return end >= now && end - now <= 7L * 24 * 60 * 60 * 1000
+        }
+}
+
+@Serializable
+data class ServerInfo(
+    val url: String = "",
+    val port: String = "",
+    val timezone: String = "",
+    val httpsPort: String = "",
+)
+
+@Serializable
+data class AccountProfile(
+    val user: UserInfo = UserInfo(),
+    val server: ServerInfo = ServerInfo(),
+    val activeBaseUrl: String = "",
+)
+
+@Serializable
+enum class TitleLayout { WIDE_ROWS, COMPACT_CARDS, POSTER_GRID }
+
+@Serializable
+enum class ChannelLayout { LIST, GRID }
+
+@Serializable
+enum class ThemeMode { SYSTEM, DARK, LIGHT }
+
+@Serializable
+data class AppSettings(
+    val activeAccountId: String? = null,
+    val titleLayout: TitleLayout = TitleLayout.WIDE_ROWS,
+    val channelLayout: ChannelLayout = ChannelLayout.LIST,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val showPosterTitles: Boolean = true,
+    val posterShadow: Boolean = true,
+    val metadataEnabled: Boolean = true,
+    val epgEnabled: Boolean = true,
+    val batterySaver: Boolean = false,
+    val autoplayNextEpisode: Boolean = true,
+    val backgroundAudio: Boolean = false,
+    val pipEnabled: Boolean = true,
+    val pinEnabled: Boolean = false,
+    val pinLockOnBackground: Boolean = true,
+    val language: String = "en",
+    // Optional services (hidden until configured)
+    val providerCodeUrl: String = "",
+    val providerCode: String = "",
+    val relayUrl: String = "",
+    val relayCode: String = "",
+    val relayConsent: Boolean = false,
+    val relayEnabledAccounts: List<String> = emptyList(),
+    val footballApiUrl: String = "",
+    val footballApiKey: String = "",
+    val footballLeagueId: String = "",
+    val footballSeason: String = "",
+    val tmdbApiKey: String = "",
+    val mdblistApiKey: String = "",
+    val backupUrl: String = "",
+    val backupApiKey: String = "",
+    val xmltvUrl: String = "",
+    // Plus fallback (used only when Play Billing products cannot be loaded)
+    val plusLocalTrialStart: Long? = null,
+    val prefillHost: String = "",
+) {
+    val localTrialActive: Boolean
+        get() {
+            val start = plusLocalTrialStart ?: return false
+            return System.currentTimeMillis() - start < 7L * 24 * 60 * 60 * 1000
+        }
+
+    val localTrialExpired: Boolean
+        get() {
+            val start = plusLocalTrialStart ?: return false
+            return !localTrialActive
+        }
+}
+
+// ---------- Xtream content ----------
+
+@Serializable
+data class Category(
+    val id: String,
+    val name: String,
+    val parentId: String = "",
+)
+
+@Serializable
+data class LiveChannel(
+    val id: String,
+    val name: String,
+    val icon: String = "",
+    val categoryId: String = "",
+    val epgChannelId: String = "",
+    val tvArchive: Boolean = false,
+    val tvArchiveDuration: Int = 0,
+    val added: Long = 0L,
+)
+
+@Serializable
+data class Movie(
+    val id: String,
+    val name: String,
+    val icon: String = "",
+    val categoryId: String = "",
+    val containerExtension: String = "mp4",
+    val rating: String = "",
+    val year: String = "",
+    val genre: String = "",
+    val added: Long = 0L,
+    val plot: String = "",
+    val cast: String = "",
+    val director: String = "",
+    val duration: String = "",
+    val youtubeTrailer: String = "",
+    val backdrop: String = "",
+    val added: Long = 0L,
+    val extraRating: String = "",
+)
+
+@Serializable
+data class Series(
+    val id: String,
+    val name: String,
+    val cover: String = "",
+    val backdrop: String = "",
+    val categoryId: String = "",
+    val plot: String = "",
+    val cast: String = "",
+    val director: String = "",
+    val genre: String = "",
+    val releaseDate: String = "",
+    val rating: String = "",
+    val episodeRunTime: String = "",
+    val added: Long = 0L,
+    val extraRating: String = "",
+)
+
+@Serializable
+data class Episode(
     val id: String,
     val title: String,
-    val subtitle: String,
-    val description: String,
-    val imageUrl: String?,
-    val buttonText: String?,
-    val buttonUrl: String?,
-    val sortOrder: Int,
+    val season: Int,
+    val episodeNum: Int,
+    val containerExtension: String = "mp4",
+    val thumbnail: String = "",
+    val plot: String = "",
+    val duration: String = "",
+    val rating: String = "",
+    val added: Long = 0L,
 )
 
-data class SiteSettings(
-    val siteName: String = DEFAULT_NAME,
-    val siteDescription: String = DEFAULT_DESCRIPTION,
-    val supportUrl: String? = null,
-    val contactUrl: String? = null,
+@Serializable
+data class SeasonEpisodes(
+    val season: Int,
+    val name: String = "",
+    val episodes: List<Episode> = emptyList(),
+)
+
+@Serializable
+data class SeriesDetail(
+    val series: Series,
+    val seasons: List<SeasonEpisodes> = emptyList(),
 ) {
-    companion object {
-        const val DEFAULT_NAME = "CLOUDTV"
-        const val DEFAULT_DESCRIPTION = "Live Sports Streaming"
-    }
+    val allEpisodes: List<Episode> get() = seasons.sortedBy { it.season }.flatMap { it.episodes.sortedBy { ep -> ep.episodeNum } }
 }
 
-data class Category(
-    val name: String,
-    val channelCount: Int,
-    val playableCount: Int,
-)
-
-data class Catalog(
-    val channels: List<Channel>,
-    val heroSlides: List<HeroSlide>,
-    val settings: SiteSettings,
+@Serializable
+data class LibraryCache(
+    val fetchedAt: Long = 0L,
+    val liveCategories: List<Category> = emptyList(),
+    val liveChannels: List<LiveChannel> = emptyList(),
+    val vodCategories: List<Category> = emptyList(),
+    val movies: List<Movie> = emptyList(),
+    val seriesCategories: List<Category> = emptyList(),
+    val series: List<Series> = emptyList(),
 ) {
-    /**
-     * Channels stay in the order returned by the CLOUDTV CMS. Disabled rows are removed in the
-     * repository; empty-stream rows stay visible but are marked unavailable (not playable).
-     */
-    val playableChannels: List<Channel> get() = channels.filter { it.isPlayable }
-
-    val categories: List<Category>
-        get() {
-            val grouped = channels.groupBy { it.category }
-            return grouped.entries
-                .map { (name, list) ->
-                    Category(
-                        name = name,
-                        channelCount = list.size,
-                        playableCount = list.count { it.isPlayable },
-                    )
-                }
-                .sortedWith(compareBy<Category> { preferredCategoryIndex(it.name) }.thenBy { it.name.lowercase() })
-        }
-
-    val sportsChannels: List<Channel>
-        get() = channels.filter { it.category.equals(CATEGORY_SPORTS, ignoreCase = true) }
-
-    val playableSportsChannels: List<Channel>
-        get() = playableChannels.filter { it.category.equals(CATEGORY_SPORTS, ignoreCase = true) }
-
-    fun channel(id: String): Channel? = channels.firstOrNull { it.id == id }
+    val isEmpty: Boolean
+        get() = liveChannels.isEmpty() && movies.isEmpty() && series.isEmpty()
 
     companion object {
-        const val CATEGORY_SPORTS = "Sports"
-        const val CATEGORY_NEWS = "News"
-        const val CATEGORY_GENERAL = "General"
-
-        private val preferredOrder = listOf(
-            "sports",
-            "news",
-            "movies",
-            "series",
-            "entertainment",
-            "kids & family",
-            "kids",
-            "general",
-            "documentary",
-            "lifestyle",
-            "music",
-        )
-
-        private fun preferredCategoryIndex(name: String): Int {
-            val normalized = name.trim().lowercase()
-            val index = preferredOrder.indexOf(normalized)
-            return if (index >= 0) index else preferredOrder.size
-        }
+        const val MAX_AGE_MS = 6L * 60 * 60 * 1000
     }
 }
 
-fun ChannelDto.toDomain(): Channel {
-    val cleanName = name.trim().ifEmpty { "CLOUDTV Channel" }
-    val cleanStream = streamUrl?.trim()?.takeIf { it.isNotEmpty() }
-    val cleanCategory = category?.trim()?.takeIf { it.isNotEmpty() } ?: Catalog.CATEGORY_GENERAL
-    return Channel(
-        id = id.trim(),
-        name = cleanName,
-        logoUrl = logoUrl?.trim()?.takeIf { it.isNotEmpty() },
-        streamUrl = cleanStream,
-        category = cleanCategory,
-        sortOrder = sortOrder,
-        isActive = isActive,
-        isPlayable = isActive && cleanStream != null,
-    )
-}
+// ---------- Per-account user data ----------
 
-fun HeroSlideDto.toDomain(): HeroSlide = HeroSlide(
-    id = id,
-    title = title.trim().ifEmpty { SiteSettings.DEFAULT_NAME },
-    subtitle = subtitle.trim(),
-    description = description.trim(),
-    imageUrl = imageUrl?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
-    buttonText = buttonText?.trim()?.takeIf { it.isNotEmpty() },
-    buttonUrl = buttonUrl?.trim()?.takeIf { it.isNotEmpty() },
-    sortOrder = sortOrder,
+@Serializable
+data class FavoriteItem(
+    val type: String,
+    val id: String,
+    val title: String,
+    val image: String = "",
+    val addedAt: Long = 0L,
 )
 
-fun List<SettingDto>.toSiteSettings(): SiteSettings {
-    val values = filter { it.value != null }.associate { it.key to it.value.orEmpty().trim() }
-    fun webUrl(key: String): String? = values[key]?.takeIf {
-        it.startsWith("https://") || it.startsWith("http://")
+@Serializable
+data class HistoryEntry(
+    val type: String,
+    val id: String,
+    val seriesId: String = "",
+    val season: Int = 0,
+    val episodeNum: Int = 0,
+    val title: String,
+    val parentTitle: String = "",
+    val image: String = "",
+    val containerExtension: String = "mp4",
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val watched: Boolean = false,
+    val updatedAt: Long = 0L,
+) {
+    val progress: Float
+        get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+
+    val key: String
+        get() = when (type) {
+            TYPE_EPISODE -> "series:$seriesId"
+            else -> "$type:$id"
+        }
+
+    companion object {
+        const val TYPE_LIVE = "live"
+        const val TYPE_MOVIE = "movie"
+        const val TYPE_EPISODE = "episode"
     }
-    return SiteSettings(
-        siteName = values["site_name"]?.takeIf { it.isNotEmpty() } ?: SiteSettings.DEFAULT_NAME,
-        siteDescription = values["site_description"]?.takeIf { it.isNotEmpty() }
-            ?: SiteSettings.DEFAULT_DESCRIPTION,
-        supportUrl = webUrl("support_url"),
-        contactUrl = webUrl("contact_url"),
-    )
 }
+
+@Serializable
+data class UserPrefs(
+    val favorites: List<FavoriteItem> = emptyList(),
+    val history: List<HistoryEntry> = emptyList(),
+    val watchedEpisodes: List<String> = emptyList(),
+    val hiddenCategories: List<String> = emptyList(),
+    val categoryOrder: Map<String, List<String>> = emptyMap(),
+)
+
+// ---------- Downloads ----------
+
+@Serializable
+data class DownloadRecord(
+    val id: String,
+    val accountId: String,
+    val type: String,
+    val movieId: String = "",
+    val seriesId: String = "",
+    val season: Int = 0,
+    val episodeNum: Int = 0,
+    val title: String,
+    val parentTitle: String = "",
+    val image: String = "",
+    val url: String = "",
+    val containerExtension: String = "mp4",
+    val status: String = STATUS_QUEUED,
+    val bytesDownloaded: Long = 0L,
+    val totalBytes: Long = -1L,
+    val filePath: String = "",
+    val error: String = "",
+    val addedAt: Long = 0L,
+) {
+    val progress: Float
+        get() = if (totalBytes > 0) (bytesDownloaded.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
+
+    companion object {
+        const val STATUS_QUEUED = "queued"
+        const val STATUS_DOWNLOADING = "downloading"
+        const val STATUS_PAUSED = "paused"
+        const val STATUS_COMPLETED = "completed"
+        const val STATUS_FAILED = "failed"
+    }
+}
+
+@Serializable
+data class AppBackup(
+    val version: Int = 1,
+    val exportedAt: Long = 0L,
+    val accounts: List<Account> = emptyList(),
+    val prefs: Map<String, UserPrefs> = emptyMap(),
+    val settings: BackupSettings = BackupSettings(),
+)
+
+@Serializable
+data class BackupSettings(
+    val titleLayout: TitleLayout = TitleLayout.WIDE_ROWS,
+    val channelLayout: ChannelLayout = ChannelLayout.LIST,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val showPosterTitles: Boolean = true,
+    val posterShadow: Boolean = true,
+    val metadataEnabled: Boolean = true,
+    val epgEnabled: Boolean = true,
+    val batterySaver: Boolean = false,
+    val autoplayNextEpisode: Boolean = true,
+    val backgroundAudio: Boolean = false,
+    val pipEnabled: Boolean = true,
+    val xmltvUrl: String = "",
+)
+
+@Serializable
+data class EpgProgramme(
+    val title: String,
+    val description: String = "",
+    val startMs: Long,
+    val stopMs: Long,
+    val hasArchive: Boolean = false,
+) {
+    val durationMinutes: Int
+        get() = ((stopMs - startMs) / 60000L).toInt().coerceAtLeast(1)
+
+    fun isOnNow(now: Long = System.currentTimeMillis()): Boolean = now in startMs until stopMs
+
+    fun isEnded(now: Long = System.currentTimeMillis()): Boolean = stopMs <= now
+
+    fun progress(now: Long = System.currentTimeMillis()): Float {
+        if (stopMs <= startMs) return 0f
+        return ((now - startMs).toFloat() / (stopMs - startMs).toFloat()).coerceIn(0f, 1f)
+    }
+}
+
+@Serializable
+data class XmltvChannel(val id: String, val name: String = "", val icon: String = "")
+
+@Serializable
+data class XmltvData(
+    val fetchedAt: Long = 0L,
+    val programmesByChannel: Map<String, List<EpgProgramme>> = emptyMap(),
+)
+
+@Serializable
+data class ExtraMetadata(
+    val overview: String = "",
+    val cast: String = "",
+    val director: String = "",
+    val runtime: String = "",
+    val genres: String = "",
+    val rating: String = "",
+    val poster: String = "",
+    val backdrop: String = "",
+    val trailer: String = "",
+    val mdblistScore: String = "",
+)
+
+@Serializable
+data class ProviderCodeProfile(
+    val providerName: String = "",
+    val host: String = "",
+    val message: String = "",
+    val plusIncluded: Boolean = false,
+)
+
+@Serializable
+data class FootballTeam(val name: String, val logo: String = "")
+
+@Serializable
+data class FootballFixture(
+    val id: String,
+    val dateMs: Long,
+    val statusShort: String,
+    val statusLong: String,
+    val elapsed: Int? = null,
+    val league: String = "",
+    val leagueLogo: String = "",
+    val home: FootballTeam = FootballTeam(""),
+    val away: FootballTeam = FootballTeam(""),
+    val homeGoals: Int? = null,
+    val awayGoals: Int? = null,
+    val venue: String = "",
+) {
+    val isLive: Boolean get() = statusShort in setOf("1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT")
+    val isFinished: Boolean get() = statusShort in setOf("FT", "AET", "PEN")
+    val isUpcoming: Boolean get() = statusShort in setOf("TBD", "NS")
+}
+
+@Serializable
+data class FootballStandingRow(
+    val rank: Int,
+    val teamName: String,
+    val teamLogo: String = "",
+    val played: Int = 0,
+    val wins: Int = 0,
+    val draws: Int = 0,
+    val losses: Int = 0,
+    val goalsDiff: Int = 0,
+    val points: Int = 0,
+)
+
+@Serializable
+data class FootballLeagueStandings(val leagueName: String = "", val rows: List<FootballStandingRow> = emptyList())

@@ -7,7 +7,7 @@ set +e
 ROOT="$(pwd)"
 mkdir -p "$ROOT/qa/screenshots"
 
-# Suppress system education/ANR overlays so tests and screenshots show only CLOUDTV UI.
+# Suppress system education/ANR overlays so tests and screenshots show only app UI.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global hide_error_dialogs 1
 
@@ -26,13 +26,15 @@ if [ "$TEST_STATUS" -ne 0 ]; then
   echo "===== INSTRUMENTED FAILURE DETAILS ====="
   grep -R -h -A 14 "<failure" "$ROOT/native-android/app/build/outputs/androidTest-results" 2>/dev/null | head -100
   echo "===== INSTRUMENTED LOG (failure context) ====="
-  grep -n -E "FAILED|AssertionError|ComparisonFailure|expected|but was|Timed out|Playback of|Exception" /tmp/instrumented-tests.log | head -60
+  grep -n -E "FAILED|AssertionError|ComparisonFailure|expected|but was|Timed out|Exception" /tmp/instrumented-tests.log | head -60
 fi
 
 if ! adb shell pm list packages | grep -q co.cloudtv.app.debug; then
   echo "App not installed by connected tests; installing debug APK for screenshots."
   adb install -r "$ROOT/native-android/app/build/outputs/apk/debug/app-debug.apk"
 fi
+
+P="co.cloudtv.app.extra"
 
 capture() {
   local name="$1"
@@ -45,36 +47,32 @@ capture() {
   echo "CAPTURED ${name} $(stat -c%s "$ROOT/qa/screenshots/${name}.png") bytes"
 }
 
-P="co.cloudtv.app.extra"
-capture mobile-home-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" home
-capture mobile-live-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
-capture mobile-sports-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
-capture mobile-settings-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
-capture mobile-home-ar 12 --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" home
-capture mobile-player-en 11 --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "d37e7152-687d-4684-856e-3bd50bec05a5" --ez "$P.KEEP_PLAYER_CONTROLS" true
+# Debug-only seeded screenshots (QA_SEED is ignored by release builds and normal launches).
+seed_capture() {
+  local name="$1"
+  local wait_seconds="$2"
+  local screen="$3"
+  local locale="${4:-en}"
+  capture "$name" "$wait_seconds" --ez "$P.QA_SEED" true --es "$P.QA_SCREEN" "$screen" --es "$P.FORCE_LOCALE" "$locale"
+}
 
-# Match the 540dp logical height of a 1080p Android TV (xhdpi) for TV-mode captures.
-adb shell wm density 320
-sleep 6
+# Fresh install: onboarding shows because no playlist exists yet.
+capture onboarding-en 8 --es "$P.FORCE_LOCALE" en
+capture onboarding-ar 10 --es "$P.FORCE_LOCALE" ar
 
-capture tv-home-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" home
-capture tv-live-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
-
-# D-pad evidence: open TV Live, press DOWN once, capture the moved focus + updated preview.
-adb shell am force-stop co.cloudtv.app.debug >/dev/null 2>&1
-adb shell am start -W -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live >/dev/null 2>&1
-sleep 10
-adb shell input keyevent KEYCODE_DPAD_DOWN
-sleep 1
-adb exec-out screencap -p > "$ROOT/qa/screenshots/tv-live-focus-en.png"
-echo "CAPTURED tv-live-focus-en $(stat -c%s "$ROOT/qa/screenshots/tv-live-focus-en.png") bytes"
-
-capture tv-sports-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
-capture tv-settings-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
-capture tv-player-en 11 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "d37e7152-687d-4684-856e-3bd50bec05a5" --ez "$P.KEEP_PLAYER_CONTROLS" true
-capture tv-live-ar 12 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" live
-
-adb shell wm density reset
+seed_capture home-en 12 home en
+seed_capture categories-live-en 10 categories-live en
+seed_capture live-en 10 items-live en
+seed_capture movies-en 10 items-movies en
+seed_capture movie-details-en 10 movie en
+seed_capture series-details-en 10 series en
+seed_capture search-en 10 search en
+seed_capture library-favourites-en 10 library en
+seed_capture library-history-en 10 library-history en
+seed_capture settings-en 10 settings en
+seed_capture plus-en 10 plus en
+seed_capture downloads-en 10 downloads en
+seed_capture home-ar 14 home ar
 
 echo "===== SCREENSHOT FILES ====="
 ls -lh "$ROOT/qa/screenshots/"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cloudtv_red">#E50914</color>
-    <color name="cloudtv_black">#08090B</color>
-    <color name="cloudtv_surface">#121418</color>
-    <color name="ic_launcher_background">#08090B</color>
+    <color name="cloudtv_black">#0A0B0F</color>
+    <color name="cloudtv_surface">#12151C</color>
+    <color name="cloudtv_accent">#F58A2E</color>
+    <color name="ic_launcher_background">#0B0D12</color>
 </resources>

@@ -1,6 +1,13 @@
-# Keep the API DTOs and their generated serializers for kotlinx.serialization.
--keepattributes *Annotation*, InnerClasses, Signature, Exceptions
--keep class co.cloudtv.app.data.** { *; }
+# kotlinx.serialization
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class co.cloudtv.app.**$$serializer { *; }
 -keepclassmembers class co.cloudtv.app.** {
     *** Companion;
 }
@@ -8,15 +15,12 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
-# Retrofit interfaces are referenced only through reflection.
--keep,allowobfuscation,allowshrinking interface retrofit2.Call
--keep,allowobfuscation,allowshrinking class retrofit2.Response
--keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
-
-# OkHttp / Okio
+# OkHttp
 -dontwarn okhttp3.**
 -dontwarn okio.**
--dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
 
 # Media3
 -dontwarn androidx.media3.**
