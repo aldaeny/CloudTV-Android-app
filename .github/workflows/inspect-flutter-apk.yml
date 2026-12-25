@@ -1,0 +1,47 @@
+name: Inspect Flutter CLOUDTV app config
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-kotlin]
+    paths:
+      - .github/workflows/inspect-flutter-apk.yml
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect the published co.cloudtv.app Flutter APK (v7)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          curl -fsSL --retry 3 -o /tmp/cloudtv-v7.apk "https://cloudtv.co/__l5e/assets-v1/8df24b4b-59a5-4cf1-bbb9-dfbd03c8a603/CLOUDTV_v7.apk"
+          rm -rf /tmp/v7 && mkdir -p /tmp/v7 && unzip -q /tmp/cloudtv-v7.apk -d /tmp/v7
+          echo "=== FLUTTER ASSETS ==="
+          find /tmp/v7/assets/flutter_assets -maxdepth 2 -type f 2>/dev/null | head -30
+          if [ -x "$BT/aapt" ]; then
+            "$BT/aapt" dump --values resources /tmp/cloudtv-v7.apk > /tmp/res.txt 2>/dev/null || true
+          else
+            "$BT/aapt2" dump resources /tmp/cloudtv-v7.apk > /tmp/res.txt 2>/dev/null || true
+          fi
+          for name in google_app_id gcm_defaultSenderId google_api_key project_id google_storage_bucket default_web_client_id firebase_database_url; do
+            echo "--- $name ---"
+            grep -A3 "string/$name" /tmp/res.txt | head -6 || true
+          done
+          echo "=== GOOGLE SERVICES RAW ==="
+          grep -RaoE '"project_info"|"mobilesdk_app_id"|"gcm_defaultSenderId"|"google_api_key"' /tmp/v7 2>/dev/null | head -5 || true
+          echo "=== FLUTTER LIB STRINGS ==="
+          for f in /tmp/v7/lib/arm64-v8a/libapp.so /tmp/v7/lib/armeabi-v7a/libapp.so /tmp/v7/lib/x86_64/libapp.so; do
+            [ -f "$f" ] || continue
+            echo "== $f"
+            grep -aoE '.{0,120}(push-register|push_register|functions/v1|fcm_token|fcmToken|google-services|firebase).{0,160}' "$f" | head -25 || true
+            grep -aoE 'https://[a-zA-Z0-9._/-]+' "$f" | sort -u | head -25 || true
+            break
+          done
+          echo "=== DART ASSETS ==="
+          for f in /tmp/v7/assets/flutter_assets/kernel_blob.bin /tmp/v7/assets/flutter_assets/NOTICES.Z; do
+            [ -f "$f" ] || continue
+            echo "== $f"
+            grep -aoE '.{0,100}(push-register|functions/v1|apiBase|baseUrl|CLOUDTV|cloudtv\.co).{0,160}' "$f" | head -20 || true
+          done
+          echo "=== ANDROID MANIFEST COMPONENTS ==="
+          "$BT/aapt" dump xmltree /tmp/cloudtv-v7.apk --file AndroidManifest.xml 2>/dev/null | grep -Ei "firebase|messaging|service|provider|co.cloudtv.app" | head -40 || true
