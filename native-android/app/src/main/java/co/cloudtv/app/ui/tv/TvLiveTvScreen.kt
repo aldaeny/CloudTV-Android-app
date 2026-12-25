@@ -123,7 +123,11 @@ fun TvLiveTvScreen(
     }
 
     LaunchedEffect(windowFocused) {
-        if (!windowFocused || initialFocusApplied) return@LaunchedEffect
+        if (!windowFocused) {
+            initialFocusApplied = false
+            return@LaunchedEffect
+        }
+        if (initialFocusApplied) return@LaunchedEffect
         delay(250)
         val initialId = restoreChannelId?.takeIf { id -> filtered.any { it.id == id } }
             ?: filtered.firstOrNull { it.isPlayable }?.id

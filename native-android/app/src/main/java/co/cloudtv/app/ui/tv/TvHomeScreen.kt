@@ -125,7 +125,11 @@ fun TvHomeScreen(
     var initialFocusApplied by remember { mutableStateOf(false) }
 
     LaunchedEffect(windowFocused) {
-        if (!windowFocused || initialFocusApplied) return@LaunchedEffect
+        if (!windowFocused) {
+            initialFocusApplied = false
+            return@LaunchedEffect
+        }
+        if (initialFocusApplied) return@LaunchedEffect
         delay(250)
         repeat(15) {
             if (runCatching { heroCtaFocus.requestFocus() }.isSuccess) {

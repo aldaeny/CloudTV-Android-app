@@ -55,7 +55,7 @@ capture mobile-player-en 11 --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAM
 
 # Match the 540dp logical height of a 1080p Android TV (xhdpi) for TV-mode captures.
 adb shell wm density 320
-sleep 2
+sleep 6
 
 capture tv-home-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" home
 capture tv-live-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live

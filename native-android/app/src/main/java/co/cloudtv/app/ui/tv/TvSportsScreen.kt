@@ -65,7 +65,11 @@ fun TvSportsScreen(
     var initialFocusApplied by remember { mutableStateOf(false) }
 
     LaunchedEffect(windowFocused) {
-        if (!windowFocused || initialFocusApplied) return@LaunchedEffect
+        if (!windowFocused) {
+            initialFocusApplied = false
+            return@LaunchedEffect
+        }
+        if (initialFocusApplied) return@LaunchedEffect
         delay(250)
         val initialId = restoreChannelId?.takeIf { id -> sportsChannels.any { it.id == id } }
             ?: sportsChannels.firstOrNull { it.isPlayable }?.id
