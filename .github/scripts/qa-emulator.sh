@@ -7,6 +7,10 @@ set +e
 ROOT="$(pwd)"
 mkdir -p "$ROOT/qa/screenshots"
 
+# Suppress system education/ANR overlays so tests and screenshots show only CLOUDTV UI.
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global hide_error_dialogs 1
+
 cd "$ROOT/native-android" || exit 1
 chmod +x gradlew
 bash ./gradlew --no-daemon --console=plain :app:connectedDebugAndroidTest > /tmp/instrumented-tests.log 2>&1
@@ -47,12 +51,12 @@ capture mobile-live-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
 capture mobile-sports-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
 capture mobile-settings-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
 capture mobile-home-ar 12 --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" home
-capture mobile-player-en 11 --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "beIN SPORTS 1" --ez "$P.KEEP_PLAYER_CONTROLS" true
+capture mobile-player-en 11 --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "Al Jazeera" --ez "$P.KEEP_PLAYER_CONTROLS" true
 capture tv-home-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" home
 capture tv-live-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
 capture tv-sports-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
 capture tv-settings-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
-capture tv-player-en 11 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "beIN SPORTS 1" --ez "$P.KEEP_PLAYER_CONTROLS" true
+capture tv-player-en 11 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "Al Jazeera" --ez "$P.KEEP_PLAYER_CONTROLS" true
 capture tv-live-ar 12 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" live
 
 echo "===== SCREENSHOT FILES ====="
