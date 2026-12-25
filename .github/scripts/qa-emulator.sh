@@ -61,17 +61,16 @@ capture onboarding-en 8 --es "$P.FORCE_LOCALE" en
 capture onboarding-ar 10 --es "$P.FORCE_LOCALE" ar
 
 seed_capture home-en 12 home en
-seed_capture categories-live-en 10 categories-live en
-seed_capture live-en 10 items-live en
-seed_capture movies-en 10 items-movies en
-seed_capture movie-details-en 10 movie en
-seed_capture series-details-en 10 series en
+seed_capture categories-en 10 categories en
+seed_capture channels-list-en 10 channels en
+seed_capture channels-grid-en 10 channels-grid en
 seed_capture search-en 10 search en
 seed_capture library-favourites-en 10 library en
 seed_capture library-history-en 10 library-history en
 seed_capture settings-en 10 settings en
-seed_capture plus-en 10 plus en
-seed_capture downloads-en 10 downloads en
+seed_capture manage-categories-en 10 manage-categories en
+seed_capture accounts-en 10 accounts en
+seed_capture add-playlist-en 10 add-playlist en
 seed_capture home-ar 14 home ar
 
 echo "===== SCREENSHOT FILES ====="

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CloudTv" parent="@style/Theme.AppCompat.NoActionBar">
+    <style name="Theme.CloudTv" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/cloudtv_black</item>
         <item name="android:colorBackground">@color/cloudtv_black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

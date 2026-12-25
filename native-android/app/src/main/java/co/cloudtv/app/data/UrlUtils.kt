@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Normalizes user-entered provider hosts and builds every Xtream stream/API URL.
+ * Normalizes user-entered provider hosts and builds every Xtream live URL.
  * All methods are pure JVM so they can be covered by unit tests.
  */
 object UrlUtils {
@@ -67,16 +67,6 @@ object UrlUtils {
         return "${cleanBase(base)}/live/${encode(username)}/${encode(password)}/$streamId.$ext"
     }
 
-    fun buildMovieUrl(base: String, username: String, password: String, vodId: String, containerExtension: String = "mp4"): String {
-        val ext = containerExtension.trim().removePrefix(".").ifEmpty { "mp4" }
-        return "${cleanBase(base)}/movie/${encode(username)}/${encode(password)}/$vodId.$ext"
-    }
-
-    fun buildEpisodeUrl(base: String, username: String, password: String, episodeId: String, containerExtension: String = "mp4"): String {
-        val ext = containerExtension.trim().removePrefix(".").ifEmpty { "mp4" }
-        return "${cleanBase(base)}/series/${encode(username)}/${encode(password)}/$episodeId.$ext"
-    }
-
     fun formatArchiveStart(epochMs: Long, timeZoneId: String): String {
         val zone = safeTimeZone(timeZoneId)
         val format = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US)
@@ -102,8 +92,6 @@ object UrlUtils {
         if (id.isBlank()) return TimeZone.getDefault()
         return TimeZone.getTimeZone(id)
     }
-
-    fun isHlsUrl(url: String): Boolean = url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
 
     /** Default live container from the provider's allowed_output_formats. */
     fun liveExtension(allowedFormats: List<String>): String {

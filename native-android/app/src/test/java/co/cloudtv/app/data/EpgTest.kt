@@ -42,6 +42,20 @@ class EpgTest {
         assertThat(programmes[1].description).isEqualTo("Talk show")
         assertThat(programmes[1].hasArchive).isTrue()
         assertThat(programmes[1].durationMinutes).isEqualTo(60)
+        // Missing has_archive defaults to available when the caller allows it.
+        val noArchiveFlag = AppJson.parseToJsonElement(
+            """{"title":"Show","start_timestamp":1700000000,"stop_timestamp":1700001800}"""
+        ) as JsonObject
+        assertThat(Epg.programmeFromListing(noArchiveFlag, "UTC", defaultHasArchive = true)?.hasArchive).isTrue()
+        assertThat(Epg.programmeFromListing(noArchiveFlag, "UTC", defaultHasArchive = false)?.hasArchive).isFalse()
+        // Timestamps outside the provider timezone text format are still parsed.
+        val offsetListing = AppJson.parseToJsonElement(
+            """{"title":"Show","start":"2023-11-14 18:00:00","stop":"2023-11-14 19:00:00"}"""
+        ) as JsonObject
+        val providerTz = Epg.programmeFromListing(offsetListing, "GMT+03:00")
+        assertThat(providerTz).isNotNull()
+        val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = providerTz!!.startMs }
+        assertThat(utcCal.get(Calendar.HOUR_OF_DAY)).isEqualTo(15)
     }
 
     @Test
@@ -55,42 +69,5 @@ class EpgTest {
         assertThat(programme.isEnded(2_000L)).isTrue()
         assertThat(programme.progress(1_500L)).isEqualTo(0.5f)
         assertThat(programme.progress(9_999L)).isEqualTo(1f)
-    }
-
-    @Test
-    fun parseXmltv_parsesProgrammesWithTimezone() {
-        val xml = """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <tv>
-              <channel id="news.hd"><display-name>News HD</display-name></channel>
-              <programme start="20240101150000 +0300" stop="20240101160000 +0300" channel="news.hd">
-                <title>Midday News</title>
-                <desc>Latest headlines</desc>
-              </programme>
-              <programme start="20240101140000 +0300" stop="20240101150000 +0300" channel="news.hd">
-                <title>Morning Show</title>
-                <desc>Start the day</desc>
-              </programme>
-              <programme start="20240101120000 +0000" stop="20240101130000 +0000" channel="sport.one">
-                <title>Match Day</title>
-              </programme>
-              <programme start="bad" stop="also-bad" channel="news.hd"><title>Broken</title></programme>
-            </tv>
-        """.trimIndent()
-        val parsed = Epg.parseXmltv(xml)
-        assertThat(parsed.keys).containsExactly("news.hd", "sport.one")
-        val news = parsed["news.hd"]!!
-        assertThat(news.map { it.title }).containsExactly("Morning Show", "Midday News").inOrder()
-        // 15:00 +0300 == 12:00 UTC; 14:00 +0300 == 11:00 UTC
-        assertThat(news[1].startMs).isEqualTo(1_704_110_400_000L)
-        assertThat(news[0].startMs).isEqualTo(1_704_106_800_000L)
-        assertThat(news[1].description).isEqualTo("Latest headlines")
-        assertThat(parsed["sport.one"]!!.single().startMs).isEqualTo(1_704_110_400_000L)
-    }
-
-    @Test
-    fun parseXmltv_returnsEmptyForGarbage() {
-        assertThat(Epg.parseXmltv("not xml at all")).isEmpty()
-        assertThat(Epg.parseXmltv("<tv></tv>")).isEmpty()
     }
 }

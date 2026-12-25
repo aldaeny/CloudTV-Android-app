@@ -16,23 +16,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-fun propOrEnv(name: String, env: String, default: String): String {
-    val value = providers.gradleProperty(name).orNull
-        ?: providers.environmentVariable(env).orNull
-        ?: default
-    return value.replace("\\", "\\\\").replace("\"", "\\\"")
-}
-
-// Optional services (Provider Code, Relay, football data, backup host) default to empty so the
-// UI keeps their sections hidden until the user configures them in Settings.
-val plusProductId = propOrEnv("cloudtv.plus.productId", "CLOUDTV_PLUS_PRODUCT_ID", "cloudtv_plus_annual")
-val backupProviderUrl = propOrEnv("cloudtv.backup.url", "CLOUDTV_BACKUP_URL", "")
-val providerCodeUrl = propOrEnv("cloudtv.providerCode.url", "CLOUDTV_PROVIDER_CODE_URL", "")
-val relayBaseUrl = propOrEnv("cloudtv.relay.url", "CLOUDTV_RELAY_URL", "")
-val footballApiUrl = propOrEnv("cloudtv.football.url", "CLOUDTV_FOOTBALL_URL", "")
-// Google Cast Default Media Receiver; overridable for a custom receiver.
-val castReceiverAppId = propOrEnv("cloudtv.cast.receiverAppId", "CLOUDTV_CAST_RECEIVER_APP_ID", "CC1AD845")
-
 android {
     namespace = "co.cloudtv.app"
     compileSdk = 35
@@ -41,18 +24,11 @@ android {
         applicationId = "co.cloudtv.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 30
-        versionName = "3.0.0"
+        versionCode = 31
+        versionName = "3.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
-
-        buildConfigField("String", "PLUS_PRODUCT_ID", "\"$plusProductId\"")
-        buildConfigField("String", "DEFAULT_BACKUP_URL", "\"$backupProviderUrl\"")
-        buildConfigField("String", "DEFAULT_PROVIDER_CODE_URL", "\"$providerCodeUrl\"")
-        buildConfigField("String", "DEFAULT_RELAY_URL", "\"$relayBaseUrl\"")
-        buildConfigField("String", "DEFAULT_FOOTBALL_URL", "\"$footballApiUrl\"")
-        buildConfigField("String", "CAST_RECEIVER_APP_ID", "\"$castReceiverAppId\"")
     }
 
     buildTypes {
@@ -143,10 +119,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
-    implementation(libs.billing.ktx)
-    implementation(libs.play.services.cast.framework)
-    implementation(libs.androidx.mediarouter)
-    implementation(libs.androidx.appcompat)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
@@ -169,9 +141,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-// Generates the launcher icon (a dark house/screen with a warm orange play triangle) and the
-// Android TV banner at build time, so the repository carries no hand-made binary assets and
-// every build produces identical branding.
+// Generates the launcher icon (a dark screen/house with a warm play triangle) and the Android TV
+// banner at build time so every build produces identical branding without checked-in binaries.
 val generatedResDir = layout.buildDirectory.dir("generated/cloudtvRes")
 val generateBranding by tasks.registering {
     val outputDir = generatedResDir
@@ -187,7 +158,7 @@ val generateBranding by tasks.registering {
             val pad = if (size >= 432) 0f else size * 0.06f
             g.color = Color(11, 13, 18)
             g.fill(RoundRectangle2D.Float(pad, pad, size - pad * 2, size - pad * 2, size * 0.24f, size * 0.24f))
-            g.color = Color(24, 28, 38)
+            g.color = Color(28, 28, 30)
             g.fillOval((size * 0.42f).toInt(), (-size * 0.28f).toInt(), (size * 0.95f).toInt(), (size * 0.95f).toInt())
         }
         g.color = Color(245, 247, 250)
@@ -207,7 +178,7 @@ val generateBranding by tasks.registering {
         val play = Path2D.Float()
         play.moveTo(45.0 * s, 48.0 * s)
         play.lineTo(46.0 * s, 73.0 * s)
-        play.lineTo(67.0 * s, 60.5 * s)
+        play.lineTo(67.0 * s, 60.5f * s)
         play.closePath()
         g.fill(play)
         g.dispose()
@@ -231,7 +202,7 @@ val generateBranding by tasks.registering {
         bg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
         bg.color = Color(11, 13, 18)
         bg.fillRect(0, 0, 320, 180)
-        bg.color = Color(24, 28, 38)
+        bg.color = Color(28, 28, 30)
         bg.fillOval(190, -70, 240, 240)
         bg.color = Color(245, 138, 46)
         bg.fillRect(0, 0, 7, 180)
@@ -241,7 +212,7 @@ val generateBranding by tasks.registering {
         bg.drawString("CLOUDTV", 150, 98)
         bg.font = Font(Font.SANS_SERIF, Font.PLAIN, 13)
         bg.color = Color(245, 138, 46)
-        bg.drawString("IPTV PLAYER", 152, 120)
+        bg.drawString("LIVE TV", 152, 120)
         bg.dispose()
         val bannerFile = outputDir.get().file("drawable-xhdpi/tv_banner.png").asFile
         bannerFile.parentFile.mkdirs()

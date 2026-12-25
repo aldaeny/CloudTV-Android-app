@@ -2,29 +2,39 @@ package co.cloudtv.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -34,6 +44,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -47,298 +58,293 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import co.cloudtv.app.R
-import co.cloudtv.app.data.CatalogPolicy
+import co.cloudtv.app.data.Account
+import co.cloudtv.app.data.Category
+import co.cloudtv.app.data.ChannelLayout
 import co.cloudtv.app.data.LibraryState
-import co.cloudtv.app.data.Movie
-import co.cloudtv.app.data.Series
+import co.cloudtv.app.data.LiveChannel
 import co.cloudtv.app.ui.theme.AccentOrange
-import co.cloudtv.app.ui.theme.SoftText
-import kotlinx.coroutines.flow.update
+import co.cloudtv.app.ui.theme.AppText
+import kotlinx.coroutines.delay
 
 sealed interface AppScreen {
     data object Home : AppScreen
     data object Search : AppScreen
     data object Library : AppScreen
     data object Settings : AppScreen
-    data object Football : AppScreen
-    data class Categories(val type: String) : AppScreen
-    data class CategoryItems(val type: String, val categoryId: String?, val categoryName: String? = null) : AppScreen
-    data class MovieDetails(val movie: Movie) : AppScreen
-    data class SeriesDetails(val series: Series) : AppScreen
-    data object Downloads : AppScreen
-    data object Plus : AppScreen
-    data class ManageCategories(val type: String) : AppScreen
+    data object Categories : AppScreen
+    data class ChannelList(val category: Category) : AppScreen
+    data class AddPlaylist(val fromOnboarding: Boolean = false) : AppScreen
 }
 
-private data class TabItem(val screen: AppScreen, val labelRes: Int, val icon: ImageVector)
+private sealed interface Overlay {
+    data object AccountManager : Overlay
+    data object ManageCategories : Overlay
+    data class PinSetup(val change: Boolean) : Overlay
+    data class Guide(val channel: LiveChannel) : Overlay
+}
+
+private data class AppTab(val screen: AppScreen, val labelRes: Int, val icon: ImageVector)
 
 @Composable
 fun CloudTvRoot(viewModel: AppViewModel, onRecreateForLanguage: () -> Unit, initialRoute: String? = null) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
-    var showAddAccount by remember { mutableStateOf(false) }
+    val stack = remember(initialRoute) {
+        mutableStateListOf<AppScreen>().apply { addAll(initialScreens(initialRoute, state)) }
+    }
+    var overlay by remember(initialRoute) {
+        mutableStateOf<Overlay?>(
+            when (initialRoute) {
+                "manage-categories" -> Overlay.ManageCategories
+                "accounts" -> Overlay.AccountManager
+                else -> null
+            }
+        )
+    }
     var addBusy by remember { mutableStateOf(false) }
     var addError by remember { mutableStateOf<String?>(null) }
     var passwordBusy by remember { mutableStateOf(false) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(initialRoute) {
+        if (initialRoute == "channels-grid") {
+            viewModel.updateSettings { it.copy(channelLayout = ChannelLayout.GRID) }
+        }
+    }
+    LaunchedEffect(state.accounts.isNotEmpty()) {
+        if (!state.accounts.isNotEmpty() && stack.isNotEmpty() && stack.last() !is AppScreen.AddPlaylist) {
+            stack.clear()
+        }
+    }
+
+    val tabs = remember {
+        listOf(
+            AppTab(AppScreen.Home, R.string.nav_home, Icons.Default.Home),
+            AppTab(AppScreen.Search, R.string.nav_search, Icons.Default.Search),
+            AppTab(AppScreen.Library, R.string.nav_library, Icons.Default.Favorite),
+            AppTab(AppScreen.Settings, R.string.nav_settings, Icons.Default.Settings),
+        )
+    }
+    val current = stack.lastOrNull()
+    val isRoot = current != null && tabs.any { it.screen == current }
+    BackHandler(enabled = stack.size > 1 && overlay == null) { stack.removeAt(stack.lastIndex) }
+
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (state.accounts.isEmpty()) {
-            OnboardingScreen(onAddPlaylist = {
-                addError = null
-                showAddAccount = true
-            })
+            if (current is AppScreen.AddPlaylist) {
+                AddPlaylistScreen(
+                    initialHost = state.settings.prefillHost,
+                    busy = addBusy,
+                    error = addError,
+                    onCancel = {
+                        if (!addBusy) {
+                            addError = null
+                            stack.removeAt(stack.lastIndex)
+                        }
+                    },
+                    onSubmit = { host, username, password, name ->
+                        addBusy = true
+                        addError = null
+                        viewModel.addAccount(host, username, password, name) { result ->
+                            addBusy = false
+                            result.onSuccess {
+                                addError = null
+                                stack.clear()
+                                stack.add(AppScreen.Home)
+                            }.onFailure { error ->
+                                addError = error.message ?: context.getString(R.string.common_error)
+                            }
+                        }
+                    },
+                )
+            } else {
+                OnboardingScreen(onAddPlaylist = {
+                    addError = null
+                    stack.add(AppScreen.AddPlaylist(fromOnboarding = true))
+                })
+            }
+        } else if (current is AppScreen.AddPlaylist) {
+            AddPlaylistScreen(
+                initialHost = state.settings.prefillHost,
+                busy = addBusy,
+                error = addError,
+                onCancel = {
+                    if (!addBusy) {
+                        addError = null
+                        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+                    }
+                },
+                onSubmit = { host, username, password, name ->
+                    addBusy = true
+                    addError = null
+                    viewModel.addAccount(host, username, password, name) { result ->
+                        addBusy = false
+                        result.onSuccess {
+                            addError = null
+                            if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex)
+                        }.onFailure { error ->
+                            addError = error.message ?: context.getString(R.string.common_error)
+                        }
+                    }
+                },
+            )
         } else {
-            AppScaffold(
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                bottomBar = {
+                    if (isRoot) {
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                            for (tab in tabs) {
+                                NavigationBarItem(
+                                    selected = current == tab.screen,
+                                    onClick = {
+                                        stack.clear()
+                                        stack.add(tab.screen)
+                                    },
+                                    icon = { Icon(tab.icon, contentDescription = null) },
+                                    label = { Text(stringResource(tab.labelRes), style = AppText.caption2, maxLines = 1) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = AccentOrange,
+                                        selectedTextColor = AccentOrange,
+                                        indicatorColor = Color.Transparent,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                },
+            ) { padding ->
+                Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                    when (current) {
+                        AppScreen.Home, null -> HomeScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            onOpenCategories = { stack.add(AppScreen.Categories) },
+                            onOpenCategory = { category -> stack.add(AppScreen.ChannelList(category)) },
+                            onOpenLibrary = {
+                                stack.clear()
+                                stack.add(AppScreen.Library)
+                            },
+                            onAddPlaylist = { stack.add(AppScreen.AddPlaylist()) },
+                        )
+                        AppScreen.Search -> SearchScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            onOpenCategory = { category -> stack.add(AppScreen.ChannelList(category)) },
+                            onOpenGuide = { channel -> overlay = Overlay.Guide(channel) },
+                        )
+                        AppScreen.Library -> LibraryScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            initialTab = if (initialRoute == "library-history") 1 else 0,
+                        )
+                        AppScreen.Settings -> SettingsScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            onOpenAccounts = { overlay = Overlay.AccountManager },
+                            onAddPlaylist = { stack.add(AppScreen.AddPlaylist()) },
+                            onOpenManageCategories = { overlay = Overlay.ManageCategories },
+                            onOpenPinSetup = { change -> overlay = Overlay.PinSetup(change) },
+                            onRecreateForLanguage = onRecreateForLanguage,
+                        )
+                        AppScreen.Categories -> CategoriesScreen(
+                            state = state,
+                            onManage = { overlay = Overlay.ManageCategories },
+                            onOpenCategory = { category -> stack.add(AppScreen.ChannelList(category)) },
+                        )
+                        is AppScreen.ChannelList -> ChannelListScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            category = current.category,
+                            onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
+                            onOpenGuide = { channel -> overlay = Overlay.Guide(channel) },
+                        )
+                        is AppScreen.AddPlaylist -> Unit
+                    }
+                }
+            }
+        }
+
+        when (val activeOverlay = overlay) {
+            is Overlay.AccountManager -> AccountManagerOverlay(
                 state = state,
                 viewModel = viewModel,
-                onAddPlaylist = {
-                    addError = null
-                    showAddAccount = true
-                },
-                onRecreateForLanguage = onRecreateForLanguage,
-                initialRoute = initialRoute,
+                onDismiss = { overlay = null },
+                onAddPlaylist = { stack.add(AppScreen.AddPlaylist()) },
             )
+            is Overlay.ManageCategories -> ManageCategoriesOverlay(
+                state = state,
+                viewModel = viewModel,
+                onDismiss = { overlay = null },
+            )
+            is Overlay.PinSetup -> PinSetupOverlay(
+                viewModel = viewModel,
+                onDismiss = { overlay = null },
+            )
+            is Overlay.Guide -> ChannelGuideOverlay(
+                channel = activeOverlay.channel,
+                state = state,
+                viewModel = viewModel,
+                onDismiss = { overlay = null },
+            )
+            null -> Unit
+        }
+
+        if (!state.locked && overlay == null) {
+            state.authPrompt?.let { account ->
+                val other = state.accounts.firstOrNull { it.id != account.id }
+                PasswordPromptDialog(
+                    accountName = account.name,
+                    busy = passwordBusy,
+                    error = passwordError,
+                    onDismiss = if (other != null) {
+                        {
+                            passwordError = null
+                            viewModel.selectAccount(other.id)
+                        }
+                    } else null,
+                    onSubmit = { password ->
+                        passwordBusy = true
+                        passwordError = null
+                        viewModel.setAccountPassword(account.id, password) { result ->
+                            passwordBusy = false
+                            result.onFailure { passwordError = it.message ?: context.getString(R.string.common_error) }
+                        }
+                    },
+                )
+            }
         }
 
         if (state.locked) {
             PinLockOverlay(viewModel)
         }
     }
-
-    if (showAddAccount) {
-        AddAccountDialog(
-            title = stringResource(R.string.add_playlist_title),
-            busy = addBusy,
-            error = addError,
-            initialHost = state.settings.prefillHost,
-            onDismiss = {
-                showAddAccount = false
-                addError = null
-            },
-            onSubmit = { host, username, password, name ->
-                if (host.isBlank() || username.isBlank() || password.isBlank()) {
-                    addError = context.getString(R.string.add_playlist_missing_fields)
-                } else {
-                    addBusy = true
-                    addError = null
-                    viewModel.addAccount(host, username, password, name) { result ->
-                        addBusy = false
-                        result.onSuccess {
-                            showAddAccount = false
-                            addError = null
-                        }.onFailure { error ->
-                            addError = error.message ?: context.getString(R.string.unknown_error)
-                        }
-                    }
-                }
-            },
-        )
-    }
-
-    if (!state.locked) {
-        state.authPrompt?.let { account ->
-            val other = state.accounts.firstOrNull { it.id != account.id }
-            PasswordDialog(
-                title = stringResource(R.string.account_password_title),
-                message = stringResource(R.string.account_password_message, account.name),
-                busy = passwordBusy,
-                error = passwordError,
-                confirmLabel = stringResource(R.string.account_password_action),
-                onDismiss = if (other != null) {
-                    {
-                        passwordError = null
-                        viewModel.selectAccount(other.id)
-                    }
-                } else null,
-                onSubmit = { password ->
-                    passwordBusy = true
-                    passwordError = null
-                    viewModel.setAccountPassword(account.id, password) { result ->
-                        passwordBusy = false
-                        result.onFailure { passwordError = it.message ?: context.getString(R.string.unknown_error) }
-                    }
-                },
-            )
-        }
-    }
 }
 
-@Composable
-private fun AppScaffold(
-    state: AppUiState,
-    viewModel: AppViewModel,
-    onAddPlaylist: () -> Unit,
-    onRecreateForLanguage: () -> Unit,
-    initialRoute: String? = null,
-) {
-    val stack = remember(initialRoute) {
-        mutableStateListOf<AppScreen>().apply { addAll(debugInitialScreens(initialRoute, state)) }
-    }
-    val tabs = remember(state.settings.footballApiUrl.isNotBlank()) {
-        buildList {
-            add(TabItem(AppScreen.Home, R.string.nav_home, Icons.Default.Home))
-            add(TabItem(AppScreen.Search, R.string.nav_search, Icons.Default.Search))
-            add(TabItem(AppScreen.Library, R.string.nav_library, Icons.Default.Favorite))
-            add(TabItem(AppScreen.Settings, R.string.nav_settings, Icons.Default.Settings))
-            if (state.settings.footballApiUrl.isNotBlank()) {
-                add(TabItem(AppScreen.Football, R.string.nav_football, Icons.Default.SportsSoccer))
-            }
-        }
-    }
-    val current = stack.lastOrNull() ?: AppScreen.Home
-    val isRoot = tabs.any { it.screen == current }
-    BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
-
-    val open: (AppScreen) -> Unit = { screen ->
-        if (screen is AppScreen.Home || screen is AppScreen.Search || screen is AppScreen.Library ||
-            screen is AppScreen.Settings || screen is AppScreen.Football
-        ) {
-            stack.clear()
-            stack.add(screen)
-        } else {
-            stack.add(screen)
-        }
-    }
-    val back: () -> Unit = {
-        if (stack.size > 1) stack.removeAt(stack.lastIndex)
-    }
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            if (isRoot) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    for (tab in tabs) {
-                        NavigationBarItem(
-                            selected = current == tab.screen,
-                            onClick = {
-                                stack.clear()
-                                stack.add(tab.screen)
-                            },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.labelRes), fontSize = 11.sp, maxLines = 1) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = AccentOrange,
-                                selectedTextColor = AccentOrange,
-                                indicatorColor = AccentOrange.copy(alpha = 0.16f),
-                                unselectedIconColor = SoftText,
-                                unselectedTextColor = SoftText,
-                            ),
-                        )
-                    }
-                }
-            }
-        },
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            when (current) {
-                AppScreen.Home -> HomeScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    onOpen = open,
-                    onAddPlaylist = onAddPlaylist,
-                )
-                AppScreen.Search -> SearchScreenHost(state = state, viewModel = viewModel, onOpen = open)
-                AppScreen.Library -> LibraryScreenHost(
-                    state = state,
-                    viewModel = viewModel,
-                    onOpen = open,
-                    initialTab = if (initialRoute == "library-history") 1 else 0,
-                )
-                AppScreen.Settings -> SettingsScreenHost(
-                    state = state,
-                    viewModel = viewModel,
-                    onOpen = open,
-                    onAddPlaylist = onAddPlaylist,
-                    onRecreateForLanguage = onRecreateForLanguage,
-                )
-                AppScreen.Football -> FootballScreenHost(state = state, viewModel = viewModel, onBack = back)
-                is AppScreen.Categories -> CategoriesScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    type = current.type,
-                    onBack = back,
-                    onOpenCategory = { category ->
-                        open(AppScreen.CategoryItems(current.type, category.id, category.name))
-                    },
-                    onManage = { open(AppScreen.ManageCategories(current.type)) },
-                )
-                is AppScreen.CategoryItems -> CategoryItemsScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    type = current.type,
-                    categoryId = current.categoryId,
-                    categoryName = current.categoryName,
-                    onBack = back,
-                    onOpen = open,
-                    onOpenPlus = { open(AppScreen.Plus) },
-                )
-                is AppScreen.MovieDetails -> MovieDetailsScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    movie = current.movie,
-                    onBack = back,
-                    onOpenPlus = { open(AppScreen.Plus) },
-                )
-                is AppScreen.SeriesDetails -> SeriesDetailsScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    series = current.series,
-                    onBack = back,
-                    onOpenPlus = { open(AppScreen.Plus) },
-                )
-                AppScreen.Downloads -> DownloadsScreen(state = state, viewModel = viewModel, onBack = back)
-                AppScreen.Plus -> PlusScreen(state = state, viewModel = viewModel, onBack = back)
-                is AppScreen.ManageCategories -> ManageCategoriesScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    type = current.type,
-                    onBack = back,
-                )
-            }
-        }
-    }
-}
-
-private fun debugInitialScreens(route: String?, state: AppUiState): List<AppScreen> {
+private fun initialScreens(route: String?, state: AppUiState): List<AppScreen> {
+    if (state.accounts.isEmpty()) return emptyList()
     val cache = (state.library as? LibraryState.Ready)?.cache
-    if (route == null || cache == null) return listOf(AppScreen.Home)
-    val liveCategory = cache.liveCategories.firstOrNull()
-    val moviesCategory = cache.vodCategories.firstOrNull()
-    val seriesCategory = cache.seriesCategories.firstOrNull()
+    val firstCategory = cache?.categories?.firstOrNull()
     return when (route) {
+        "categories" -> listOf(AppScreen.Home, AppScreen.Categories)
+        "channels", "channels-grid" -> if (firstCategory != null) {
+            listOf(AppScreen.Home, AppScreen.Categories, AppScreen.ChannelList(firstCategory))
+        } else listOf(AppScreen.Home, AppScreen.Categories)
         "search" -> listOf(AppScreen.Home, AppScreen.Search)
         "library", "library-history" -> listOf(AppScreen.Home, AppScreen.Library)
         "settings" -> listOf(AppScreen.Home, AppScreen.Settings)
-        "plus" -> listOf(AppScreen.Home, AppScreen.Plus)
-        "downloads" -> listOf(AppScreen.Home, AppScreen.Downloads)
-        "categories-live" -> listOf(AppScreen.Home, AppScreen.Categories(CatalogPolicy.CATEGORY_LIVE))
-        "categories-movies" -> listOf(AppScreen.Home, AppScreen.Categories(CatalogPolicy.CATEGORY_MOVIES))
-        "items-live" -> listOf(
-            AppScreen.Home,
-            AppScreen.Categories(CatalogPolicy.CATEGORY_LIVE),
-            AppScreen.CategoryItems(CatalogPolicy.CATEGORY_LIVE, liveCategory?.id, liveCategory?.name ?: "Live TV"),
-        )
-        "items-movies" -> listOf(
-            AppScreen.Home,
-            AppScreen.Categories(CatalogPolicy.CATEGORY_MOVIES),
-            AppScreen.CategoryItems(CatalogPolicy.CATEGORY_MOVIES, moviesCategory?.id, moviesCategory?.name ?: "Movies"),
-        )
-        "items-series" -> listOf(
-            AppScreen.Home,
-            AppScreen.Categories(CatalogPolicy.CATEGORY_SERIES),
-            AppScreen.CategoryItems(CatalogPolicy.CATEGORY_SERIES, seriesCategory?.id, seriesCategory?.name ?: "Series"),
-        )
-        "manage-categories" -> listOf(AppScreen.Home, AppScreen.ManageCategories(CatalogPolicy.CATEGORY_LIVE))
-        "movie" -> cache.movies.firstOrNull()?.let { listOf(AppScreen.Home, AppScreen.MovieDetails(it)) } ?: listOf(AppScreen.Home)
-        "series" -> cache.series.firstOrNull()?.let { listOf(AppScreen.Home, AppScreen.SeriesDetails(it)) } ?: listOf(AppScreen.Home)
+        "add-playlist" -> listOf(AppScreen.Home, AppScreen.AddPlaylist())
+        "manage-categories" -> listOf(AppScreen.Home, AppScreen.Categories)
+        "accounts" -> listOf(AppScreen.Home, AppScreen.Settings)
         else -> listOf(AppScreen.Home)
     }
 }
@@ -346,68 +352,218 @@ private fun debugInitialScreens(route: String?, state: AppUiState): List<AppScre
 @Composable
 private fun PinLockOverlay(viewModel: AppViewModel) {
     var pin by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
+    var error by remember { mutableStateOf(false) }
+    var errorNonce by remember { mutableStateOf(0) }
     BackHandler(enabled = true) { }
+    LaunchedEffect(errorNonce) {
+        if (errorNonce > 0) {
+            delay(420)
+            pin = ""
+        }
+    }
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .clickable(enabled = false) { },
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp).width(300.dp)) {
-            AppBrandMark()
-            Spacer(Modifier.height(28.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Box(
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x22F58A2E)),
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(AccentOrange.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Default.Lock, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(34.dp))
+                Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.pin_lock_icon), tint = AccentOrange, modifier = Modifier.size(32.dp))
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             Text(
-                stringResource(R.string.pin_enter),
+                text = stringResource(R.string.pin_enter_title),
+                style = AppText.title3,
                 color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
+                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { value ->
-                    pin = value.filter { it.isDigit() }.take(4)
-                    error = null
-                },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth(),
+            Spacer(Modifier.height(22.dp))
+            PinDots(filled = pin.length, errorNonce = errorNonce)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = if (error) stringResource(R.string.pin_wrong) else "",
+                style = AppText.footnote,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.height(18.dp),
             )
-            if (error != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(error ?: "", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-            }
-            Spacer(Modifier.height(14.dp))
-            Button(
-                onClick = {
-                    if (pin.length != 4) {
-                        error = context.getString(R.string.pin_limit)
-                    } else if (!viewModel.verifyPin(pin)) {
-                        error = context.getString(R.string.pin_wrong)
-                        pin = ""
+            Spacer(Modifier.height(8.dp))
+            PinKeypad(
+                onDigit = { digit ->
+                    if (pin.length < 4) {
+                        error = false
+                        pin += digit
+                        if (pin.length == 4) {
+                            val candidate = pin
+                            if (!viewModel.verifyPin(candidate)) {
+                                error = true
+                                errorNonce++
+                            }
+                        }
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentOrange, contentColor = Color(0xFF1D0F02)),
-            ) {
-                Text(stringResource(R.string.action_play), fontWeight = FontWeight.Bold)
-            }
+                onDelete = {
+                    if (pin.isNotEmpty()) {
+                        pin = pin.dropLast(1)
+                        error = false
+                    }
+                },
+            )
         }
     }
 }
 
 @Composable
-private fun UnlockButtonPlaceholder() {
-    TextButton(onClick = { }) { Text(stringResource(R.string.action_done)) }
+private fun PinSetupOverlay(viewModel: AppViewModel, onDismiss: () -> Unit) {
+    BackHandler(enabled = true) { onDismiss() }
+    val context = LocalContext.current
+    var stage by remember { mutableStateOf(1) }
+    var firstPin by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var errorNonce by remember { mutableStateOf(0) }
+    LaunchedEffect(errorNonce) {
+        if (errorNonce > 0) {
+            delay(420)
+            pin = ""
+        }
+    }
+    Box(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_cancel), style = AppText.body, color = AccentOrange)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(AccentOrange.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.pin_lock_icon), tint = AccentOrange, modifier = Modifier.size(32.dp))
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = stringResource(if (stage == 1) R.string.pin_setup_title else R.string.pin_confirm_title),
+                style = AppText.title3,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(22.dp))
+            PinDots(filled = pin.length, errorNonce = errorNonce)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = error ?: "",
+                style = AppText.footnote,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.height(20.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            PinKeypad(
+                onDigit = { digit ->
+                    if (pin.length < 4) {
+                        error = null
+                        pin += digit
+                        if (pin.length == 4) {
+                            val value = pin
+                            if (stage == 1) {
+                                firstPin = value
+                                stage = 2
+                                pin = ""
+                            } else if (value == firstPin) {
+                                viewModel.setPin(value)
+                                onDismiss()
+                            } else {
+                                error = context.getString(R.string.pin_mismatch)
+                                errorNonce++
+                                stage = 1
+                                firstPin = ""
+                            }
+                        }
+                    }
+                },
+                onDelete = {
+                    if (pin.isNotEmpty()) pin = pin.dropLast(1)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasswordPromptDialog(
+    accountName: String,
+    busy: Boolean,
+    error: String?,
+    onDismiss: (() -> Unit)?,
+    onSubmit: (String) -> Unit,
+) {
+    var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!busy && onDismiss != null) onDismiss() },
+        title = { Text(stringResource(R.string.add_playlist_password_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.add_playlist_password_message, accountName),
+                    style = AppText.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.field_password)) },
+                    singleLine = true,
+                    enabled = !busy,
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!error.isNullOrBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(error, style = AppText.footnote, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (password.isNotBlank() && !busy) onSubmit(password) },
+                enabled = !busy && password.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = AccentOrange, contentColor = Color.White),
+            ) { Text(stringResource(R.string.add_playlist_password_action)) }
+        },
+        dismissButton = {
+            if (onDismiss != null && !busy) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
 }

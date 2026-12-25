@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.TimeUnit
 
-/** Instrumented coverage for the real Xtream HTTP stack on an Android device/emulator. */
+/** Instrumented coverage for the real Xtream live-TV HTTP stack on an Android device/emulator. */
 @RunWith(AndroidJUnit4::class)
 class XtreamApiInstrumentedTest {
 
@@ -34,7 +34,7 @@ class XtreamApiInstrumentedTest {
     }
 
     @Test
-    fun authenticateAndLoadLibraryOnDevice() = runBlocking {
+    fun authenticateAndLoadLiveLibraryOnDevice() = runBlocking {
         server.enqueue(
             MockResponse().setBody(
                 """{"user_info":{"auth":1,"status":"Active","exp_date":"1893456000","max_connections":2,
@@ -46,12 +46,13 @@ class XtreamApiInstrumentedTest {
         assertThat(auth.profile.user.maxConnections).isEqualTo(2)
 
         server.enqueue(MockResponse().setBody("""[{"category_id":"1","category_name":"News"}]"""))
-        val categories = api.fetchCategories(base, "user", "pass", "get_live_categories").getOrThrow()
+        val categories = api.fetchLiveCategories(base, "user", "pass").getOrThrow()
         assertThat(categories.first().name).isEqualTo("News")
 
-        server.enqueue(MockResponse().setBody("""[{"stream_id":1,"name":"News HD","category_id":"1","tv_archive":1,"tv_archive_duration":7}]"""))
+        server.enqueue(MockResponse().setBody("""[{"stream_id":1,"num":7,"name":"News HD","category_id":"1","tv_archive":1,"tv_archive_duration":7}]"""))
         val channels = api.fetchLiveChannels(base, "user", "pass").getOrThrow()
         assertThat(channels.single().tvArchive).isTrue()
+        assertThat(channels.single().number).isEqualTo(7)
     }
 
     @Test

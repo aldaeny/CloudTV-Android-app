@@ -26,11 +26,12 @@ class XtreamApiTest {
         server = MockWebServer()
         server.start()
         base = server.url("/").toString().trimEnd('/')
-        val client = OkHttpClient.Builder()
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .readTimeout(3, TimeUnit.SECONDS)
-            .build()
-        api = XtreamApi(client)
+        api = XtreamApi(
+            OkHttpClient.Builder()
+                .connectTimeout(3, TimeUnit.SECONDS)
+                .readTimeout(3, TimeUnit.SECONDS)
+                .build()
+        )
     }
 
     @After
@@ -68,8 +69,7 @@ class XtreamApiTest {
         assertThat(auth.profile.user.maxConnections).isEqualTo(2)
         assertThat(auth.profile.user.allowedFormats).containsExactly("m3u8", "ts")
         assertThat(auth.profile.server.timezone).isEqualTo("Europe/London")
-        val request = server.takeRequest()
-        assertThat(request.path).startsWith("/player_api.php?username=demo&password=secret")
+        assertThat(server.takeRequest().path).startsWith("/player_api.php?username=demo&password=secret")
     }
 
     @Test
@@ -81,133 +81,65 @@ class XtreamApiTest {
     }
 
     @Test
-    fun authenticate_reportsHttpAndNonJsonErrors() = runTest {
+    fun fetch_reportsHttpAndNonJsonErrors() = runTest {
         server.enqueue(MockResponse().setResponseCode(500))
-        val http = api.fetchCategories(base, "u", "p", "get_live_categories")
+        val http = api.fetchLiveCategories(base, "u", "p")
         assertThat(http.isFailure).isTrue()
         assertThat(http.exceptionOrNull()?.message).contains("HTTP 500")
 
         server.enqueue(MockResponse().setBody("<html>not json</html>"))
-        val html = api.fetchMovies(base, "u", "p")
+        val html = api.fetchLiveChannels(base, "u", "p")
         assertThat(html.isFailure).isTrue()
         assertThat(html.exceptionOrNull()?.message).contains("JSON")
     }
 
     @Test
-    fun fetchCategories_parsesAndDeduplicates() = runTest {
+    fun fetchLiveCategories_preservesOrderAndDeduplicates() = runTest {
         server.enqueue(
             MockResponse().setBody(
                 """[
-                  {"category_id":"1","category_name":"News","parent_id":0},
-                  {"category_id":2,"category_name":"Sports","parent_id":null},
-                  {"category_id":"1","category_name":"News duplicate"},
+                  {"category_id":"3","category_name":"Sports"},
+                  {"category_id":"1","category_name":"News"},
+                  {"category_id":"3","category_name":"Sports duplicate"},
                   {"category_id":null,"category_name":"Broken"},
                   {"category_id":"4","category_name":null}
                 ]"""
             )
         )
-        val categories = api.fetchCategories(base, "u", "p", "get_live_categories").getOrThrow()
-        assertThat(categories.map { it.id }).containsExactly("1", "2", "4").inOrder()
-        assertThat(categories.first().name).isEqualTo("News")
-        assertThat(categories[1].name).isEqualTo("Sports")
+        val categories = api.fetchLiveCategories(base, "u", "p").getOrThrow()
+        assertThat(categories.map { it.id }).containsExactly("3", "1", "4").inOrder()
+        assertThat(categories[0].name).isEqualTo("Sports")
         assertThat(categories[2].name).isEqualTo("Category 4")
-        assertThat(server.takeRequest().path).contains("action=get_live_categories")
+        val path = server.takeRequest().path ?: ""
+        assertThat(path).contains("action=get_live_categories")
     }
 
     @Test
-    fun fetchLiveChannels_parsesArchiveFlagsAndNulls() = runTest {
+    fun fetchLiveChannels_preservesProviderOrderAndParsesNumbersAndArchive() = runTest {
         server.enqueue(
             MockResponse().setBody(
                 """[
-                  {"num":1,"name":"News HD","stream_type":"live","stream_id":101,"stream_icon":null,
-                   "epg_channel_id":"news.hd","added":"1700000000","category_id":"1","tv_archive":1,"tv_archive_duration":"7"},
-                  {"name":"No id"},
-                  {"name":"No archive","stream_id":"102","tv_archive":0,"tv_archive_duration":0,"category_id":2}
+                  {"num":2,"name":"Zeta News","stream_id":101,"stream_icon":null,
+                   "epg_channel_id":"zeta.hd","added":"1700000000","category_id":"1","tv_archive":1,"tv_archive_duration":"7"},
+                  {"num":"1","name":"Alpha Sports","stream_id":"102","stream_icon":"http://img/a.png","tv_archive":0,"tv_archive_duration":0,"category_id":2},
+                  {"name":"No id"}
                 ]"""
             )
         )
         val channels = api.fetchLiveChannels(base, "u", "p").getOrThrow()
         assertThat(channels).hasSize(2)
-        assertThat(channels[0].id).isEqualTo("101")
+        // Provider order is preserved (Zeta before Alpha), no alphabetical sorting.
+        assertThat(channels.map { it.id }).containsExactly("101", "102").inOrder()
+        assertThat(channels[0].name).isEqualTo("Zeta News")
+        assertThat(channels[0].number).isEqualTo(2)
         assertThat(channels[0].icon).isEmpty()
-        assertThat(channels[0].epgChannelId).isEqualTo("news.hd")
+        assertThat(channels[0].epgChannelId).isEqualTo("zeta.hd")
         assertThat(channels[0].tvArchive).isTrue()
         assertThat(channels[0].tvArchiveDuration).isEqualTo(7)
-        assertThat(channels[0].added).isEqualTo(1_700_000_000L)
+        assertThat(channels[1].number).isEqualTo(1)
         assertThat(channels[1].tvArchive).isFalse()
         assertThat(channels[1].categoryId).isEqualTo("2")
-    }
-
-    @Test
-    fun fetchMovies_parsesNumericRatingsAndContainers() = runTest {
-        server.enqueue(
-            MockResponse().setBody(
-                """[
-                  {"stream_id":55,"name":"Film","stream_icon":"http://img/p.jpg","rating":"7.5","rating_5based":3.7,
-                   "container_extension":"mkv","category_id":"7","added":"1700000000","year":"2021","genre":"Drama"},
-                  {"stream_id":"56","name":"No container","category_id":"7"}
-                ]"""
-            )
-        )
-        val movies = api.fetchMovies(base, "u", "p").getOrThrow()
-        assertThat(movies).hasSize(2)
-        assertThat(movies[0].id).isEqualTo("55")
-        assertThat(movies[0].containerExtension).isEqualTo("mkv")
-        assertThat(movies[0].rating).isEqualTo("7.5")
-        assertThat(movies[0].year).isEqualTo("2021")
-        assertThat(movies[1].containerExtension).isEqualTo("mp4")
-    }
-
-    @Test
-    fun fetchMovieInfo_mergesInfoAndMovieData() = runTest {
-        server.enqueue(
-            MockResponse().setBody(
-                """{
-                  "info": {"movie_image":"http://img/poster.jpg","plot":"A long plot","cast":"Actor A, Actor B",
-                           "director":"Director D","duration":"120","genre":"Action","releaseDate":"2020-05-01",
-                           "rating":"8.2","youtube_trailer":"abc123","backdrop_path":"http://img/b.jpg"},
-                  "movie_data": {"stream_id":55,"name":"Film","container_extension":"mkv","added":"1700000000"}
-                }"""
-            )
-        )
-        val baseMovie = Movie(id = "55", name = "Film")
-        val movie = api.fetchMovieInfo(base, "u", "p", baseMovie).getOrThrow()
-        assertThat(movie.icon).isEqualTo("http://img/poster.jpg")
-        assertThat(movie.plot).isEqualTo("A long plot")
-        assertThat(movie.cast).isEqualTo("Actor A, Actor B")
-        assertThat(movie.director).isEqualTo("Director D")
-        assertThat(movie.containerExtension).isEqualTo("mkv")
-        assertThat(movie.year).isEqualTo("2020-05-01")
-        assertThat(movie.youtubeTrailer).isEqualTo("abc123")
-        assertThat(movie.backdrop).isEqualTo("http://img/b.jpg")
-        assertThat(server.takeRequest().path).contains("action=get_vod_info")
-    }
-
-    @Test
-    fun fetchSeriesInfo_parsesSeasonsEpisodesAndOrdersThem() = runTest {
-        server.enqueue(
-            MockResponse().setBody(
-                """{
-                  "seasons": [{"season_number": 2, "name": "Season 2"}, {"season_number": 1, "name": "Season 1"}],
-                  "info": {"name": "Show","plot":"Full plot","cover":"http://img/cover.jpg","cast":"Lead","genre":"Drama","rating":"8.0"},
-                  "episodes": {
-                    "1": [
-                      {"id":"e12","episode_num":2,"title":"Second","container_extension":"mkv","info":{"duration":"50","movie_image":"http://img/e12.jpg","plot":"Ep2"}},
-                      {"id":"e11","episode_num":1,"title":"First","container_extension":"mp4","info":{"duration":"48","movie_image":"http://img/e11.jpg"}}
-                    ],
-                    "2": [ {"id":"e21","episode_num":1,"title":"","container_extension":"mp4","info":{}} ]
-                  }
-                }"""
-            )
-        )
-        val detail = api.fetchSeriesInfo(base, "u", "p", Series(id = "90", name = "Show")).getOrThrow()
-        assertThat(detail.series.plot).isEqualTo("Full plot")
-        assertThat(detail.seasons.map { it.season }).containsExactly(1, 2).inOrder()
-        assertThat(detail.seasons[0].episodes.map { it.id }).containsExactly("e11", "e12").inOrder()
-        assertThat(detail.seasons[0].episodes[1].containerExtension).isEqualTo("mkv")
-        assertThat(detail.seasons[0].episodes[0].thumbnail).isEqualTo("http://img/e11.jpg")
-        assertThat(detail.seasons[1].episodes[0].title).isEqualTo("Episode 1")
-        assertThat(server.takeRequest().path).contains("action=get_series_info")
+        assertThat(channels[0].initials).isEqualTo("ZN")
     }
 
     @Test
@@ -219,8 +151,8 @@ class XtreamApiTest {
         server.enqueue(
             MockResponse().setBody(
                 """{"epg_listings":[
-                  {"id":"2","title":"$plain","description":"","start_timestamp":${now + 3600},"stop_timestamp":${now + 7200},"has_archive":1,"now_playing":0},
-                  {"id":"1","title":"$title","description":"$desc","start_timestamp":$now,"stop_timestamp":${now + 3600},"has_archive":0,"now_playing":1}
+                  {"id":"2","title":"$plain","description":"","start_timestamp":${now + 3600},"stop_timestamp":${now + 7200},"has_archive":1},
+                  {"id":"1","title":"$title","description":"$desc","start_timestamp":$now,"stop_timestamp":${now + 3600},"has_archive":0}
                 ]}"""
             )
         )
@@ -229,6 +161,7 @@ class XtreamApiTest {
         assertThat(programmes[0].title).isEqualTo("Evening News")
         assertThat(programmes[0].description).isEqualTo("Headlines and analysis")
         assertThat(programmes[0].startMs).isEqualTo(now * 1000)
+        assertThat(programmes[0].hasArchive).isFalse()
         assertThat(programmes[1].title).isEqualTo("Sport Live")
         assertThat(programmes[1].hasArchive).isTrue()
         val requestPath = server.takeRequest().path ?: ""
@@ -238,9 +171,24 @@ class XtreamApiTest {
     }
 
     @Test
+    fun fetchShortEpg_missingArchiveFlagDefaultsToAvailable() = runTest {
+        val now = System.currentTimeMillis() / 1000
+        server.enqueue(
+            MockResponse().setBody(
+                """{"epg_listings":[{"title":"Plain Title","description":"Plain description","start_timestamp":$now,"stop_timestamp":${now + 1800}}]}"""
+            )
+        )
+        val programmes = api.fetchShortEpg(base, "u", "p", "5", 12, "UTC").getOrThrow()
+        assertThat(programmes).hasSize(1)
+        assertThat(programmes[0].title).isEqualTo("Plain Title")
+        assertThat(programmes[0].description).isEqualTo("Plain description")
+        assertThat(programmes[0].hasArchive).isTrue()
+    }
+
+    @Test
     fun actionErrorPayloadBecomesFailure() = runTest {
         server.enqueue(MockResponse().setBody("""{"message":"Invalid username or password"}"""))
-        val result = api.fetchMovies(base, "u", "p")
+        val result = api.fetchLiveChannels(base, "u", "p")
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()?.message).isEqualTo("Invalid username or password")
     }

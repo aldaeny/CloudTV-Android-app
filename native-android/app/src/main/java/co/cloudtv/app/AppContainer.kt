@@ -1,10 +1,8 @@
 package co.cloudtv.app
 
 import android.content.Context
-import co.cloudtv.app.billing.BillingManager
 import co.cloudtv.app.data.AppRepository
 import co.cloudtv.app.data.AppStore
-import co.cloudtv.app.data.DownloadManager
 import co.cloudtv.app.data.SecureStore
 import co.cloudtv.app.data.XtreamApi
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +28,5 @@ class AppContainer(context: Context) {
     val secureStore = SecureStore(appContext)
     val store = AppStore(appContext, secureStore)
     val api = XtreamApi(okHttpClient)
-    val downloadManager = DownloadManager(appContext.filesDir, store, okHttpClient, appScope)
-    val repository = AppRepository(store, api, okHttpClient, downloadManager, appScope)
-    val billing = BillingManager(appContext)
+    val repository = AppRepository(store, api, appScope)
 }

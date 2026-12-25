@@ -30,12 +30,10 @@ class UrlUtilsTest {
     }
 
     @Test
-    fun streamUrls_followXtreamLayout() {
+    fun liveUrl_followsXtreamLayout() {
         val base = "http://provider.com:8080/"
         assertThat(UrlUtils.buildLiveUrl(base, "user", "pass", "123")).isEqualTo("http://provider.com:8080/live/user/pass/123.m3u8")
         assertThat(UrlUtils.buildLiveUrl(base, "user", "pass", "123", "ts")).isEqualTo("http://provider.com:8080/live/user/pass/123.ts")
-        assertThat(UrlUtils.buildMovieUrl(base, "user", "pass", "55", "mkv")).isEqualTo("http://provider.com:8080/movie/user/pass/55.mkv")
-        assertThat(UrlUtils.buildEpisodeUrl(base, "user", "pass", "77", "mp4")).isEqualTo("http://provider.com:8080/series/user/pass/77.mp4")
     }
 
     @Test
@@ -46,7 +44,6 @@ class UrlUtilsTest {
 
     @Test
     fun catchupUrl_usesDurationAndProgrammeStartInProviderTimezone() {
-        // 2024-01-01T12:00:00Z == 2024-01-01 15:00 in UTC+3
         val startMs = 1_704_110_400_000L
         val url = UrlUtils.buildCatchupUrl(
             base = "http://provider.com:8080",

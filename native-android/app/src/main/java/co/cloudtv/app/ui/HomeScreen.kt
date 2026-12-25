@@ -19,16 +19,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.LiveTv
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SportsSoccer
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,29 +45,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import co.cloudtv.app.R
-import co.cloudtv.app.data.CatalogPolicy
-import co.cloudtv.app.data.HistoryEntry
+import co.cloudtv.app.data.Category
 import co.cloudtv.app.data.LibraryState
 import co.cloudtv.app.data.LiveChannel
-import co.cloudtv.app.data.PlaybackItem
 import co.cloudtv.app.ui.theme.AccentOrange
-import co.cloudtv.app.ui.theme.SoftText
-import co.cloudtv.app.util.formatRemaining
+import co.cloudtv.app.ui.theme.AppText
+import co.cloudtv.app.util.formatDate
+import co.cloudtv.app.util.formatRelativeTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: AppUiState,
     viewModel: AppViewModel,
-    onOpen: (AppScreen) -> Unit,
+    onOpenCategories: () -> Unit,
+    onOpenCategory: (Category) -> Unit,
+    onOpenLibrary: () -> Unit,
     onAddPlaylist: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -79,48 +75,44 @@ fun HomeScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppBrandMark(modifier = Modifier.weight(1f))
-            if (state.plusActive) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0x33F58A2E))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text("PLUS", color = AccentOrange, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                }
-                Spacer(Modifier.width(6.dp))
-            }
+            Text(
+                text = stringResource(R.string.home_title),
+                style = AppText.screenTitle,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.settings_accounts), tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(
+                        Icons.Default.AccountCircle,
+                        contentDescription = stringResource(R.string.home_account_menu),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(28.dp),
+                    )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    val others = state.accounts.filter { it.id != state.activeAccount?.id }
-                    if (others.isNotEmpty()) {
-                        Text(
-                            stringResource(R.string.menu_switch_account),
-                            color = SoftText,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    for (account in state.accounts) {
+                        DropdownMenuItem(
+                            text = { Text(account.name, style = AppText.body) },
+                            leadingIcon = {
+                                if (account.id == state.activeAccount?.id) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = AccentOrange)
+                                } else {
+                                    Spacer(Modifier.size(24.dp))
+                                }
+                            },
+                            onClick = {
+                                menuOpen = false
+                                if (account.id != state.activeAccount?.id) viewModel.selectAccount(account.id)
+                            },
                         )
-                        for (other in others) {
-                            DropdownMenuItem(
-                                text = { Text(other.name) },
-                                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                                onClick = {
-                                    menuOpen = false
-                                    viewModel.selectAccount(other.id)
-                                },
-                            )
-                        }
-                        HorizontalDivider()
                     }
+                    if (state.accounts.isNotEmpty()) HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_refresh)) },
+                        text = { Text(stringResource(R.string.home_menu_refresh), style = AppText.body) },
                         leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -128,27 +120,11 @@ fun HomeScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_add_account)) },
+                        text = { Text(stringResource(R.string.home_menu_add), style = AppText.body) },
                         leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
                         onClick = {
                             menuOpen = false
                             onAddPlaylist()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_plus)) },
-                        leadingIcon = { Icon(Icons.Default.Star, contentDescription = null) },
-                        onClick = {
-                            menuOpen = false
-                            onOpen(AppScreen.Plus)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_manage_accounts)) },
-                        leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        onClick = {
-                            menuOpen = false
-                            onOpen(AppScreen.Settings)
                         },
                     )
                 }
@@ -161,31 +137,38 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             when (libraryState) {
-                LibraryState.NoAccount -> StateMessage(
-                    title = stringResource(R.string.state_select_account),
-                    message = "",
+                LibraryState.NoAccount -> EmptyState(
+                    icon = Icons.Default.Tv,
+                    title = stringResource(R.string.onboarding_title),
+                    message = stringResource(R.string.onboarding_disclaimer),
                     actionLabel = stringResource(R.string.onboarding_add_playlist),
                     onAction = onAddPlaylist,
                     modifier = Modifier.fillMaxSize(),
                 )
-                LibraryState.Loading -> StateMessage(
-                    title = stringResource(R.string.state_loading),
-                    message = "",
-                    loading = true,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                is LibraryState.Error -> StateMessage(
-                    title = stringResource(R.string.state_error_title),
-                    message = libraryState.message,
-                    actionLabel = stringResource(R.string.action_retry),
-                    onAction = { viewModel.refreshLibrary() },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                is LibraryState.Ready -> HomeReadyContent(
+                LibraryState.Loading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    LoadingState(
+                        title = stringResource(R.string.home_loading, state.activeAccount?.name ?: ""),
+                        subtitle = stringResource(R.string.home_loading_subtitle),
+                    )
+                }
+                is LibraryState.Error -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    EmptyState(
+                        icon = Icons.Default.WifiOff,
+                        title = stringResource(R.string.home_error_title),
+                        message = libraryState.message,
+                        actionLabel = stringResource(R.string.home_try_again),
+                        onAction = { viewModel.refreshLibrary() },
+                    )
+                }
+                is LibraryState.Ready -> HomeContent(
                     state = state,
                     viewModel = viewModel,
-                    libraryState = libraryState,
-                    onOpen = onOpen,
+                    cache = libraryState.cache,
+                    refreshError = libraryState.error,
+                    onOpenCategories = onOpenCategories,
+                    onOpenCategory = onOpenCategory,
+                    onOpenLibrary = onOpenLibrary,
+                    context = context,
                 )
             }
         }
@@ -193,228 +176,178 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeReadyContent(
+private fun HomeContent(
     state: AppUiState,
     viewModel: AppViewModel,
-    libraryState: LibraryState.Ready,
-    onOpen: (AppScreen) -> Unit,
+    cache: co.cloudtv.app.data.LibraryCache,
+    refreshError: String?,
+    onOpenCategories: () -> Unit,
+    onOpenCategory: (Category) -> Unit,
+    onOpenLibrary: () -> Unit,
+    context: Context,
 ) {
-    val context = LocalContext.current
-    val cache = libraryState.cache
-    val showTitles = state.settings.showPosterTitles
-    val shadow = state.settings.posterShadow
-    val continueWatching = state.prefs.history.filter {
-        it.type != HistoryEntry.TYPE_LIVE && !it.watched && it.positionMs > 0L && it.durationMs > 0L
-    }.take(12)
-    val recentMovies = remember(cache.movies) {
-        cache.movies.sortedWith(compareByDescending<co.cloudtv.app.data.Movie> { it.added }.thenBy { it.name }).take(15)
-    }
-    val recentSeries = remember(cache.series) {
-        cache.series.sortedWith(compareByDescending<co.cloudtv.app.data.Series> { it.added }.thenBy { it.name }).take(15)
-    }
+    val channelById = remember(cache.channels) { cache.channels.associateBy { it.id } }
+    val favouriteChannels = state.prefs.favorites.mapNotNull { channelById[it.id] }
+    val recentChannels = state.prefs.history.mapNotNull { entry -> channelById[entry.id]?.let { entry to it } }
+    val visibleCategories = co.cloudtv.app.data.CatalogPolicy.visibleCategories(cache.categories, state.prefs)
+    val user = state.profile?.user
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        val user = state.profile?.user
-        if (user != null && user.isExpired) {
-            item {
-                BannerCard(
-                    text = stringResource(R.string.account_expired),
-                    background = Color(0x33FF6B6B),
-                    textColor = Color(0xFFFF9B9B),
-                )
-            }
-        } else if (user != null && user.expiresSoon) {
-            val daysLeft = (((user.expDate ?: 0L) * 1000L - System.currentTimeMillis()) / 86_400_000L).toInt()
-            item {
-                BannerCard(
-                    text = if (daysLeft <= 0) stringResource(R.string.account_expires_today)
-                    else stringResource(R.string.account_expires_soon, daysLeft.coerceAtLeast(1)),
-                    background = Color(0x33F58A2E),
-                    textColor = Color(0xFFFFC48A),
-                )
-            }
-        }
-        if (libraryState.error != null) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+        // 1. Account banner
+        val bannerText = accountBannerText(state)
+        if (bannerText != null) {
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(libraryState.error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text(
-                        stringResource(R.string.action_retry),
-                        color = AccentOrange,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { viewModel.refreshLibrary() }.padding(start = 12.dp),
+                    Icon(
+                        Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = if (user?.isExpired == true) MaterialTheme.colorScheme.error else AccentOrange,
+                        modifier = Modifier.size(18.dp),
                     )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = bannerText,
+                        style = AppText.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        if (refreshError != null) {
+            item {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                    ErrorBanner(text = refreshError)
                 }
             }
         }
         if (cache.isEmpty) {
             item {
-                StateMessage(
-                    title = stringResource(R.string.state_empty_title),
-                    message = stringResource(R.string.state_empty_message),
-                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                EmptyState(
+                    icon = Icons.Default.Tv,
+                    title = stringResource(R.string.home_empty_title),
+                    message = stringResource(R.string.home_empty_message),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
-        if (continueWatching.isNotEmpty()) {
-            item {
-                SectionHeader(title = stringResource(R.string.home_continue_watching))
-            }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(continueWatching, key = { it.key }) { entry ->
-                        val remainingMs = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
-                        ContinueCard(
-                            title = entry.title,
-                            subtitle = if (entry.type == HistoryEntry.TYPE_EPISODE) "S${entry.season} · E${entry.episodeNum} · ${entry.parentTitle}" else "",
-                            image = entry.image,
-                            progress = entry.progress,
-                            remaining = stringResource(R.string.continue_remaining, formatRemaining(remainingMs)),
-                            onClick = {
-                                val item = historyToPlaybackItem(entry)
-                                val channel = if (entry.type == HistoryEntry.TYPE_LIVE) {
-                                    cache.liveChannels.firstOrNull { it.id == entry.id } ?: LiveChannel(entry.id, entry.title, entry.image)
-                                } else null
-                                launchPlayback(context, item, channel = channel)
-                            },
-                        )
-                    }
-                }
-            }
-        }
-        if (!cache.isEmpty) {
-            item {
-                SectionHeader(title = stringResource(R.string.home_quick_access))
-            }
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    QuickCard(
-                        icon = Icons.Default.LiveTv,
-                        title = stringResource(R.string.home_live),
-                        count = stringResource(R.string.home_count_channels, cache.liveChannels.size),
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpen(AppScreen.Categories(CatalogPolicy.CATEGORY_LIVE)) },
-                    )
-                    QuickCard(
-                        icon = Icons.Default.Movie,
-                        title = stringResource(R.string.home_movies),
-                        count = stringResource(R.string.home_count_movies, cache.movies.size),
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpen(AppScreen.Categories(CatalogPolicy.CATEGORY_MOVIES)) },
-                    )
-                    QuickCard(
-                        icon = Icons.Default.Tv,
-                        title = stringResource(R.string.home_series),
-                        count = stringResource(R.string.home_count_series, cache.series.size),
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpen(AppScreen.Categories(CatalogPolicy.CATEGORY_SERIES)) },
-                    )
-                }
-            }
-        }
-        if (recentMovies.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = stringResource(R.string.home_recently_added_movies),
-                    actionLabel = stringResource(R.string.action_see_all),
-                    onAction = { onOpen(AppScreen.Categories(CatalogPolicy.CATEGORY_MOVIES)) },
-                )
-            }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(recentMovies, key = { "m-${it.id}" }) { movie ->
-                        PosterCard(
-                            title = movie.name,
-                            image = movie.icon,
-                            showTitle = showTitles,
-                            shadow = shadow,
-                            subtitle = listOf(movie.year, movie.rating).filter { it.isNotBlank() }.joinToString(" · "),
-                            modifier = Modifier.width(124.dp),
-                            onClick = { onOpen(AppScreen.MovieDetails(movie)) },
-                        )
-                    }
-                }
-            }
-        }
-        if (recentSeries.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = stringResource(R.string.home_recently_added_series),
-                    actionLabel = stringResource(R.string.action_see_all),
-                    onAction = { onOpen(AppScreen.Categories(CatalogPolicy.CATEGORY_SERIES)) },
-                )
-            }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(recentSeries, key = { "s-${it.id}" }) { series ->
-                        PosterCard(
-                            title = series.name,
-                            image = series.cover,
-                            showTitle = showTitles,
-                            shadow = shadow,
-                            subtitle = listOf(series.releaseDate, series.rating).filter { it.isNotBlank() }.joinToString(" · "),
-                            modifier = Modifier.width(124.dp),
-                            onClick = { onOpen(AppScreen.SeriesDetails(series)) },
-                        )
-                    }
-                }
-            }
-        }
-        if (state.settings.footballApiUrl.isNotBlank()) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .clickable { onOpen(AppScreen.Football) }
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x22F58A2E)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Default.SportsSoccer, contentDescription = null, tint = AccentOrange)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.home_football_title), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.home_football_body), color = SoftText, fontSize = 12.sp)
-                    }
-                }
-            }
-        }
+        // 2. Explore
+        item { SectionHeader(title = stringResource(R.string.home_explore)) }
         item {
-            Spacer(Modifier.height(12.dp))
+            val countText = if (cache.channels.size == 1) stringResource(R.string.channel_count_one)
+            else stringResource(R.string.channel_count, cache.channels.size)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable { onOpenCategories() }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(AccentOrange.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Tv, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.home_live_tv), style = AppText.rowTitle, color = MaterialTheme.colorScheme.onBackground)
+                    Text(countText, style = AppText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
+        // 3. Favourites
+        if (favouriteChannels.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.home_favourites),
+                    actionLabel = stringResource(R.string.home_see_all),
+                    onAction = onOpenLibrary,
+                )
+            }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(favouriteChannels, key = { "fav-${it.id}" }) { channel ->
+                        ChannelCompactCard(
+                            channel = channel,
+                            subtitle = stringResource(R.string.home_live_tv),
+                            onClick = { launchLive(context, channel) },
+                        )
+                    }
+                }
+            }
+        }
+        // 4. Recently Watched
+        if (recentChannels.isNotEmpty()) {
+            item { SectionHeader(title = stringResource(R.string.home_recently_watched)) }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(recentChannels, key = { "recent-${it.second.id}" }) { (entry, channel) ->
+                        ChannelCompactCard(
+                            channel = channel,
+                            subtitle = formatRelativeTime(context, entry.watchedAt),
+                            onClick = { launchLive(context, channel) },
+                        )
+                    }
+                }
+            }
+        }
+        // 5. Categories
+        if (visibleCategories.isNotEmpty()) {
+            item { SectionHeader(title = stringResource(R.string.home_categories)) }
+            val counts = remember(cache.channels) { cache.channels.groupingBy { it.categoryId }.eachCount() }
+            item {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    for (row in visibleCategories.chunked(2)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            for (category in row) {
+                                CategoryTile(
+                                    category = category,
+                                    channelCount = counts[category.id] ?: 0,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onOpenCategory(category) },
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+        // 6. Footer
+        item {
+            Spacer(Modifier.height(10.dp))
             Text(
-                stringResource(R.string.home_disclaimer),
-                color = SoftText.copy(alpha = 0.75f),
-                fontSize = 11.sp,
+                text = stringResource(R.string.home_disclaimer),
+                style = AppText.caption2,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             )
@@ -423,36 +356,22 @@ private fun HomeReadyContent(
 }
 
 @Composable
-private fun BannerCard(text: String, background: Color, textColor: Color) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(background)
-            .padding(12.dp),
-    ) {
-        Text(text, color = textColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+private fun accountBannerText(state: AppUiState): String? {
+    val user = state.profile?.user ?: return null
+    val now = System.currentTimeMillis()
+    if (user.isExpired) {
+        val date = formatDate(user.expDate, java.util.Locale.getDefault())
+        return if (date.isNotBlank()) stringResource(R.string.home_banner_expired, date)
+        else stringResource(R.string.home_banner_expired_no_date)
     }
-}
-
-@Composable
-private fun QuickCard(icon: ImageVector, title: String, count: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable { onClick() }
-            .padding(12.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x22F58A2E)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(22.dp))
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(title, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(count, color = SoftText, fontSize = 12.sp)
+    val days = user.daysUntilExpiry(now)
+    if (days != null && days <= 7) {
+        return if (days <= 0) stringResource(R.string.home_banner_expires_today)
+        else stringResource(R.string.home_banner_expires_soon, days.toInt())
     }
+    val status = user.status
+    if (status.isNotBlank() && !status.equals("Active", ignoreCase = true)) {
+        return stringResource(R.string.home_banner_status, status)
+    }
+    return null
 }

@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CLOUDTV</string>
-    <string name="app_tagline">مشغل ومكتبة IPTV</string>
     <string name="playback_channel_name">التشغيل</string>
 
-    <!-- Common actions -->
+    <!-- Common -->
     <string name="action_play">تشغيل</string>
     <string name="action_pause">إيقاف مؤقت</string>
     <string name="action_retry">إعادة المحاولة</string>
@@ -13,350 +12,227 @@
     <string name="action_back">رجوع</string>
     <string name="action_cancel">إلغاء</string>
     <string name="action_save">حفظ</string>
-    <string name="action_delete">حذف</string>
-    <string name="action_add">إضافة</string>
     <string name="action_done">تم</string>
-    <string name="action_manage">إدارة</string>
-    <string name="action_dismiss">إخفاء</string>
-    <string name="action_see_all">عرض الكل</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_remove">إزالة</string>
+    <string name="action_delete">حذف</string>
+    <string name="common_loading">جارٍ التحميل…</string>
+    <string name="common_cancel">إلغاء</string>
+    <string name="common_done">تم</string>
 
     <!-- Navigation -->
     <string name="nav_home">الرئيسية</string>
     <string name="nav_search">بحث</string>
     <string name="nav_library">المكتبة</string>
     <string name="nav_settings">الإعدادات</string>
-    <string name="nav_football">كرة القدم</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_title">مرحبًا بك في CLOUDTV</string>
-    <string name="onboarding_subtitle">أضف قائمة Xtream الخاصة بك. بدون حساب وبدون ربط سحابي.</string>
-    <string name="onboarding_feature1_title">البث المباشر ودليل القنوات</string>
-    <string name="onboarding_feature1_body">تصفح القنوات حسب التصنيف، وشاهد ما يُعرض الآن، وأعد البرامج السابقة.</string>
-    <string name="onboarding_feature2_title">الأفلام والمسلسلات</string>
-    <string name="onboarding_feature2_body">مكتبة الفيديو حسب الطلب من مزودك مع الملصقات والتفاصيل والمواسم والتشغيل التلقائي للحلقة التالية.</string>
-    <string name="onboarding_feature3_title">المكتبة والسجل</string>
-    <string name="onboarding_feature3_body">المفضلة ومتابعة المشاهدة وسجل المشاهدة لكل قائمة.</string>
+    <string name="onboarding_title">مكتبتك. قواعدك.</string>
+    <string name="onboarding_subtitle">CLOUDTV مشغلك الخاص لقنوات البث المباشر من حساب Xtream لدى مزوّدك.</string>
+    <string name="onboarding_feature1_title">أضف حسابك الخاص</string>
+    <string name="onboarding_feature1_body">سجّل الدخول بعنوان السيرفر واسم المستخدم وكلمة المرور من مزوّد Xtream.</string>
+    <string name="onboarding_feature2_title">دليل يشبهك</string>
+    <string name="onboarding_feature2_body">خصّص التخطيطات، وأعد ترتيب الفئات، وأخفِ ما لا تحتاجه.</string>
+    <string name="onboarding_feature3_title">الدليل والإعادة</string>
+    <string name="onboarding_feature3_body">اعرف ما يُعرض الآن وأعد البرامج السابقة إن دعمها مزوّدك.</string>
     <string name="onboarding_feature4_title">خصوصية بالتصميم</string>
-    <string name="onboarding_feature4_body">كل شيء يبقى على جهازك. كلمات مرور القوائم محمية عبر Android Keystore.</string>
+    <string name="onboarding_feature4_body">يبقى حسابك وكلمة المرور على جهازك في Keystore مع قفل PIN اختياري.</string>
     <string name="onboarding_add_playlist">إضافة قائمة</string>
-    <string name="onboarding_disclaimer">لا يوفر CLOUDTV أي قنوات أو أفلام أو مسلسلات. كل المحتوى يأتي من مزود Xtream الذي تضيفه.</string>
+    <string name="onboarding_disclaimer">لا توجد قنوات أو محتوى مضمّن.</string>
 
-    <!-- Add playlist / account -->
+    <!-- Add Playlist -->
     <string name="add_playlist_title">إضافة قائمة</string>
-    <string name="field_provider_address">عنوان المزود</string>
-    <string name="field_provider_address_hint">provider.com:8080 أو https://provider.com</string>
+    <string name="add_playlist_sign_in">تسجيل الدخول</string>
+    <string name="add_playlist_section_account">الحساب</string>
+    <string name="field_account_name">اسم الحساب</string>
+    <string name="field_server_url">عنوان السيرفر</string>
+    <string name="field_server_placeholder">http://provider.com:8080</string>
     <string name="field_username">اسم المستخدم</string>
     <string name="field_password">كلمة المرور</string>
-    <string name="field_playlist_name">اسم القائمة (اختياري)</string>
-    <string name="add_playlist_action">إضافة واتصال</string>
-    <string name="add_playlist_progress">جارٍ التحقق من القائمة…</string>
-    <string name="account_password_title">كلمة مرور القائمة</string>
-    <string name="account_password_message">أدخل كلمة المرور الخاصة بـ %1$s للمتابعة.</string>
-    <string name="account_password_action">اتصال</string>
-    <string name="add_playlist_missing_fields">أدخل عنوان المزود واسم المستخدم وكلمة المرور.</string>
-
-    <!-- States -->
-    <string name="state_loading">جارٍ تحميل القائمة…</string>
-    <string name="state_error_title">تعذر تحميل القائمة</string>
-    <string name="state_empty_title">لا يوجد محتوى في هذه القائمة</string>
-    <string name="state_empty_message">لم يُرجع المزود أي قنوات أو أفلام أو مسلسلات.</string>
-    <string name="state_no_results">لا توجد نتائج هنا بعد.</string>
-    <string name="state_select_account">أضف قائمة Xtream للبدء.</string>
-    <string name="account_expired">انتهت صلاحية هذه القائمة. جدّدها مع مزودك.</string>
-    <string name="account_expires_soon">تنتهي صلاحية القائمة خلال %1$d أيام.</string>
-    <string name="account_expires_today">تنتهي صلاحية القائمة اليوم.</string>
-    <string name="account_status">الحالة: %1$s</string>
-    <string name="menu_switch_account">تبديل القائمة</string>
-    <string name="menu_refresh">تحديث القائمة</string>
-    <string name="menu_add_account">إضافة قائمة</string>
-    <string name="menu_manage_accounts">إدارة القوائم</string>
-    <string name="menu_plus">CLOUDTV Plus</string>
+    <string name="add_playlist_footnote">سجّل الدخول بحساب Xtream من مزوّدك. تبقى بيانات الدخول على هذا الجهاز.</string>
+    <string name="add_playlist_connecting">جارٍ تسجيل الدخول…</string>
+    <string name="add_playlist_missing_fields">أدخل عنوان السيرفر واسم المستخدم وكلمة المرور.</string>
+    <string name="add_playlist_password_title">كلمة مرور القائمة</string>
+    <string name="add_playlist_password_message">أدخل كلمة المرور الخاصة بـ %1$s للمتابعة.</string>
+    <string name="add_playlist_password_action">اتصال</string>
 
     <!-- Home -->
-    <string name="home_continue_watching">متابعة المشاهدة</string>
-    <string name="home_quick_access">وصول سريع</string>
-    <string name="home_live">البث المباشر</string>
-    <string name="home_movies">الأفلام</string>
-    <string name="home_series">المسلسلات</string>
-    <string name="home_count_channels">%1$d قناة</string>
-    <string name="home_count_movies">%1$d فيلم</string>
-    <string name="home_count_series">%1$d مسلسل</string>
-    <string name="home_recently_added_movies">أحدث الأفلام</string>
-    <string name="home_recently_added_series">أحدث المسلسلات</string>
-    <string name="home_disclaimer">جميع القنوات والأفلام والمسلسلات مقدمة من مزود قائمتك. CLOUDTV مشغل فقط.</string>
-    <string name="home_football_title">كرة القدم</string>
-    <string name="home_football_body">مباريات اليوم والنتائج والترتيب</string>
-    <string name="continue_remaining">متبقي %1$s</string>
-    <string name="home_disclaimer_short">المحتوى من مزود قائمتك</string>
+    <string name="home_title">الرئيسية</string>
+    <string name="home_account_menu">الحسابات</string>
+    <string name="home_menu_refresh">تحديث المكتبة</string>
+    <string name="home_menu_add">إضافة قائمة</string>
+    <string name="home_loading">جارٍ الاتصال بـ %1$s…</string>
+    <string name="home_loading_subtitle">جارٍ تحميل القنوات والفئات المباشرة.</string>
+    <string name="home_error_title">تعذّر تحميل مكتبتك</string>
+    <string name="home_try_again">إعادة المحاولة</string>
+    <string name="home_banner_expires_soon">تنتهي صلاحية حساب مزوّدك خلال %1$d أيام.</string>
+    <string name="home_banner_expires_today">تنتهي صلاحية حساب مزوّدك اليوم.</string>
+    <string name="home_banner_expired">انتهت صلاحية حساب مزوّدك بتاريخ %1$s.</string>
+    <string name="home_banner_expired_no_date">انتهت صلاحية حساب مزوّدك.</string>
+    <string name="home_banner_status">حالة حساب مزوّدك: %1$s.</string>
+    <string name="home_explore">استكشف</string>
+    <string name="home_live_tv">البث المباشر</string>
+    <string name="home_favourites">المفضلة</string>
+    <string name="home_see_all">عرض الكل</string>
+    <string name="home_recently_watched">شوهد مؤخرًا</string>
+    <string name="home_categories">الفئات</string>
+    <string name="home_disclaimer">لا يوفّر CLOUDTV القنوات ولا يستضيفها ولا يبيعها. المحتوى من حساب مزوّدك.</string>
+    <string name="home_empty_title">لا توجد قنوات في قائمتك</string>
+    <string name="home_empty_message">لم يُرجع مزوّدك أي قنوات مباشرة.</string>
 
-    <!-- Catalog -->
-    <string name="catalog_live_title">البث المباشر</string>
-    <string name="catalog_movies_title">الأفلام</string>
-    <string name="catalog_series_title">المسلسلات</string>
-    <string name="catalog_manage_categories_title">إدارة التصنيفات</string>
-    <string name="catalog_manage_categories_hint">أخفِ التصنيفات من التصفح. إعادة الترتيب ميزة Plus.</string>
-    <string name="catalog_category_hidden">مخفي</string>
-    <string name="catalog_search_placeholder">ابحث في هذا التصنيف</string>
-    <string name="catalog_search_hint">ابحث في القنوات أو العناوين</string>
-    <string name="catalog_layout_title">تخطيط العناوين</string>
-    <string name="catalog_layout_channels_title">تخطيط القنوات</string>
-    <string name="layout_wide_rows">صفوف عريضة</string>
-    <string name="layout_compact_cards">بطاقات مدمجة</string>
-    <string name="layout_poster_grid">شبكة ملصقات</string>
-    <string name="layout_channel_list">قائمة</string>
-    <string name="layout_channel_grid">شبكة</string>
-    <string name="catalog_items_count">%1$d عنصر</string>
-    <string name="catalog_move_up">تحريك لأعلى</string>
-    <string name="catalog_move_down">تحريك لأسفل</string>
-    <string name="catalog_plus_required">إعادة ترتيب التصنيفات تتطلب Plus.</string>
-    <string name="catalog_hide">إخفاء</string>
-    <string name="catalog_show">إظهار</string>
-    <string name="catalog_all_items">كل العناصر</string>
+    <!-- Counts -->
+    <string name="channel_count">%1$d قناة</string>
+    <string name="channel_count_one">قناة واحدة</string>
 
-    <!-- Multi-view -->
-    <string name="multiview_title">عرض متعدد %1$d/%2$d</string>
-    <string name="multiview_add_channel">إضافة قناة</string>
-    <string name="multiview_empty_title">لم تُحدد قنوات</string>
-    <string name="multiview_empty_message">أضف قنوات مباشرة للبدء. اضغط على أي مربع لتبديل الصوت.</string>
-    <string name="multiview_plus_title">العرض المتعدد ميزة Plus</string>
-    <string name="multiview_plus_message">شاهد حتى أربع قنوات مباشرة معًا مع صوت لمربع واحد فقط.</string>
-    <string name="multiview_connection_title">الاتصالات غير كافية</string>
-    <string name="multiview_connection_message">يتطلب العرض المتعدد قائمة تسمح باتصالين متزامنين على الأقل.</string>
-    <string name="multiview_pick_title">اختر قناة مباشرة</string>
-    <string name="multiview_open">عرض متعدد</string>
+    <!-- Categories -->
+    <string name="categories_title">البث المباشر</string>
+    <string name="categories_manage">إدارة الفئات</string>
+
+    <!-- Channel list -->
+    <string name="channels_search_hint">ابحث في %1$s</string>
+    <string name="channels_sort">الترتيب</string>
+    <string name="channels_sort_default">افتراضي (ترتيب المزوّد)</string>
+    <string name="channels_sort_name">الاسم أ–ي</string>
+    <string name="channels_sort_favourites">المفضلة أولًا</string>
+    <string name="channels_sort_recent">شوهد مؤخرًا أولًا</string>
+    <string name="channels_layout_list">قائمة</string>
+    <string name="channels_layout_grid">شبكة</string>
+    <string name="channels_secondary_live">البث المباشر</string>
+    <string name="channels_no_results">لا توجد نتائج</string>
+    <string name="channels_no_results_message">لا توجد قنوات تطابق \"%1$s\" في %2$s.</string>
+    <string name="channels_empty">لا توجد قنوات</string>
+    <string name="channels_empty_message">لا توجد قنوات في هذه الفئة.</string>
+    <string name="channels_menu_play">تشغيل</string>
+    <string name="channels_menu_guide">دليل القناة</string>
+    <string name="channels_menu_add_favourite">إضافة إلى المفضلة</string>
+    <string name="channels_menu_remove_favourite">إزالة من المفضلة</string>
+    <string name="channels_guide_button">دليل القناة</string>
+
+    <!-- Manage categories -->
+    <string name="manage_categories_title">إدارة الفئات</string>
+    <string name="manage_categories_reorder">إعادة الترتيب</string>
+    <string name="manage_categories_footnote">فعّل المفتاح لإخفاء الفئة في كل مكان. استخدم إعادة الترتيب لتغيير الترتيب.</string>
+    <string name="manage_categories_empty">لا توجد فئات للإدارة.</string>
+    <string name="manage_categories_drag">اسحب لإعادة الترتيب</string>
 
     <!-- Search -->
     <string name="search_title">بحث</string>
-    <string name="search_hint">ابحث في القنوات والأفلام والمسلسلات والتصنيفات</string>
-    <string name="search_empty_prompt">ابدأ الكتابة للبحث في قائمتك.</string>
-    <string name="search_results_count">%1$d نتيجة</string>
+    <string name="search_hint">القنوات والفئات</string>
     <string name="search_filter_all">الكل</string>
-    <string name="search_section_channels">قنوات (%1$d)</string>
-    <string name="search_section_movies">أفلام (%1$d)</string>
-    <string name="search_section_series">مسلسلات (%1$d)</string>
-    <string name="search_section_categories">تصنيفات مطابقة</string>
+    <string name="search_filter_live">البث المباشر</string>
+    <string name="search_filter_categories">الفئات</string>
+    <string name="search_section_categories">الفئات</string>
+    <string name="search_section_live">البث المباشر · %1$d</string>
+    <string name="search_empty_title">ابحث في قنواتك</string>
+    <string name="search_empty_message">اعثر على قناة أو فئة بالاسم.</string>
+    <string name="search_no_results_title">لا توجد نتائج</string>
+    <string name="search_no_results_message">لا توجد قنوات أو فئات تطابق \"%1$s\".</string>
 
     <!-- Library -->
     <string name="library_title">المكتبة</string>
-    <string name="library_favorites">المفضلة</string>
+    <string name="library_favourites">المفضلة</string>
     <string name="library_history">السجل</string>
-    <string name="library_favorites_empty">لا توجد مفضلة بعد. اضغط على القلب في أي عنصر لحفظه هنا.</string>
-    <string name="library_history_empty">لم تشاهد شيئًا بعد. سيظهر سجلك هنا.</string>
-    <string name="library_clear_history">مسح الكل</string>
-    <string name="library_clear_history_confirm">مسح سجل المشاهدة بالكامل؟</string>
-    <string name="history_watched">تمت المشاهدة</string>
-    <string name="history_live">قناة مباشرة</string>
+    <string name="library_favourites_empty">لا توجد مفضلة بعد</string>
+    <string name="library_favourites_empty_message">اضغط على القلب في أي قناة لتجدها هنا.</string>
+    <string name="library_history_empty">لم تشاهد شيئًا بعد</string>
+    <string name="library_history_empty_message">ستظهر القنوات التي تشغّلها هنا.</string>
+    <string name="library_history_clear">مسح</string>
+    <string name="library_history_clear_title">مسح السجل؟</string>
+    <string name="library_history_clear_message">إزالة كل القنوات المشاهدة مؤخرًا؟</string>
+    <string name="library_history_remove">إزالة من السجل</string>
+    <string name="library_history_live">البث المباشر</string>
+
+    <!-- TV Guide -->
+    <string name="guide_title">دليل القناة</string>
+    <string name="guide_replays_supported">الإعادة مدعومة من مزوّدك</string>
+    <string name="guide_whats_on">ما يُعرض الآن</string>
+    <string name="guide_on_now">يُعرض الآن</string>
+    <string name="guide_watch_replay">مشاهدة الإعادة</string>
+    <string name="guide_empty_title">لا توجد بيانات دليل</string>
+    <string name="guide_empty_message">معلومات البرامج غير متوفرة لهذه القناة حاليًا.</string>
+    <string name="guide_error_message">تعذّر تحميل الدليل من مزوّدك.</string>
+
+    <!-- Player -->
+    <string name="player_live">البث المباشر</string>
+    <string name="player_error_title">تعذّر تشغيل هذا البث.</string>
+    <string name="player_error_message">تحقق من اتصالك أو جرّب قناة أخرى.</string>
+    <string name="player_close">إغلاق</string>
+    <string name="player_retry">إعادة المحاولة</string>
+    <string name="player_pip">صورة داخل صورة</string>
+    <string name="player_audio">الصوت</string>
+    <string name="player_subtitles">الترجمة</string>
+    <string name="player_off">إيقاف</string>
+    <string name="player_live_badge">مباشر</string>
+    <string name="player_replay">إعادة</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_account">الحساب</string>
+    <string name="settings_active_account">الحساب النشط</string>
+    <string name="settings_status">الحالة</string>
+    <string name="settings_expires">انتهاء الصلاحية</string>
+    <string name="settings_connections">الاتصالات</string>
+    <string name="settings_username">اسم المستخدم</string>
+    <string name="settings_switch_manage">تبديل أو إدارة الحسابات</string>
+    <string name="settings_add_playlist">إضافة قائمة</string>
+    <string name="settings_refresh_library">تحديث المكتبة</string>
+    <string name="settings_refreshing">جارٍ التحديث…</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_channel_style">نمط القنوات المباشرة</string>
+    <string name="settings_style_list">قائمة</string>
+    <string name="settings_style_grid">شبكة</string>
+    <string name="settings_theme">الثيم</string>
+    <string name="settings_language">اللغة</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="common_error">حدث خطأ ما.</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_light">فاتح</string>
+    <string name="settings_show_numbers">إظهار أرقام القنوات</string>
+    <string name="settings_show_programme">إظهار البرنامج الحالي في قائمة القنوات</string>
+    <string name="settings_library">المكتبة</string>
+    <string name="settings_manage_categories">إدارة الفئات</string>
+    <string name="settings_tv_guide">دليل البرامج والإعادة</string>
+    <string name="settings_power_saving">وضع توفير الطاقة</string>
+    <string name="settings_power_saving_footnote">يقلّل الطلبات الاختيارية: يتوقف التحديث التلقائي في الخلفية وأسماء البرامج في قائمة القنوات.</string>
+    <string name="settings_security">الأمان</string>
+    <string name="settings_app_lock">قفل التطبيق (PIN)</string>
+    <string name="settings_change_pin">تغيير PIN</string>
+    <string name="settings_pin_footnote">طلب PIN عند العودة إلى التطبيق من الخلفية.</string>
+    <string name="settings_about">حول</string>
+    <string name="settings_version">الإصدار</string>
+    <string name="settings_privacy">سياسة الخصوصية</string>
+    <string name="settings_privacy_text">يحفظ CLOUDTV حساباتك وكلمات المرور والمفضلة والسجل على هذا الجهاز. لا يوجد حساب سحابي ولا تتبّع.</string>
+    <string name="settings_support">التواصل مع الدعم</string>
+    <string name="settings_support_text">للمساعدة، تواصل مع مزوّد قائمتك أو افتح بلاغًا في مستودع CLOUDTV على GitHub.</string>
+    <string name="settings_disclaimer">CLOUDTV مشغّل بث مباشر فقط. لا يوفّر القنوات ولا يستضيفها ولا يبيعها. المحتوى من حساب مزوّدك.</string>
+    <string name="settings_not_set">—</string>
+
+    <!-- Account manager -->
+    <string name="accounts_title">الحسابات</string>
+    <string name="accounts_add">إضافة قائمة</string>
+    <string name="accounts_remove">إزالة</string>
+    <string name="accounts_remove_title">إزالة الحساب؟</string>
+    <string name="accounts_remove_message">إزالة %1$s وكلمة مرورها ومكتبتها المحلية من هذا الجهاز؟</string>
+    <string name="accounts_remove_confirm">إزالة</string>
+    <string name="accounts_caption_active">نشط · ينتهي %1$s</string>
+    <string name="accounts_caption_status">%1$s</string>
+    <string name="accounts_caption_host">%1$s</string>
+    <string name="accounts_footer">إزالة الحساب تحذف فقط كلمة مروره ومكتبته المحلية من هذا الجهاز.</string>
+
+    <!-- PIN -->
+    <string name="pin_enter_title">أدخل PIN</string>
+    <string name="pin_wrong">PIN غير صحيح</string>
+    <string name="pin_setup_title">اختر PIN من 4 أرقام</string>
+    <string name="pin_confirm_title">أدخل PIN مرة أخرى للتأكيد</string>
+    <string name="pin_mismatch">رقم PIN غير متطابق. حاول مجددًا.</string>
+    <string name="pin_delete">حذف</string>
+    <string name="pin_lock_icon">قفل التطبيق</string>
+
+    <!-- Time -->
     <string name="time_just_now">الآن</string>
     <string name="time_minutes_ago">قبل %1$d دقيقة</string>
     <string name="time_hours_ago">قبل %1$d ساعة</string>
     <string name="time_days_ago">قبل %1$d يوم</string>
-
-    <!-- Details -->
-    <string name="details_play">تشغيل</string>
-    <string name="details_resume">متابعة</string>
-    <string name="details_trailer">الإعلان</string>
-    <string name="details_favourite_add">إضافة إلى المفضلة</string>
-    <string name="details_favourite_remove">إزالة من المفضلة</string>
-    <string name="details_download">تنزيل</string>
-    <string name="details_downloaded">تم التنزيل</string>
-    <string name="details_downloading">جارٍ التنزيل…</string>
-    <string name="details_mark_watched">تحديد كمُشاهد</string>
-    <string name="details_mark_unwatched">تحديد كغير مُشاهد</string>
-    <string name="details_cast">طاقم التمثيل</string>
-    <string name="details_director">المخرج</string>
-    <string name="details_genre">النوع</string>
-    <string name="details_year">السنة</string>
-    <string name="details_runtime">المدة</string>
-    <string name="details_rating">التقييم</string>
-    <string name="details_seasons">المواسم</string>
-    <string name="details_episodes">الحلقات</string>
-    <string name="details_episode_title">الحلقة %1$d</string>
-    <string name="details_play_next">تشغيل الحلقة التالية</string>
-    <string name="details_resume_episode">متابعة S%1$d E%2$d</string>
-    <string name="details_error">تعذر تحميل التفاصيل الكاملة. يتم عرض المعلومات المتاحة.</string>
-    <string name="details_plot_missing">لا يوجد وصف متاح.</string>
-    <string name="details_about">نبذة</string>
-    <string name="details_plus_for_downloads">التنزيل ميزة Plus.</string>
-    <string name="details_more_from_xmltv">تفاصيل إضافية من TMDB / MDBList</string>
-    <string name="details_season">الموسم %1$d</string>
-
-    <!-- Settings -->
-    <string name="settings_title">الإعدادات</string>
-    <string name="settings_accounts">القوائم</string>
-    <string name="settings_accounts_add">إضافة قائمة</string>
-    <string name="settings_account_active">نشطة</string>
-    <string name="settings_account_remove">إزالة</string>
-    <string name="settings_account_remove_confirm">إزالة %1$s وذاكرتها المحلية؟</string>
-    <string name="settings_appearance">المظهر</string>
-    <string name="settings_layout_titles">تخطيط الأفلام والمسلسلات</string>
-    <string name="settings_layout_channels">تخطيط القنوات المباشرة</string>
-    <string name="settings_theme">الثيم</string>
-    <string name="theme_system">النظام</string>
-    <string name="theme_dark">داكن</string>
-    <string name="theme_light">فاتح</string>
-    <string name="settings_show_titles">إظهار عناوين الملصقات</string>
-    <string name="settings_poster_shadow">ظل نص الملصقات</string>
-    <string name="settings_categories">التصنيفات</string>
-    <string name="settings_playback">التشغيل</string>
-    <string name="settings_autoplay_next">تشغيل الحلقة التالية تلقائيًا</string>
-    <string name="settings_background_audio">الصوت في الخلفية</string>
-    <string name="settings_pip">صورة داخل صورة</string>
-    <string name="settings_battery_saver">توفير البطارية</string>
-    <string name="settings_battery_saver_summary">تخطي التحديث التلقائي للقائمة في الخلفية</string>
-    <string name="settings_epg">دليل البرامج والإعادة</string>
-    <string name="settings_metadata">بيانات وصفية إضافية</string>
-    <string name="settings_metadata_summary">جلب تفاصيل إضافية من TMDB / MDBList عند تعيين المفاتيح</string>
-    <string name="settings_security">الأمان</string>
-    <string name="settings_pin">قفل PIN</string>
-    <string name="settings_pin_set">تعيين PIN</string>
-    <string name="settings_pin_change">تغيير PIN</string>
-    <string name="settings_pin_remove">إزالة PIN</string>
-    <string name="settings_pin_summary">طلب PIN عند العودة إلى التطبيق</string>
-    <string name="pin_enter">أدخل PIN</string>
-    <string name="pin_setup_title">اختر PIN من 4 أرقام</string>
-    <string name="pin_confirm_title">تأكيد PIN</string>
-    <string name="pin_mismatch">رقم PIN غير متطابق.</string>
-    <string name="pin_wrong">PIN غير صحيح.</string>
-    <string name="pin_limit">يجب أن يكون PIN من 4 أرقام.</string>
-    <string name="settings_plus">CLOUDTV Plus</string>
-    <string name="settings_downloads">التنزيلات</string>
-    <string name="settings_services">خدمات اختيارية</string>
-    <string name="settings_language">اللغة</string>
-    <string name="language_english">English</string>
-    <string name="language_arabic">العربية</string>
-    <string name="settings_about">حول</string>
-    <string name="about_version">الإصدار %1$s</string>
-    <string name="about_privacy">الخصوصية</string>
-    <string name="about_privacy_text">لا يوجد حساب سحابي في CLOUDTV. القوائم وكلمات المرور (Android Keystore) والمفضلة والسجل والإعدادات تبقى على هذا الجهاز.</string>
-    <string name="about_support">الدعم</string>
-    <string name="about_support_text">للمساعدة، تواصل مع مزود قائمتك أو افتح بلاغًا في مستودع CLOUDTV على GitHub.</string>
-    <string name="about_disclaimer">إخلاء المسؤولية</string>
-    <string name="about_disclaimer_text">CLOUDTV مشغل وسائط فقط ولا يوفر أو يستضيف أي قنوات أو أفلام أو مسلسلات. كل المحتوى يأتي من مزود Xtream الذي تضيفه. تتم مشاركة بيانات البث مباشرة مع مزودك.</string>
-    <string name="settings_pin_saved">تم حفظ PIN</string>
-    <string name="settings_pin_removed">تمت إزالة PIN</string>
-
-    <!-- Plus -->
-    <string name="plus_title">CLOUDTV Plus</string>
-    <string name="plus_subtitle">افتح ترتيب التصنيفات والعرض المتعدد والبيانات الإضافية والتنزيل بدون اتصال والمزيد.</string>
-    <string name="plus_active">Plus نشط</string>
-    <string name="plus_trial_active">تجربة محلية نشطة</string>
-    <string name="plus_trial_expired">انتهت تجربتك المحلية.</string>
-    <string name="plus_feature_ordering">ترتيب التصنيفات يدويًا</string>
-    <string name="plus_feature_multiview">عرض متعدد 2×2 للبث المباشر</string>
-    <string name="plus_feature_metadata">بيانات TMDB و MDBList</string>
-    <string name="plus_feature_downloads">تنزيل بدون اتصال</string>
-    <string name="plus_feature_pip">صورة داخل صورة وصوت في الخلفية</string>
-    <string name="plus_feature_backup">النسخ الاحتياطي والاستعادة</string>
-    <string name="plus_price">8.99$ / سنويًا</string>
-    <string name="plus_subscribe">اشترك — 8.99$ سنويًا</string>
-    <string name="plus_restore">استعادة المشتريات</string>
-    <string name="plus_trial_start">بدء تجربة محلية 7 أيام</string>
-    <string name="plus_trial_note">Play Billing غير متاح حاليًا. يمكنك تفعيل تجربة محلية لمدة 7 أيام على هذا الجهاز.</string>
-    <string name="plus_billing_connecting">جارٍ التحقق من Play Billing…</string>
-    <string name="plus_free">مجاني</string>
-    <string name="plus_requires_title">CLOUDTV Plus</string>
-    <string name="plus_requires_message">%1$s ميزة Plus.</string>
-    <string name="plus_restore_message">تمت استعادة المشتريات.</string>
-
-    <!-- Downloads -->
-    <string name="downloads_title">التنزيلات</string>
-    <string name="downloads_empty">لا توجد تنزيلات بعد. افتح فيلمًا أو حلقة واضغط تنزيل.</string>
-    <string name="downloads_pause">إيقاف مؤقت</string>
-    <string name="downloads_resume">استئناف</string>
-    <string name="downloads_retry">إعادة المحاولة</string>
-    <string name="downloads_delete">حذف</string>
-    <string name="downloads_play">تشغيل</string>
-    <string name="downloads_queued">في الانتظار</string>
-    <string name="downloads_downloading">جارٍ التنزيل %1$s</string>
-    <string name="downloads_paused">متوقف مؤقتًا</string>
-    <string name="downloads_completed">مكتمل</string>
-    <string name="downloads_failed">فشل</string>
-    <string name="downloads_plus_notice">التنزيلات ميزة Plus. تبقى التنزيلات المكتملة قابلة للتشغيل إذا انتهى Plus.</string>
-    <string name="downloads_started">تمت إضافة التنزيل للانتظار</string>
-
-    <!-- Guide & player -->
-    <string name="guide_title">دليل القنوات</string>
-    <string name="guide_empty">لا يتوفر دليل برامج لهذه القناة.</string>
-    <string name="guide_watch_replay">مشاهدة الإعادة</string>
-    <string name="player_guide">دليل القناة</string>
-    <string name="player_pip">صورة داخل صورة</string>
-    <string name="player_next_episode">الحلقة التالية</string>
-    <string name="player_audio">الصوت</string>
-    <string name="player_subtitles">الترجمة</string>
-    <string name="player_off">إيقاف</string>
-    <string name="player_error_no_url">تعذر إنشاء رابط البث. حدّث القائمة وحاول مجددًا.</string>
-    <string name="player_error_generic">فشل التشغيل. تحقق من اتصالك أو حاول مجددًا.</string>
-
-    <!-- Optional services -->
-    <string name="services_provider_code">كود المزود</string>
-    <string name="services_provider_code_url">عنوان الخدمة</string>
-    <string name="services_provider_code_label">الكود الخاص بك</string>
-    <string name="services_provider_code_lookup">بحث</string>
-    <string name="services_provider_code_result">المزود: %1$s</string>
-    <string name="services_provider_code_use_host">استخدام هذا العنوان</string>
-    <string name="services_provider_code_plus">Plus متضمن</string>
-    <string name="services_provider_code_empty">لم يُعثر على ملف مزود لهذا الكود.</string>
-    <string name="services_relay">Relay</string>
-    <string name="services_relay_url">عنوان Relay</string>
-    <string name="services_relay_code">كود Relay</string>
-    <string name="services_relay_consent">السماح لـ Relay</string>
-    <string name="services_relay_consent_summary">يُستخدم التشغيل المباشر أولًا. يشارك Relay عنوان المزود وبيانات البث فقط عند تفعيله لقائمة وموافقتك.</string>
-    <string name="services_relay_consent_title">مشاركة القائمة مع Relay؟</string>
-    <string name="services_relay_consent_message">عند تفعيل Relay يُرسل عنوان المزود وبيانات اعتماد البث عبر خدمة Relay لهذه القائمة. يمكنك تعطيله في أي وقت دون إلغاء اشتراك Relay.</string>
-    <string name="services_relay_consent_accept">السماح والتفعيل</string>
-    <string name="services_relay_active">مفعّل لهذه القائمة</string>
-    <string name="services_relay_inactive">معطّل لهذه القائمة</string>
-    <string name="services_football">بيانات كرة القدم</string>
-    <string name="services_api_url">عنوان API</string>
-    <string name="services_api_key">مفتاح API</string>
-    <string name="services_league_id">معرّف الدوري</string>
-    <string name="services_season">الموسم</string>
-    <string name="services_tmdb_key">مفتاح TMDB API</string>
-    <string name="services_mdblist_key">مفتاح MDBList API</string>
-    <string name="services_xmltv_url">عنوان دليل XMLTV</string>
-    <string name="services_backup">النسخ الاحتياطي والاستعادة</string>
-    <string name="services_backup_url">عنوان خادم النسخ الاحتياطي</string>
-    <string name="services_backup_key">مفتاح API للنسخ الاحتياطي</string>
-    <string name="backup_export">تصدير نسخة احتياطية</string>
-    <string name="backup_exported">تم حفظ النسخة: %1$s</string>
-    <string name="backup_import_file">استيراد ملف</string>
-    <string name="backup_import_remote">استعادة من الخادم</string>
-    <string name="backup_upload_remote">رفع إلى الخادم</string>
-    <string name="backup_conflict_title">حل التعارضات</string>
-    <string name="backup_conflict_message">تختلف النسخة الاحتياطية عن بياناتك المحلية. اختر كيفية حل الاختلافات.</string>
-    <string name="backup_keep_local">الإبقاء على نسختي</string>
-    <string name="backup_use_backup">استخدام النسخة الاحتياطية</string>
-    <string name="backup_merge">دمج</string>
-    <string name="backup_imported">تمت استعادة النسخة الاحتياطية.</string>
-    <string name="backup_failed">فشل النسخ الاحتياطي: %1$s</string>
-    <string name="backup_note">لا تتضمن النسخ الاحتياطية كلمات المرور أو PIN أو مفاتيح API. تطلب القوائم المستعادة كلمة المرور عند اختيارها.</string>
-
-    <!-- Football -->
-    <string name="football_title">كرة القدم</string>
-    <string name="football_today">مباريات اليوم</string>
-    <string name="football_standings">الترتيب</string>
-    <string name="football_filter_all">الكل</string>
-    <string name="football_filter_live">مباشر</string>
-    <string name="football_filter_upcoming">قادمة</string>
-    <string name="football_filter_finished">انتهت</string>
-    <string name="football_no_matches">لا توجد مباريات لهذا اليوم.</string>
-    <string name="football_error">تعذر تحميل بيانات كرة القدم.</string>
-    <string name="football_not_configured">عيّن عنوان API ومفتاح كرة القدم في الإعدادات لرؤية مباريات اليوم.</string>
-    <string name="football_disclaimer">بيانات كرة القدم مقدمة من API طرف ثالث وقد تكون متأخرة.</string>
-    <string name="football_standings_unavailable">عيّن معرّف الدوري والموسم في الإعدادات لرؤية الترتيب.</string>
-    <string name="football_match_detail">تفاصيل المباراة</string>
-    <string name="football_status">الحالة: %1$s</string>
-    <string name="football_venue">الملعب: %1$s</string>
-    <string name="football_calendar_permission">فعّل تكامل التقويم لإضافة تذكير للمباراة.</string>
-
-    <!-- Misc -->
-    <string name="favorite">المفضلة</string>
-    <string name="favorite_add">إضافة إلى المفضلة</string>
-    <string name="favorite_remove">إزالة من المفضلة</string>
-    <string name="download">تنزيل</string>
-    <string name="retry_loading">إعادة المحاولة</string>
-    <string name="loading">جارٍ التحميل…</string>
-    <string name="unknown_error">حدث خطأ ما.</string>
-    <string name="refresh_done">تم تحديث القائمة</string>
-    <string name="live_now_badge">مباشر</string>
 </resources>

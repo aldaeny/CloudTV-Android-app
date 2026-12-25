@@ -22,14 +22,11 @@ data class XtreamAuthResult(
     val profile: AccountProfile,
 )
 
+/** Minimal Xtream player API for live TV only. */
 interface XtreamService {
     suspend fun authenticate(host: String, username: String, password: String): Result<XtreamAuthResult>
-    suspend fun fetchCategories(baseUrl: String, username: String, password: String, action: String): Result<List<Category>>
+    suspend fun fetchLiveCategories(baseUrl: String, username: String, password: String): Result<List<Category>>
     suspend fun fetchLiveChannels(baseUrl: String, username: String, password: String): Result<List<LiveChannel>>
-    suspend fun fetchMovies(baseUrl: String, username: String, password: String): Result<List<Movie>>
-    suspend fun fetchSeriesList(baseUrl: String, username: String, password: String): Result<List<Series>>
-    suspend fun fetchMovieInfo(baseUrl: String, username: String, password: String, movie: Movie): Result<Movie>
-    suspend fun fetchSeriesInfo(baseUrl: String, username: String, password: String, series: Series): Result<SeriesDetail>
     suspend fun fetchShortEpg(
         baseUrl: String,
         username: String,
@@ -40,7 +37,6 @@ interface XtreamService {
     ): Result<List<EpgProgramme>>
 }
 
-/** Xtream Codes compatible player API client. All responses are parsed defensively. */
 class XtreamApi(
     private val client: OkHttpClient,
 ) : XtreamService {
@@ -49,29 +45,22 @@ class XtreamApi(
         withContext(Dispatchers.IO) {
             val bases = UrlUtils.candidateBases(host)
             if (bases.isEmpty()) {
-                return@withContext Result.failure(XtreamException("Enter a valid provider address, for example http://provider.com:8080"))
+                return@withContext Result.failure(XtreamException("Enter a valid server address, for example http://provider.com:8080"))
             }
             if (username.isBlank() || password.isBlank()) {
                 return@withContext Result.failure(XtreamException("Enter your username and password."))
             }
             var lastError: String = "Could not connect to the provider."
             for (base in bases) {
-                val response = try {
+                val body = try {
                     request(UrlUtils.playerApiUrl(base, username, password))
                 } catch (e: XtreamException) {
                     lastError = e.message ?: lastError
                     continue
                 }
                 val parsed = try {
-                    parseAuth(response, base, username)
+                    parseAuth(body, base, username)
                 } catch (e: XtreamException) {
-                    // A provider that answered but rejected the login should not be retried on
-                    // the other scheme with the same result, unless it is an HTTP-level failure.
-                    val message = e.message ?: "Authentication failed."
-                    if (response.startsWith("HTTP ")) {
-                        lastError = message
-                        continue
-                    }
                     return@withContext Result.failure(e)
                 }
                 return@withContext Result.success(parsed)
@@ -79,54 +68,16 @@ class XtreamApi(
             Result.failure(XtreamException(lastError))
         }
 
-    override suspend fun fetchCategories(
-        baseUrl: String,
-        username: String,
-        password: String,
-        action: String,
-    ): Result<List<Category>> = fetchJson(baseUrl, username, password, mapOf("action" to action)) { root ->
-        val array = root as? JsonArray ?: throw XtreamException("Provider returned an unexpected response.")
-        parseCategories(array)
-    }
+    override suspend fun fetchLiveCategories(baseUrl: String, username: String, password: String): Result<List<Category>> =
+        fetchJson(baseUrl, username, password, mapOf("action" to "get_live_categories")) { root ->
+            val array = root as? JsonArray ?: throw XtreamException("Provider returned an unexpected response.")
+            parseCategories(array)
+        }
 
     override suspend fun fetchLiveChannels(baseUrl: String, username: String, password: String): Result<List<LiveChannel>> =
         fetchJson(baseUrl, username, password, mapOf("action" to "get_live_streams")) { root ->
             val array = root as? JsonArray ?: throw XtreamException("Provider returned an unexpected response.")
             parseLiveChannels(array)
-        }
-
-    override suspend fun fetchMovies(baseUrl: String, username: String, password: String): Result<List<Movie>> =
-        fetchJson(baseUrl, username, password, mapOf("action" to "get_vod_streams")) { root ->
-            val array = root as? JsonArray ?: throw XtreamException("Provider returned an unexpected response.")
-            parseMovies(array)
-        }
-
-    override suspend fun fetchSeriesList(baseUrl: String, username: String, password: String): Result<List<Series>> =
-        fetchJson(baseUrl, username, password, mapOf("action" to "get_series")) { root ->
-            val array = root as? JsonArray ?: throw XtreamException("Provider returned an unexpected response.")
-            parseSeriesList(array)
-        }
-
-    override suspend fun fetchMovieInfo(baseUrl: String, username: String, password: String, movie: Movie): Result<Movie> =
-        fetchJson(
-            baseUrl,
-            username,
-            password,
-            mapOf("action" to "get_vod_info", "vod_id" to movie.id),
-        ) { root ->
-            val obj = root as? JsonObject ?: throw XtreamException("Movie details are not available.")
-            parseMovieInfo(obj, movie)
-        }
-
-    override suspend fun fetchSeriesInfo(baseUrl: String, username: String, password: String, series: Series): Result<SeriesDetail> =
-        fetchJson(
-            baseUrl,
-            username,
-            password,
-            mapOf("action" to "get_series_info", "series_id" to series.id),
-        ) { root ->
-            val obj = root as? JsonObject ?: throw XtreamException("Series details are not available.")
-            parseSeriesInfo(obj, series)
         }
 
     override suspend fun fetchShortEpg(
@@ -161,16 +112,9 @@ class XtreamApi(
             val element = parseJson(body)
             if (element is JsonObject) {
                 val message = element.strAny("message", "error")
-                val hasDataKey = params["action"]?.let { action ->
-                    when (action) {
-                        "get_short_epg" -> element.containsKey("epg_listings")
-                        else -> element.containsKey("info") || element.containsKey("episodes") || element.containsKey("seasons")
-                    }
-                } ?: false
-                if (message.isNotEmpty() && !hasDataKey && !element.containsKey("user_info")) {
-                    // Some panels return {"message": "..."} for errors; only treat it as an error
-                    // when the expected payload keys are missing.
-                    if (element.size == 1) throw XtreamException(message)
+                val hasListings = element.containsKey("epg_listings")
+                if (message.isNotEmpty() && !hasListings && element.size == 1) {
+                    throw XtreamException(message)
                 }
             }
             Result.success(parser(element))
@@ -185,7 +129,7 @@ class XtreamApi(
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/json, text/plain, */*")
-            .header("User-Agent", "CLOUDTV-Android/3.0")
+            .header("User-Agent", "CLOUDTV-Android/3.1")
             .get()
             .build()
         val response = try {
@@ -236,12 +180,7 @@ class XtreamApi(
     }
 
     private fun parseAuth(body: String, base: String, typedUsername: String): XtreamAuthResult {
-        if (body.trim().startsWith("HTTP ")) throw XtreamException(body.trim())
-        val element = try {
-            parseJson(body)
-        } catch (e: XtreamException) {
-            throw XtreamException("The provider did not return JSON. Check the address.")
-        }
+        val element = parseJson(body)
         val root = element as? JsonObject ?: throw XtreamException("The provider returned an unexpected response.")
         val userObj = root.obj("user_info")
             ?: throw XtreamException("The provider did not return account information. Check the address.")
@@ -303,11 +242,12 @@ class XtreamApi(
             val id = obj.strAny("category_id", "id")
             val name = obj.strAny("category_name", "name")
             if (id.isBlank()) continue
-            result.add(Category(id = id, name = name.ifBlank { "Category $id" }, parentId = obj.str("parent_id")))
+            result.add(Category(id = id, name = name.ifBlank { "Category $id" }))
         }
         return result.distinctBy { it.id }
     }
 
+    /** Preserves the provider's original stream order (no alphabetical sorting). */
     private fun parseLiveChannels(array: JsonArray): List<LiveChannel> {
         val result = ArrayList<LiveChannel>()
         for (item in array) {
@@ -320,6 +260,7 @@ class XtreamApi(
                     id = id,
                     name = name,
                     icon = obj.strAny("stream_icon", "cover"),
+                    number = obj.strAny("num", "number").trim().toIntOrNull() ?: 0,
                     categoryId = obj.str("category_id"),
                     epgChannelId = obj.str("epg_channel_id"),
                     tvArchive = obj.bool("tv_archive"),
@@ -329,151 +270,5 @@ class XtreamApi(
             )
         }
         return result.distinctBy { it.id }
-    }
-
-    private fun parseMovies(array: JsonArray): List<Movie> {
-        val result = ArrayList<Movie>()
-        for (item in array) {
-            val obj = item as? JsonObject ?: continue
-            val id = obj.strAny("stream_id", "id")
-            val name = obj.strAny("name", "title")
-            if (id.isBlank() || name.isBlank()) continue
-            result.add(
-                Movie(
-                    id = id,
-                    name = name,
-                    icon = obj.strAny("stream_icon", "movie_image", "cover"),
-                    categoryId = obj.str("category_id"),
-                    containerExtension = obj.str("container_extension").ifEmpty { "mp4" }.removePrefix("."),
-                    rating = obj.strAny("rating", "rating_5based"),
-                    year = obj.strAny("year", "releaseDate", "release_date"),
-                    genre = obj.str("genre"),
-                    added = obj.long("added"),
-                    plot = obj.str("plot"),
-                    cast = obj.str("cast"),
-                    director = obj.str("director"),
-                    duration = obj.strAny("duration", "episode_run_time"),
-                    youtubeTrailer = obj.strAny("youtube_trailer", "trailer"),
-                    backdrop = obj.strAny("backdrop_path", "backdrop"),
-                )
-            )
-        }
-        return result.distinctBy { it.id }
-    }
-
-    private fun parseSeriesList(array: JsonArray): List<Series> {
-        val result = ArrayList<Series>()
-        for (item in array) {
-            val obj = item as? JsonObject ?: continue
-            val id = obj.strAny("series_id", "id")
-            val name = obj.strAny("name", "title")
-            if (id.isBlank() || name.isBlank()) continue
-            result.add(
-                Series(
-                    id = id,
-                    name = name,
-                    cover = obj.strAny("cover", "stream_icon", "movie_image"),
-                    backdrop = obj.strAny("backdrop_path", "backdrop"),
-                    categoryId = obj.str("category_id"),
-                    plot = obj.str("plot"),
-                    cast = obj.str("cast"),
-                    director = obj.str("director"),
-                    genre = obj.str("genre"),
-                    releaseDate = obj.strAny("releaseDate", "release_date", "year"),
-                    rating = obj.strAny("rating", "rating_5based"),
-                    episodeRunTime = obj.strAny("episode_run_time", "duration"),
-                    added = obj.long("last_modified").let { if (it > 0) it else obj.long("added") },
-                )
-            )
-        }
-        return result.distinctBy { it.id }
-    }
-
-    private fun parseMovieInfo(root: JsonObject, base: Movie): Movie {
-        val info = root.obj("info") ?: JsonObject(emptyMap())
-        val data = root.obj("movie_data") ?: JsonObject(emptyMap())
-        return base.copy(
-            name = data.str("name").ifEmpty { base.name },
-            icon = info.strAny("movie_image", "cover").ifEmpty { data.str("stream_icon").ifEmpty { base.icon } },
-            containerExtension = data.str("container_extension").ifEmpty { base.containerExtension }.removePrefix("."),
-            rating = info.strAny("rating", "rating_5based").ifEmpty { base.rating },
-            year = info.strAny("releaseDate", "year", "releasedate").ifEmpty { base.year },
-            genre = info.str("genre").ifEmpty { base.genre },
-            plot = info.str("plot").ifEmpty { info.str("description").ifEmpty { base.plot } },
-            cast = info.str("cast").ifEmpty { base.cast },
-            director = info.str("director").ifEmpty { base.director },
-            duration = info.strAny("duration", "runtime").ifEmpty { base.duration },
-            youtubeTrailer = info.strAny("youtube_trailer", "trailer").ifEmpty { base.youtubeTrailer },
-            backdrop = info.strAny("backdrop_path", "backdrop").ifEmpty { base.backdrop },
-            added = data.long("added", base.added),
-        )
-    }
-
-    private fun parseSeriesInfo(root: JsonObject, base: Series): SeriesDetail {
-        val info = root.obj("info")
-        val series = if (info != null) {
-            base.copy(
-                name = info.str("name").ifEmpty { base.name },
-                cover = info.strAny("cover", "movie_image").ifEmpty { base.cover },
-                backdrop = info.strAny("backdrop_path", "backdrop").ifEmpty { base.backdrop },
-                plot = info.str("plot").ifEmpty { info.str("description").ifEmpty { base.plot } },
-                cast = info.str("cast").ifEmpty { base.cast },
-                director = info.str("director").ifEmpty { base.director },
-                genre = info.str("genre").ifEmpty { base.genre },
-                releaseDate = info.strAny("releaseDate", "release_date").ifEmpty { base.releaseDate },
-                rating = info.str("rating").ifEmpty { base.rating },
-                episodeRunTime = info.strAny("episode_run_time", "duration").ifEmpty { base.episodeRunTime },
-            )
-        } else base
-
-        val seasonNames = HashMap<Int, String>()
-        root.arr("seasons")?.forEach { element ->
-            val obj = element as? JsonObject ?: return@forEach
-            val number = obj.int("season_number", -1)
-            if (number >= 0) {
-                seasonNames[number] = obj.strAny("name", "season_name")
-            }
-        }
-
-        val episodesMap = LinkedHashMap<Int, MutableList<Episode>>()
-        root.obj("episodes")?.forEach { (seasonKey, value) ->
-            val array = value as? JsonArray ?: return@forEach
-            val fallbackSeason = seasonKey.toIntOrNull() ?: 1
-            val list = episodesMap.getOrPut(fallbackSeason) { mutableListOf() }
-            for (item in array) {
-                val obj = item as? JsonObject ?: continue
-                val epInfo = obj.obj("info") ?: JsonObject(emptyMap())
-                val id = obj.strAny("id", "stream_id")
-                if (id.isBlank()) continue
-                val episodeNumber = obj.int("episode_num", obj.int("episode", list.size + 1))
-                val seasonNumber = obj.int("season", fallbackSeason)
-                val title = obj.strAny("title", "name").ifEmpty { "Episode $episodeNumber" }
-                list.add(
-                    Episode(
-                        id = id,
-                        title = title,
-                        season = seasonNumber,
-                        episodeNum = episodeNumber,
-                        containerExtension = obj.str("container_extension").ifEmpty { "mp4" }.removePrefix("."),
-                        thumbnail = epInfo.strAny("movie_image", "thumbnail", "cover").ifEmpty { obj.str("thumbnail") },
-                        plot = epInfo.str("plot").ifEmpty { obj.str("plot") },
-                        duration = epInfo.strAny("duration", "runtime").ifEmpty { obj.str("duration") },
-                        rating = epInfo.str("rating").ifEmpty { obj.str("rating") },
-                        added = obj.long("added", epInfo.long("added")),
-                    )
-                )
-            }
-        }
-
-        val allSeasonNumbers = (episodesMap.keys + seasonNames.keys).toSortedSet()
-        val seasons = allSeasonNumbers.map { number ->
-            SeasonEpisodes(
-                season = number,
-                name = seasonNames[number]?.takeIf { it.isNotBlank() } ?: "Season $number",
-                episodes = episodesMap[number].orEmpty().sortedBy { it.episodeNum },
-            )
-        }.filter { it.episodes.isNotEmpty() || seasonNames.containsKey(it.season) }
-
-        return SeriesDetail(series = series, seasons = seasons)
     }
 }
