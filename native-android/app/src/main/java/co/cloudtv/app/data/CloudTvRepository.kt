@@ -40,9 +40,16 @@ class CloudTvRepository(
         cached?.takeIf { !forceRefresh }?.let { return@withContext Result.success(it) }
         mutex.withLock {
             cached?.takeIf { !forceRefresh }?.let { return@withLock Result.success(it) }
-            runCatching { fetchFullCatalog() }
-                .onSuccess { cached = it }
-                .mapFailure { throwable -> CatalogException(throwable.toCatalogError()) }
+            val result = runCatching { fetchFullCatalog() }
+            result.fold(
+                onSuccess = { catalog ->
+                    cached = catalog
+                    Result.success(catalog)
+                },
+                onFailure = { throwable ->
+                    Result.failure(CatalogException(throwable.toCatalogError()))
+                },
+            )
         }
     }
 
@@ -52,13 +59,17 @@ class CloudTvRepository(
      */
     suspend fun refreshChannels(): Result<Catalog> = withContext(ioDispatcher) {
         mutex.withLock {
-            runCatching {
+            val result = runCatching {
                 val channels = fetchChannels()
                 val current = cached
                 val updated = current?.copy(channels = channels) ?: fetchFullCatalog(channelsOverride = channels)
                 cached = updated
                 updated
-            }.mapFailure { throwable -> CatalogException(throwable.toCatalogError()) }
+            }
+            result.fold(
+                onSuccess = { Result.success(it) },
+                onFailure = { throwable -> Result.failure(CatalogException(throwable.toCatalogError())) },
+            )
         }
     }
 

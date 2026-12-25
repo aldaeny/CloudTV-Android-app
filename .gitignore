@@ -54,3 +54,6 @@ Thumbs.db
 .cache/
 .local/
 .pnpm-store
+
+# Native Android emulator QA screenshots (uploaded as CI artifacts)
+/qa/

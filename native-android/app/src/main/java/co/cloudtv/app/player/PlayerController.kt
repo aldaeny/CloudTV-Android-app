@@ -8,8 +8,9 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.upstream.HttpDataSource
 import co.cloudtv.app.data.Channel
 import co.cloudtv.app.util.NetworkMonitor
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +38,7 @@ import java.util.Locale
  *  - Backgrounding pauses and releases playback; returning recreates playback for the same channel.
  *  - No service or PiP playback is used, so nothing can keep streaming off-screen.
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 class PlayerController(
     context: Context,
     private val networkMonitor: NetworkMonitor,
@@ -125,6 +127,10 @@ class PlayerController(
                     if (current?.error == PlaybackError.Offline) {
                         if (current.retryAttempt < current.maxAutoRetries) {
                             retryInternal(auto = true)
+                        } else {
+                            // Automatic attempts are exhausted; report a connection failure so
+                            // the manual Retry button is shown instead of a stale offline message.
+                            _state.update { it?.copy(error = PlaybackError.Network) }
                         }
                     }
                 }
@@ -241,7 +247,7 @@ class PlayerController(
             return
         }
         _state.update {
-            it.copy(
+            it?.copy(
                 error = null,
                 isBuffering = true,
                 isSlowBuffering = false,
@@ -461,12 +467,14 @@ class PlayerController(
         val current = _state.value ?: return
         val nextAttempt = if (auto) current.retryAttempt + 1 else 0
         if (auto && nextAttempt > current.maxAutoRetries) {
-            _state.update { it?.copy(error = overrideError ?: it.error) }
+            _state.update { state ->
+                state?.let { copyState -> copyState.copy(error = overrideError ?: copyState.error) }
+            }
             return
         }
         retryJob?.cancel()
         _state.update {
-            it.copy(
+            it?.copy(
                 error = null,
                 isBuffering = true,
                 isSlowBuffering = false,

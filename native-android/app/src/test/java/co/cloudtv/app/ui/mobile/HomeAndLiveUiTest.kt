@@ -1,6 +1,7 @@
 package co.cloudtv.app.ui.mobile
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -131,9 +132,7 @@ class HomeAndLiveUiTest {
         composeRule.onNodeWithText("Al Rabiaa Sports 1+").assertIsDisplayed()
         composeRule.onNodeWithText("Unavailable").assertIsDisplayed()
         composeRule.onNodeWithText("Al Jazeera").assertIsDisplayed()
-
-        composeRule.onNodeWithText("Al Rabiaa Sports 1+").performClick()
-        assertThat(clicked).isEmpty()
+        composeRule.onNodeWithText("Al Rabiaa Sports 1+").assertIsNotEnabled()
 
         composeRule.onNodeWithText("Al Jazeera").performClick()
         assertThat(clicked.map { it.id }).containsExactly("c3")

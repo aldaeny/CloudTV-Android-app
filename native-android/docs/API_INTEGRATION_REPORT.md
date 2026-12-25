@@ -51,8 +51,8 @@ Observed catalog at verification:
 - 36 active channels: Sports 32, News 3, General 1.
 - 20 channels have a non-empty `stream_url` and are playable.
 - 16 active channels have an empty `stream_url` (for example `Al Rabiaa Sports 1+`,
-  `beIN SPORTS 9 HD`, `Al Ahdaj TV` is not present; `Al Ahd TV` is). They are shown as
-  **Unavailable** and are not clickable/playable.
+  `beIN SPORTS 9 HD`, `Al Ahd TV`, `Dijlah TV`). They are shown as **Unavailable** and are not
+  clickable/playable.
 - Channel order is the CMS `sort_order` order returned by the function; the app never sorts
   or renumbers channels. `filterChannels` preserves this order for category, favorite and
   search views.
