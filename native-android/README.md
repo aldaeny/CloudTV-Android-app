@@ -1,160 +1,123 @@
-# CLOUDTV for Android — native Xtream IPTV player & library
+# CLOUDTV for Android — Live TV (Stream House-style redesign)
 
-This directory is the isolated native Android module on the `native-kotlin` branch. It is a
-complete rewrite of the previous CLOUDTV catalog app into a Stream House–style **Xtream IPTV
-player and library**: the app ships no channels itself, and every channel, movie, series and
-programme comes from the Xtream playlist the user adds.
+This directory is the isolated native Android module on the `native-kotlin` branch. Version 3.1.0
+is a **live TV only** app redesigned to match the Stream House internal interface and channel
+organisation: no movies, no series, no subscriptions, no downloads and no external casting. The
+app ships no channels; every channel, category and programme comes from the Xtream account the
+user signs in with.
 
 The existing Flutter app (`co.cloudtv.app`, published APK, version code 2, version name 0.1.0),
-its Replit/Capacitor sources, the original GitHub workflow `build-apk.yml` and the production
-CLOUDTV backend on `main` are untouched.
+its Replit/Capacitor sources, the original `build-apk.yml` workflow and the production CLOUDTV
+backend on `main` are untouched.
 
 - **Stack:** Kotlin 2.0.21, Jetpack Compose Material 3, Media3/ExoPlayer 1.5.1, OkHttp,
-  kotlinx.serialization, Coil, Play Billing 7.1.1.
+  kotlinx.serialization, Coil.
 - **SDK:** compileSdk/targetSdk 35, minSdk 24, JDK 17, AGP 8.7.3, Gradle 8.9.
 - **Identity:** namespace/applicationId `co.cloudtv.app`, debug suffix `.debug`
-  (`co.cloudtv.app.debug`, installs alongside the Flutter app), versionCode 30, versionName
-  `3.0.0` (`3.0.0-debug`). Release signing uses the existing optional `cloudtv.release.*` Gradle
-  properties; without the production keystore the release APK/AAB stays unsigned.
-- **Branding:** dark, cinematic design with warm orange `#F58A2E`, dark house/screen with an
-  orange play triangle as the generated launcher icon, and a generated Android TV banner.
+  (`co.cloudtv.app.debug`, installs alongside the Flutter app), versionCode 31, versionName
+  `3.1.0`. Release signing uses the optional `cloudtv.release.*` Gradle properties; without the
+  production keystore the release APK/AAB stays unsigned.
+- **Design system:** dark by default with System / Dark / Light option, accent `#F58A2E`,
+  grouped surfaces (black / `#1C1C1E` dark, `#F2F2F7` / white light), 20dp screen padding, 10dp
+  channel card spacing, 16–18dp card corners, capsule tags, SF-Symbol-style Material icons,
+  bottom tabs Home / Search / Library / Settings. All strings are in English and Arabic with RTL.
 
-## Implemented features
+## Screens and behaviour
 
-### Onboarding and playlists
-- Onboarding with four feature cards, **Add Playlist** and a no-content disclaimer.
-- Multi-account playlists: add, switch, refresh, remove. Passwords are encrypted with an
-  AES-256-GCM key in the **Android Keystore** (`SecureStore`); passwords are never written to
-  JSON files, backups or logs.
-- Address normalization accepts hosts without a protocol, strips trailing slashes and a pasted
-  `/player_api.php`, and tries `http` then `https` (explicit `https` is tried first). Flexible
-  parsing accepts numbers, strings and nulls for the same Xtream field.
-- `auth=0` shows the provider's message. Network, timeout, HTTP and non-JSON errors are shown
-  with a clear message and **Retry**.
-- Library cache is stored per account as JSON. The app shows the cache immediately and refreshes
-  in the background when it is older than 6 hours (skipped when Battery saver is on; manual
-  pull-to-refresh always works).
-
-### Xtream API
-- Login/profile: `GET {server}/player_api.php?username={u}&password={p}` reading `user_info`
-  (`auth`, `status`, `exp_date`, `max_connections`, `allowed_output_formats`, `message`) and
-  `server_info` (`url`, `port`, `timezone`, `https_port`).
-- Actions: `get_live_categories`, `get_vod_categories`, `get_series_categories`,
-  `get_live_streams`, `get_vod_streams`, `get_series`, `get_vod_info&vod_id`,
-  `get_series_info&series_id`, `get_short_epg&stream_id&limit=12`.
-- Stream URLs:
-  - Live: `{server}/live/{user}/{pass}/{stream_id}.m3u8` (or `.ts` according to the provider's
-    `allowed_output_formats`; `m3u8` preferred when offered).
-  - Movie: `{server}/movie/{user}/{pass}/{id}.{container_extension}`.
-  - Episode: `{server}/series/{user}/{pass}/{episode_id}.{container_extension}`.
-  - Catch-up: `{server}/timeshift/{user}/{pass}/{minutes}/{YYYY-MM-DD:HH-mm}/{stream_id}.ts`
-    using the programme's duration, its start time converted to the provider timezone, and the
-    channel's archive flag.
+### Onboarding and Add Playlist
+- Onboarding: `play` badge in an 84×84 accent tinted tile, "Your library. Your rules." headline,
+  four feature rows (Bring your own account, A guide that feels like yours, Guide and replays,
+  Private by design), bottom bar with **Add Playlist** and "No channels or content are included."
+- Add Playlist: full-screen sheet-style form with Cancel and Sign In (progress while connecting),
+  grouped Account form (Account name, Server URL, Username, Password), orange error banner,
+  helpful footnote. Login is validated against the Xtream API before saving.
+- Address normalization accepts hosts without protocol, strips trailing slashes and a pasted
+  `/player_api.php`, and tries `http` then `https` (explicit `https` first). `auth=0` shows the
+  provider message. Passwords are stored encrypted with AES-256-GCM in the Android Keystore.
 
 ### Home
-- Account expiry banner when expired or expiring within 7 days.
-- Loading, error (with Retry) and empty states; pull-to-refresh.
-- **Continue Watching** cards with progress bar and remaining time.
-- **Quick access** cards for Live, Movies and Series with real counts.
-- **Recently Added Movies** and **Recently Added Series**.
-- Provider disclaimer; account menu with switch playlist, refresh, add playlist, Plus and
-  manage playlists; optional Football entry only when the football service is configured.
+Title **Home**, account menu (`person.crop.circle`) with checkmarked accounts, Refresh Library
+and Add Playlist, and pull-to-refresh. Content order:
+1. Account banner when the account expires within 7 days, is expired, or has a non-Active status.
+2. Loading state ("Connecting to {name}…") and error state ("Couldn't load your library" + Try Again).
+3. **Explore** card for Live TV with the real channel count.
+4. **Favourites** horizontal rail (when favourites exist) with See All going to Library.
+5. **Recently Watched** horizontal rail (when history exists), newest first.
+6. **Categories** grid (hidden and reordered categories applied).
+7. Provider disclaimer footer.
 
-### Browse
-- Category grid with real item counts and category management.
-- Category management hides categories for browsing; manual category reordering is a Plus
-  feature.
-- Item lists with local search and three title layouts (**wide rows**, **2-column compact
-  cards**, **poster grid**) and two live channel layouts (**list**, **grid**).
-- Search across channels, movies, series and category names, instant as you type, with
-  All/Live/Movies/Series filters, per-section counts and matching category links.
+### Categories, channel list and ordering
+- **Live TV** category screen: adaptive grid (minimum 156dp) of category cards with TV icon,
+  name and channel count, plus a category-management button.
+- **Channel list**: inline category title, local search "Search in {category}", sort menu and a
+  quick list/grid toggle.
+  - List layout rows: channel number when available, 52dp logo with rounded 24% corners and
+    initials fallback, channel name, secondary line "Live TV" or the current programme when that
+    setting is on, and a 38dp accent calendar guide button. Long-press opens Play, TV Guide and
+    Add/Remove Favourites.
+  - Grid layout tiles (adaptive minimum 104dp): 64dp centred logo and two-line channel name.
+  - Empty and no-search-result states.
+- **Manage Categories** sheet: hide switches (on = hidden everywhere except this screen),
+  **Reorder** mode with drag handles (free), per-account saved order, explanatory footer.
+- **Channel ordering rules:** provider order is always the default and is never re-sorted in
+  data; the sort menu is view-only (Default (provider order), Name A–Z, Favourites first,
+  Recently watched first). Channel numbers are never reassigned by sorting. Favourites appear in
+  Library newest-first and in their natural position unless "Favourites first" is chosen.
+  Recently watched keeps one entry per stream id, newest first, capped at 100 with per-item
+  remove and clear all. Hidden categories, order, favourites and history are saved locally per
+  account.
+
+### Search
+Title **Search**, fixed search field ("Channels and categories"), filter capsules All / Live TV /
+Categories (selected capsule uses the primary label colour). Results show matching categories as
+horizontal chips with a TV icon and a "Live TV · N" channel section using the same channel rows
+(up to 40 results), with empty and no-result states.
 
 ### Library
-- Favourites poster grid (live, movies, series).
-- History rows with progress, relative time, per-item delete and clear-all. Episode history is
-  kept as one entry per series.
+Segmented **Favourites** / **History** control. Favourites grid of channel tiles (tap to play,
+long-press to remove). History rows with 16:9 logo thumbnail, channel name, "Live TV", relative
+time and accent play icon; long-press offers Play and Remove from History; Clear with
+confirmation. Dedicated empty states.
 
-### Details
-- **Movies:** poster/backdrop, rating, genre, year, runtime, plot, cast, director, Play/Resume,
-  favourite, trailer, download (Plus).
-- **Series:** seasons selector, episodes with thumbnails, progress and watched state, play
-  next / resume button, mark watched/unwatched, download (Plus).
+### TV Guide
+Sheet with Done, channel logo/name and a "Replays are supported by your provider" note for
+`tv_archive` channels. "What's on" lists programmes with start/end times, title, ON NOW capsule,
+description, progress bar for the current programme, and a Watch Replay button for ended
+archivable programmes. Replays use the Xtream timeshift URL with the programme duration and
+start time converted to the provider timezone. Empty and error states included.
 
-### Player (Media3/ExoPlayer)
-- Fullscreen native player with custom controls, clear close button, buffering and error states
-  with Retry.
-- Audio and subtitle track selection (or Off for subtitles).
-- Resume only when the saved position is **after 10s and before duration − 20s**.
-- Progress saved every 5 seconds and on pause/close/end; **watched at 90%**, which removes the
-  item from Continue Watching.
-- Auto-play next episode for series when enabled in Settings, with a manual Next button too.
-- Picture-in-Picture (Android 8+), **Google Cast** (Cast framework with the Default Media
-  Receiver, receiver app ID overridable via `cloudtv.cast.receiverAppId`) and background audio
-  through a `mediaPlayback` foreground service with notification play/pause/close actions.
-- Live TV guide: short EPG with base64 title/description decoding, ordered programmes, progress
-  bar, **ON NOW** badge, and **Watch Replay** for ended programmes when the channel supports
-  catch-up. Optional XMLTV URL parser with a 30-minute local archive is used as a fallback.
+### Player
+Full-screen Media3/ExoPlayer player with black background, top-centre translucent capsule
+(32dp close button, channel name, "Live TV"), white loading indicator, error card ("Couldn't
+play this stream." + Close + Retry) and bottom controls (play/pause, LIVE/Replay badge,
+audio/subtitles track selectors, Picture-in-Picture). Background audio uses a media playback
+foreground service with play/pause/close notification actions. The channel is recorded in
+Recently Watched at playback start and on close. Android 8+ PiP is supported.
 
-### Multi-view (Plus)
-- 2×2 live multi-view; one tile plays audio at a time (tap a tile to move audio).
-- Limited by the playlist's `max_connections` (1 connection shows an explanation).
-- Uses real live stream URLs and channel picker with favourites first.
+### Settings
+- **Account:** active account, status, expiry date, connections, username, Switch or Manage
+  Accounts, Add Playlist, Refresh Library with progress.
+- **Appearance:** Live channel style picker with List/Grid preview cards, Theme segmented
+  control (System / Dark / Light), Language (English / العربية with RTL), Show channel numbers,
+  Show current programme in channel list.
+- **Library:** Manage Categories, TV guide and replays toggle, Power Saving Mode with footnote
+  (pauses automatic background refresh and programme-name requests).
+- **Security:** App Lock (PIN) toggle opening the two-step PIN setup sheet, Change PIN, footnote
+  about locking on return from the background.
+- **About:** version, privacy policy, contact support, provider disclaimer.
 
-### Downloads (Plus)
-- Download queue for movies and episodes with progress, pause, resume, retry and delete.
-- The queue index (including credential-bearing stream URLs) is stored encrypted; media files
-  live in app-private storage.
-- Completed downloads remain playable after Plus ends; only new downloads require Plus.
+### Account manager and PIN lock
+Accounts sheet with orange checkmark for the active account, name and status/expiry/host
+caption, tap to switch, delete with confirmation, Add Playlist, and a footer explaining removal
+deletes only that account's password and local library. PIN lock is a full-screen keypad with
+four dots, shake on error and automatic verification on the fourth digit; the setup sheet uses
+two steps ("Choose a 4-digit PIN" then "Enter the PIN again to confirm") and reports mismatches.
 
-### CLOUDTV Plus
-- Free basics; Plus unlocks category ordering, multi-view, TMDB/MDBList metadata, offline
-  downloads, PiP/background audio and backup/restore.
-- Play Billing annual subscription product `cloudtv_plus_annual` ($8.99/year, overridable via
-  `cloudtv.plus.productId` / `CLOUDTV_PLUS_PRODUCT_ID`), purchase acknowledgement and restore.
-  When Play products cannot be loaded, the screen offers a local 7-day trial fallback stored on
-  the device.
-
-### Settings, security, localization
-- Accounts, layout pickers with previews, channel layout, theme (System/Dark/Light), poster
-  titles and text shadow toggles, category management, feature toggles (extra metadata,
-  EPG/catch-up, battery saver), autoplay next episode, background audio, PiP, PIN lock.
-- PIN lock: 4-digit PIN stored encrypted, set/change/remove, and lock when returning from
-  background.
-- English by default and full Arabic translation (`values-ar`) with RTL layout; language switch
-  recreates the activity with the saved locale.
-- Privacy: no cloud account; playlists, cache, favourites, history, category preferences and
-  settings are stored locally. About/privacy/disclaimer text is in Settings.
-
-### Optional services (hidden until configured)
-- **Provider Code:** optional profile lookup by code (only the code is sent — never username or
-  password), shows provider name/host/message/Plus hint and can prefill the Add Playlist host.
-- **Relay:** direct playback is always tried first. Relay routing is enabled per playlist only
-  after explicit consent explaining that the provider URL and stream credentials are shared;
-  disabling it for a playlist does not cancel any Relay subscription. Relay URL and manual code
-  are configured in Settings.
-- **Football:** configurable API-Football–compatible base URL, key, league ID and season. Shows
-  today's matches with All/Live/Upcoming/Finished filters, match detail dialog, standings and a
-  disclaimer. The section/tab is hidden while unconfigured.
-- **Extra metadata:** optional TMDB key (search + details + credits) and MDBList key for an
-  extra score; failures fall back silently to the Xtream metadata.
-
-### Backup & restore
-- Export/import of accounts **without credentials**, favourites, history, watched episodes,
-  hidden/ordered categories and UI settings (no passwords, PINs or API keys).
-- Local JSON export to the app's backup directory and import through the system file picker;
-  optional backup server URL/key for upload and remote restore.
-- Conflict resolution dialog: keep local, use backup, or merge (favourites union, newest history
-  wins, watched/hidden union, local category order wins).
-
-## Android adaptations of the iOS-oriented brief
-
-| Brief (iOS) | Android implementation |
-| --- | --- |
-| Keychain | AES-256-GCM key in Android Keystore |
-| StoreKit 2 | Play Billing 7 (annual subscription) with local trial fallback |
-| AirPlay / PiP | Android PiP (8+) and Google Cast (Default Media Receiver) |
-| iCloud backup | Local JSON export/import + configurable backup server |
-| RTL Arabic | `values-ar` + locale-wrapped Activity context |
+## Removed from the previous version
+Movies/series VOD browsing and details, CLOUDTV Plus and Play Billing, offline downloads,
+multi-view, Google Cast, football data, TMDB/MDBList enrichment, Provider Code, Relay and
+backup/restore were removed so the app is a focused Live TV player. The corresponding
+dependencies (Billing, Cast framework, MediaRouter, AppCompat) were removed as well.
 
 ## Project layout
 
@@ -162,53 +125,40 @@ CLOUDTV backend on `main` are untouched.
 native-android/app/src/main/java/co/cloudtv/app/
   AppContainer.kt, CloudTvApp.kt, MainActivity.kt
   data/      Models, UrlUtils, XtreamApi, Epg, SecureStore, AppStore,
-             AppRepository, DownloadManager, CatalogPolicy, Backup,
-             OptionalServices, PlaybackItem
-  billing/   BillingManager
-  player/    PlayerActivity, MultiViewActivity, BackgroundPlaybackService
-  ui/        AppViewModel, Root, OnboardingScreen, HomeScreen, CatalogScreens,
-             LibraryScreens, DetailsScreens, SettingsScreen, FootballScreen,
-             Components, ItemCards, PlaybackLauncher, theme
+             AppRepository, CatalogPolicy, PlaybackRequest
+  player/    PlayerActivity, BackgroundPlaybackService
+  ui/        AppViewModel, Root, OnboardingScreen, AddPlaylistScreen, HomeScreen,
+             LiveScreens (categories, channel list, manage categories, TV guide),
+             SearchScreen, LibraryScreen, SettingsScreen (accounts manager),
+             Components, PlaybackLauncher, theme
   util/      Formatters, LocaleManager
 ```
 
 ## Build and test
 
-Builds run in GitHub Actions (`.github/workflows/build-native-android.yml`) because the app is
-developed on-device:
+`.github/workflows/build-native-android.yml` runs compilation of app + unit + instrumented tests,
+`:app:testDebugUnitTest`, `:app:lintDebug`, debug and release builds. Emulator QA
+(`.github/workflows/qa-emulator.yml`) runs the instrumented Xtream tests against a local
+MockWebServer, a launch smoke test, and captures onboarding, Home, Live TV categories, channel
+list/grid, search, Library favourites/history, Settings, Manage Categories, Accounts, Add
+Playlist and Arabic RTL screenshots. QA screenshots use debug-only intent extras (`QA_SEED`,
+`QA_SCREEN`, `FORCE_LOCALE`); release builds and normal launches never show the fixture.
 
-- `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, `:app:compileDebugAndroidTestKotlin`
-- `:app:testDebugUnitTest` (URLs, Xtream parsing, EPG/XMLTV, resume/watched/search policy, backup)
-- `:app:lintDebug`
-- `:app:assembleDebug`, `:app:assembleRelease`, `:app:bundleRelease`
-
-Emulator QA (`.github/workflows/qa-emulator.yml`) runs the instrumented tests (Xtream HTTP stack
-against a local MockWebServer, short-EPG base64 decoding, MainActivity launch smoke test) and
-captures onboarding, Home, Live, Movies, Details, Search, Library, Settings, Plus, Downloads and
-Arabic RTL screenshots. QA screenshots use debug-only intent extras (`QA_SEED`, `QA_SCREEN`,
-`FORCE_LOCALE`) handled by `MainActivity` when `BuildConfig.DEBUG` is true; **normal launches and
-release builds never show the QA fixture** and production content comes only from the user's
-Xtream provider.
-
-Release signing is optional:
+Optional release signing:
 
 ```
 ./gradlew :app:assembleRelease -Pcloudtv.release.storeFile=... -Pcloudtv.release.storePassword=... \
   -Pcloudtv.release.keyAlias=... -Pcloudtv.release.keyPassword=...
 ```
 
-Optional service defaults can be set with Gradle properties/environment variables:
-`cloudtv.plus.productId`, `cloudtv.backup.url`, `cloudtv.providerCode.url`, `cloudtv.relay.url`,
-`cloudtv.football.url`, `cloudtv.cast.receiverAppId` (all empty by default so the corresponding
-UI stays hidden; Cast defaults to Google's public Default Media Receiver `CC1AD845`).
-
 See [docs/API_INTEGRATION_REPORT.md](docs/API_INTEGRATION_REPORT.md) and
-[docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the API contract and verified test results.
+[docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the live-only Xtream contract and verified test
+results.
 
 ## Download
 
 Debug APK (debug-signed, `co.cloudtv.app.debug`, installs alongside the existing Flutter app):
-https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.0.0-debug/CLOUDTV-3.0.0-debug.apk
+https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.1.0-debug/CLOUDTV-3.1.0-debug.apk
 
-The app ships no content. On first launch, add your Xtream playlist (provider address, username
-and password) to load live channels, movies and series from your provider.
+The app ships no content. On first launch, sign in with your Xtream server address, username and
+password to load your live channels and categories.
