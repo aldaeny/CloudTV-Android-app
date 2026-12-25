@@ -56,6 +56,7 @@ jobs:
           NOTES="CLOUDTV native Android 3.1.1 debug build (Kotlin, Compose, Media3).
           Live TV only, redesigned in the Stream House style: Xtream account sign-in, Home with account banner, Explore, Favourites, Recently Watched and Categories, Live TV category grid, channel list/grid layouts with logo initials fallback, channel numbers, TV guide button, long-press actions and view-only sorting, category hide and drag reorder saved per account, search by channel and category, Library favourites/history, TV Guide with replays, full-screen live player with top capsule and PiP, PIN lock and English/Arabic RTL.
           This build is signed with a stable debug key stored in the repository, so future debug builds install as updates. If an older CLOUDTV debug build signed with a different debug key is installed, uninstall it once before installing this APK.
+          Includes an end-to-end Add Playlist flow test and more generous provider timeouts for large Xtream playlists.
           No movies, series, subscriptions, downloads or external casting; no channels are bundled.
           Package: co.cloudtv.app.debug (installs alongside the existing co.cloudtv.app Flutter app).
           This is a debug-signed build for testing and sideloading, not a store release.
