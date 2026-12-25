@@ -91,7 +91,7 @@ private fun categoryCount(cache: LibraryCache, type: String, categoryId: String?
     else -> if (categoryId == null) cache.series.size else cache.series.count { it.categoryId == categoryId }
 }
 
-private fun LibraryCache.readyCache(state: AppUiState): LibraryCache? = (state.library as? LibraryState.Ready)?.cache
+private fun AppUiState.readyCache(): LibraryCache? = (library as? LibraryState.Ready)?.cache
 
 @Composable
 fun CategoriesScreen(
@@ -102,7 +102,7 @@ fun CategoriesScreen(
     onOpenCategory: (Category) -> Unit,
     onManage: () -> Unit,
 ) {
-    val cache = state.library.readyCache(state)
+    val cache = state.readyCache()
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenTopBar(
             title = stringResource(categoryTitleRes(type)),
@@ -132,6 +132,7 @@ fun CategoriesScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
+                    val allLabel = stringResource(R.string.catalog_all_items)
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
                         modifier = Modifier.fillMaxSize(),
@@ -140,22 +141,22 @@ fun CategoriesScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (allCategories.isEmpty()) {
-                            gridItems(listOf(Category("", stringResource(R.string.catalog_all_items))), key = { "all" }) { category ->
+                            gridItems(listOf(Category("", allLabel)), key = { "all" }) {
                                 CategoryCard(
-                                    name = stringResource(R.string.catalog_all_items),
+                                    name = allLabel,
                                     count = categoryCount(cache, type, null),
                                     icon = if (type == CatalogPolicy.CATEGORY_LIVE) Icons.Default.LiveTv else if (type == CatalogPolicy.CATEGORY_MOVIES) Icons.Default.Movie else Icons.Default.Tv,
-                                    onClick = { onOpenCategory(category) },
+                                    onClick = { onOpenCategory(Category("", allLabel)) },
                                 )
                             }
                         } else {
-                            gridItems(listOf(Category("__all__", stringResource(R.string.catalog_all_items))) + visible, key = { it.id }) { category ->
+                            gridItems(listOf(Category("__all__", allLabel)) + visible, key = { it.id }) { category ->
                                 val isAll = category.id == "__all__"
                                 CategoryCard(
                                     name = category.name,
                                     count = categoryCount(cache, type, if (isAll) null else category.id),
                                     icon = if (type == CatalogPolicy.CATEGORY_LIVE) Icons.Default.LiveTv else if (type == CatalogPolicy.CATEGORY_MOVIES) Icons.Default.Movie else Icons.Default.Tv,
-                                    onClick = { onOpenCategory(if (isAll) Category("", category.name) else category) },
+                                    onClick = { onOpenCategory(if (isAll) Category("", allLabel) else category) },
                                 )
                             }
                         }
@@ -234,7 +235,7 @@ fun CategoryItemsScreen(
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var layoutMenu by remember { mutableStateOf(false) }
-    val cache = state.library.readyCache(state)
+    val cache = state.readyCache()
     val title = categoryName?.takeIf { it.isNotBlank() } ?: categoryNameOf(cache, type, categoryId) ?: stringResource(categoryTitleRes(type))
     val isLive = type == CatalogPolicy.CATEGORY_LIVE
     val useGrid = if (isLive) state.settings.channelLayout == ChannelLayout.GRID else state.settings.titleLayout != TitleLayout.WIDE_ROWS
@@ -405,7 +406,7 @@ fun ManageCategoriesScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val cache = state.library.readyCache(state)
+    val cache = state.readyCache()
     val categories = cache?.let { categoriesOf(it, type) }.orEmpty()
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenTopBar(title = stringResource(R.string.catalog_manage_categories_title), onBack = onBack)
@@ -500,7 +501,7 @@ fun SearchScreenHost(
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(SearchFilter.ALL) }
-    val cache = state.library.readyCache(state)
+    val cache = state.readyCache()
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenTopBar(title = stringResource(R.string.search_title))
         OutlinedTextField(

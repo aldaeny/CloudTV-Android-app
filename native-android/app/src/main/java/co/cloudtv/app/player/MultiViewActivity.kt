@@ -93,6 +93,7 @@ class MultiViewActivity : ComponentActivity() {
         val maxConnections = container.repository.profile.value?.user?.maxConnections ?: 1
         maxTiles = maxConnections.coerceIn(1, 4)
         setContent {
+            BackHandler { finish() }
             val tiles by tilesFlow.collectAsState()
             val activeId by activeFlow.collectAsState()
             CloudTvTheme(darkTheme = true) {
@@ -110,7 +111,6 @@ class MultiViewActivity : ComponentActivity() {
                 )
             }
         }
-        BackHandler { finish() }
     }
 
     private fun addChannel(channel: LiveChannel) {

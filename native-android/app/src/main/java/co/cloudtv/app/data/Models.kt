@@ -151,7 +151,6 @@ data class Movie(
     val duration: String = "",
     val youtubeTrailer: String = "",
     val backdrop: String = "",
-    val added: Long = 0L,
     val extraRating: String = "",
 )
 

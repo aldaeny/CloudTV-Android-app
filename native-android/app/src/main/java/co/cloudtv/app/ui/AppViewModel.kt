@@ -127,6 +127,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun toggleFavorite(type: String, id: String, title: String, image: String) = repo.toggleFavorite(type, id, title, image)
 
+    fun isFavorite(type: String, id: String): Boolean = repo.isFavorite(type, id)
+
     fun setCategoryHidden(type: String, categoryId: String, hidden: Boolean) = repo.setCategoryHidden(type, categoryId, hidden)
 
     fun moveCategory(type: String, categories: List<Category>, categoryId: String, direction: Int) =

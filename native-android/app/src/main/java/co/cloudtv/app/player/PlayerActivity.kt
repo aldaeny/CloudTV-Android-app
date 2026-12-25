@@ -183,6 +183,7 @@ class PlayerActivity : ComponentActivity() {
         }
         PlaybackBridge.onStop = { runOnUiThread { finish() } }
         setContent {
+            BackHandler { finish() }
             val state by uiState.collectAsState()
             CloudTvTheme(darkTheme = true) {
                 PlayerScreen(
@@ -205,7 +206,6 @@ class PlayerActivity : ComponentActivity() {
             }
         }
         handleIntent(intent)
-        BackHandler(enabled = !pipMode) { finish() }
     }
 
     override fun onNewIntent(intent: Intent) {

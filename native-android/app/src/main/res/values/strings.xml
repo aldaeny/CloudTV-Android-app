@@ -97,6 +97,7 @@
     <string name="catalog_manage_categories_hint">Hide categories from browsing. Reordering is a Plus feature.</string>
     <string name="catalog_category_hidden">Hidden</string>
     <string name="catalog_search_placeholder">Search in this category</string>
+    <string name="catalog_search_hint">Search channels or titles</string>
     <string name="catalog_layout_title">Title layout</string>
     <string name="catalog_layout_channels_title">Channel layout</string>
     <string name="layout_wide_rows">Wide rows</string>

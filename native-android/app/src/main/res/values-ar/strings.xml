@@ -97,6 +97,7 @@
     <string name="catalog_manage_categories_hint">أخفِ التصنيفات من التصفح. إعادة الترتيب ميزة Plus.</string>
     <string name="catalog_category_hidden">مخفي</string>
     <string name="catalog_search_placeholder">ابحث في هذا التصنيف</string>
+    <string name="catalog_search_hint">ابحث في القنوات أو العناوين</string>
     <string name="catalog_layout_title">تخطيط العناوين</string>
     <string name="catalog_layout_channels_title">تخطيط القنوات</string>
     <string name="layout_wide_rows">صفوف عريضة</string>
