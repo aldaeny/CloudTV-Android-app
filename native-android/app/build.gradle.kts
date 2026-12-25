@@ -178,7 +178,7 @@ val generateBranding by tasks.registering {
         val play = Path2D.Float()
         play.moveTo(45.0 * s, 48.0 * s)
         play.lineTo(46.0 * s, 73.0 * s)
-        play.lineTo(67.0 * s, 60.5f * s)
+        play.lineTo(67.0 * s, 60.5 * s)
         play.closePath()
         g.fill(play)
         g.dispose()
