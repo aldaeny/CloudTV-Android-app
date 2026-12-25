@@ -132,6 +132,7 @@ fun PlayerScreen(
     playableChannels: List<Channel>,
     favorites: Set<String>,
     isTv: Boolean,
+    keepControlsVisible: Boolean = false,
     networkMonitor: NetworkMonitor,
     refreshChannel: suspend (String) -> Channel?,
     onToggleFavorite: (String) -> Unit,
@@ -224,8 +225,8 @@ fun PlayerScreen(
         }
     }
 
-    LaunchedEffect(controlsVisible, interactionTick, openMenu, railOpen, uiState?.isPlaying, uiState?.error, uiState?.isBuffering, isTv) {
-        if (!controlsVisible) return@LaunchedEffect
+    LaunchedEffect(controlsVisible, interactionTick, openMenu, railOpen, uiState?.isPlaying, uiState?.error, uiState?.isBuffering, isTv, keepControlsVisible) {
+        if (!controlsVisible || keepControlsVisible) return@LaunchedEffect
         delay(if (isTv) 9_000L else 4_500L)
         val state = uiState
         if (state != null &&

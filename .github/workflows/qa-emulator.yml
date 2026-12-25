@@ -1,0 +1,120 @@
+name: Native Android emulator QA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-kotlin]
+    paths:
+      - .github/workflows/qa-emulator.yml
+
+concurrency:
+  group: native-android-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Android SDK components
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null || true
+          fi
+
+      - name: Build debug and instrumented-test APKs
+        working-directory: native-android
+        run: |
+          chmod +x gradlew
+          bash ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run instrumented tests and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: |
+            set +e
+            mkdir -p qa/screenshots
+            cd native-android
+            bash ./gradlew --no-daemon :app:connectedDebugAndroidTest 2>&1 | tee /tmp/instrumented-tests.log
+            TEST_STATUS=${PIPESTATUS[0]}
+            cd ..
+            if ! adb shell pm list packages | grep -q co.cloudtv.app.debug; then
+              adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
+            fi
+
+            capture() {
+              name="$1"; wait_seconds="$2"; shift 2
+              adb shell am force-stop co.cloudtv.app.debug >/dev/null 2>&1
+              adb shell am start -W -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity "$@" >/dev/null 2>&1
+              sleep "$wait_seconds"
+              adb exec-out screencap -p > "qa/screenshots/${name}.png"
+              echo "CAPTURED ${name} $(stat -c%s "qa/screenshots/${name}.png") bytes"
+            }
+
+            P="co.cloudtv.app.extra"
+            capture mobile-home-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" home
+            capture mobile-live-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
+            capture mobile-sports-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
+            capture mobile-settings-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
+            capture mobile-home-ar 12 --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" home
+            capture mobile-player-en 11 --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "beIN SPORTS 1" --ez "$P.KEEP_PLAYER_CONTROLS" true
+            capture tv-home-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" home
+            capture tv-live-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
+            capture tv-sports-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
+            capture tv-settings-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
+            capture tv-player-en 11 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "beIN SPORTS 1" --ez "$P.KEEP_PLAYER_CONTROLS" true
+            capture tv-live-ar 12 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" live
+
+            echo "===== INSTRUMENTED TEST SUMMARY ====="
+            grep -E "Tests? on .* (passed|failed)|FAILED|Starting [0-9]+ tests|Finished [0-9]+ tests|BUILD (SUCCESSFUL|FAILED)" /tmp/instrumented-tests.log | tail -40
+            exit "$TEST_STATUS"
+
+      - name: Upload QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudtv-native-screenshots
+          path: qa/screenshots/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload emulator test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudtv-emulator-test-reports
+          path: |
+            native-android/app/build/reports/androidTests/
+            native-android/app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14

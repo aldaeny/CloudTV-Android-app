@@ -65,8 +65,12 @@ fun TvSportsScreen(
             ?: sportsChannels.firstOrNull { it.isPlayable }?.id
             ?: sportsChannels.firstOrNull()?.id
         if (initialId != null) {
-            rowFocusRequesters[initialId]?.let { requester ->
-                runCatching { requester.requestFocus() }
+            repeat(12) {
+                val requester = rowFocusRequesters[initialId]
+                if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                    return@LaunchedEffect
+                }
+                withFrameNanos { }
             }
         }
     }
@@ -74,13 +78,16 @@ fun TvSportsScreen(
     LaunchedEffect(focusRestoreTick) {
         if (focusRestoreTick > 0) {
             withFrameNanos { }
-            withFrameNanos { }
             val targetId = restoreChannelId?.takeIf { id -> sportsChannels.any { it.id == id } }
                 ?: sportsChannels.firstOrNull { it.isPlayable }?.id
                 ?: sportsChannels.firstOrNull()?.id
             if (targetId != null) {
-                rowFocusRequesters[targetId]?.let { requester ->
-                    runCatching { requester.requestFocus() }
+                repeat(12) {
+                    val requester = rowFocusRequesters[targetId]
+                    if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                        return@LaunchedEffect
+                    }
+                    withFrameNanos { }
                 }
             }
         }

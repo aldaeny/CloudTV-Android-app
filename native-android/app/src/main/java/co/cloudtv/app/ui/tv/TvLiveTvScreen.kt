@@ -126,8 +126,12 @@ fun TvLiveTvScreen(
             ?: filtered.firstOrNull()?.id
         if (initialId != null) {
             previewChannelId = initialId
-            rowFocusRequesters[initialId]?.let { requester ->
-                runCatching { requester.requestFocus() }
+            repeat(12) {
+                val requester = rowFocusRequesters[initialId]
+                if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                    return@LaunchedEffect
+                }
+                withFrameNanos { }
             }
         }
     }
@@ -135,14 +139,17 @@ fun TvLiveTvScreen(
     LaunchedEffect(focusRestoreTick) {
         if (focusRestoreTick > 0) {
             withFrameNanos { }
-            withFrameNanos { }
             val targetId = restoreChannelId?.takeIf { id -> filtered.any { it.id == id } }
                 ?: filtered.firstOrNull { it.isPlayable }?.id
                 ?: filtered.firstOrNull()?.id
             if (targetId != null) {
                 previewChannelId = targetId
-                rowFocusRequesters[targetId]?.let { requester ->
-                    runCatching { requester.requestFocus() }
+                repeat(12) {
+                    val requester = rowFocusRequesters[targetId]
+                    if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                        return@LaunchedEffect
+                    }
+                    withFrameNanos { }
                 }
             }
         }
@@ -425,7 +432,7 @@ private fun TvLivePreviewPanel(
                 ChannelLogoTile(
                     channel = channel,
                     modifier = Modifier
-                        .fillMaxWidth(0.82f)
+                        .fillMaxHeight(0.88f)
                         .aspectRatio(16f / 9f),
                     cornerRadius = 16.dp,
                     fallbackTextStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp),

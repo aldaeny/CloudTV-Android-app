@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
 
         val startTab = if (BuildConfig.DEBUG) parseStartTab(intent?.getStringExtra(EXTRA_START_TAB)) else null
         val debugStartChannel = if (BuildConfig.DEBUG) intent?.getStringExtra(EXTRA_START_CHANNEL_NAME) else null
+        val keepPlayerControls = BuildConfig.DEBUG &&
+            intent?.getBooleanExtra(EXTRA_KEEP_PLAYER_CONTROLS, false) == true
 
         setContent {
             CloudTvTheme {
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
                         isTv = isTv,
                         startTab = startTab,
                         debugStartChannelName = debugStartChannel,
+                        keepPlayerControls = keepPlayerControls,
                         pendingChannelId = pendingChannelId,
                         onPendingChannelConsumed = { pendingChannelId.value = null },
                         onRecreateForLanguage = { recreate() },
@@ -166,5 +169,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_START_TAB = "co.cloudtv.app.extra.START_TAB"
         const val EXTRA_START_CHANNEL_NAME = "co.cloudtv.app.extra.START_CHANNEL_NAME"
         const val EXTRA_FORCE_LOCALE = "co.cloudtv.app.extra.FORCE_LOCALE"
+        const val EXTRA_KEEP_PLAYER_CONTROLS = "co.cloudtv.app.extra.KEEP_PLAYER_CONTROLS"
     }
 }
