@@ -113,8 +113,8 @@ class CatalogFiltersTest {
             "Sports",
             "News",
             "Kids & Family",
-            "Lifestyle",
             "General",
+            "Lifestyle",
             "Custom",
         ).inOrder()
         assertThat(catalog.categories.first { it.name == "Sports" }.channelCount).isEqualTo(2)

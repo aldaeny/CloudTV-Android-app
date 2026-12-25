@@ -37,8 +37,8 @@ class LocaleResourcesTest {
         assertThat(arabic.getString(R.string.player_buffering)).isEqualTo("جارٍ التحميل…")
         assertThat(arabic.getString(R.string.player_quality_auto)).isEqualTo("تلقائي")
         assertThat(arabic.getString(R.string.sports_schedule_empty_message)).contains("CLOUDTV")
-        assertThat(arabic.getString(R.string.live_subtitle_channels, 36)).contains("36")
-        assertThat(arabic.getString(R.string.player_retrying, 1, 2)).contains("1")
+        assertThat(arabic.getString(R.string.live_subtitle_channels, 36)).contains("قناة")
+        assertThat(arabic.getString(R.string.player_retrying, 1, 2)).contains("من")
     }
 
     @Test

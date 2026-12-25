@@ -9,7 +9,6 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
-import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -99,7 +98,7 @@ class CloudTvRepositoryTest {
 
     @After
     fun tearDown() {
-        server.shutdown()
+        runCatching { server.shutdown() }
     }
 
     @Test
@@ -208,7 +207,7 @@ class CloudTvRepositoryTest {
 
     @Test
     fun `disconnected channel request maps to Offline error`() = runBlocking {
-        channelsResponse = MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START)
+        server.shutdown()
         val result = repository.loadCatalog()
 
         assertThat(result.isFailure).isTrue()

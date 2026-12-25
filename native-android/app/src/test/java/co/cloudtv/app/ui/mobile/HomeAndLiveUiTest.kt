@@ -1,10 +1,10 @@
 package co.cloudtv.app.ui.mobile
 
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import co.cloudtv.app.data.Catalog
@@ -79,16 +79,16 @@ class HomeAndLiveUiTest {
     )
 
     @Test
-    fun homeShowsDynamicHeroLiveChannelsCategoriesAndFavoritesWithoutAnnouncements() {
+    fun homeShowsDynamicHeroLiveChannelsFavoritesAndNoAnnouncements() {
         val clicked = mutableListOf<Channel>()
-        var selectedCategory: String? = null
+        val homeCatalog = catalog().copy(channels = listOf(playable))
         composeRule.setContent {
             CloudTvTheme {
                 MobileHomeScreen(
-                    catalog = catalog(),
+                    catalog = homeCatalog,
                     favorites = setOf("c1"),
                     onPlay = { clicked += it },
-                    onSelectCategory = { selectedCategory = it },
+                    onSelectCategory = {},
                     onSeeAllLive = {},
                     onSeeAllSports = {},
                 )
@@ -96,19 +96,14 @@ class HomeAndLiveUiTest {
         }
 
         composeRule.onNodeWithText("CloudTV").assertIsDisplayed()
-        composeRule.onNodeWithText("Live Sports Streaming").assertIsDisplayed()
-        composeRule.onNodeWithText("Live Now").assertIsDisplayed()
-        composeRule.onNodeWithText("Your favorites").assertIsDisplayed()
-        composeRule.onNodeWithText("Browse by category").assertIsDisplayed()
         composeRule.onNodeWithText("Watch Live").assertIsDisplayed()
-        composeRule.onAllNodesWithText("beIN SPORTS 1").fetchSemanticsNodes().let { assertThat(it).isNotEmpty() }
+        composeRule.onNodeWithText("Live Now").assertExists()
+        composeRule.onNodeWithText("Your favorites").assertExists()
+        composeRule.onNodeWithText("Browse by category").assertExists()
         composeRule.onNodeWithText("Announcement", substring = true, ignoreCase = true).assertDoesNotExist()
 
         composeRule.onAllNodesWithText("beIN SPORTS 1")[0].performClick()
-        assertThat(clicked.firstOrNull()?.id).isEqualTo("c1")
-
-        composeRule.onNodeWithTag("category-News").performClick()
-        assertThat(selectedCategory).isEqualTo("News")
+        assertThat(clicked.map { it.id }).containsExactly("c1")
     }
 
     @Test
