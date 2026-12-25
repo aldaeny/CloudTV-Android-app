@@ -11,37 +11,24 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect the published co.cloudtv.app Flutter APK (v7)
+      - name: Read existing Firebase options and Flutter app strings
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           curl -fsSL --retry 3 -o /tmp/cloudtv-v7.apk "https://cloudtv.co/__l5e/assets-v1/8df24b4b-59a5-4cf1-bbb9-dfbd03c8a603/CLOUDTV_v7.apk"
           rm -rf /tmp/v7 && mkdir -p /tmp/v7 && unzip -q /tmp/cloudtv-v7.apk -d /tmp/v7
-          echo "=== FLUTTER ASSETS ==="
-          find /tmp/v7/assets/flutter_assets -maxdepth 2 -type f 2>/dev/null | head -30
-          if [ -x "$BT/aapt" ]; then
-            "$BT/aapt" dump --values resources /tmp/cloudtv-v7.apk > /tmp/res.txt 2>/dev/null || true
-          else
-            "$BT/aapt2" dump resources /tmp/cloudtv-v7.apk > /tmp/res.txt 2>/dev/null || true
-          fi
-          for name in google_app_id gcm_defaultSenderId google_api_key project_id google_storage_bucket default_web_client_id firebase_database_url; do
-            echo "--- $name ---"
-            grep -A3 "string/$name" /tmp/res.txt | head -6 || true
+          "$BT/aapt" dump --values resources /tmp/cloudtv-v7.apk > /tmp/res.txt 2>/dev/null || true
+          for name in google_app_id gcm_defaultSenderId google_api_key project_id google_storage_bucket default_web_client_id; do
+            echo "=== $name ==="
+            grep -A5 -E "resource 0x[0-9a-f]+ [^:]+:string/$name:" /tmp/res.txt | head -8 || true
           done
-          echo "=== GOOGLE SERVICES RAW ==="
-          grep -RaoE '"project_info"|"mobilesdk_app_id"|"gcm_defaultSenderId"|"google_api_key"' /tmp/v7 2>/dev/null | head -5 || true
-          echo "=== FLUTTER LIB STRINGS ==="
-          for f in /tmp/v7/lib/arm64-v8a/libapp.so /tmp/v7/lib/armeabi-v7a/libapp.so /tmp/v7/lib/x86_64/libapp.so; do
-            [ -f "$f" ] || continue
-            echo "== $f"
-            grep -aoE '.{0,120}(push-register|push_register|functions/v1|fcm_token|fcmToken|google-services|firebase).{0,160}' "$f" | head -25 || true
-            grep -aoE 'https://[a-zA-Z0-9._/-]+' "$f" | sort -u | head -25 || true
-            break
-          done
-          echo "=== DART ASSETS ==="
-          for f in /tmp/v7/assets/flutter_assets/kernel_blob.bin /tmp/v7/assets/flutter_assets/NOTICES.Z; do
-            [ -f "$f" ] || continue
-            echo "== $f"
-            grep -aoE '.{0,100}(push-register|functions/v1|apiBase|baseUrl|CLOUDTV|cloudtv\.co).{0,160}' "$f" | head -20 || true
-          done
-          echo "=== ANDROID MANIFEST COMPONENTS ==="
-          "$BT/aapt" dump xmltree /tmp/cloudtv-v7.apk --file AndroidManifest.xml 2>/dev/null | grep -Ei "firebase|messaging|service|provider|co.cloudtv.app" | head -40 || true
+          echo "=== PUSH AND CMS HINTS FROM FLUTTER LIB ==="
+          strings -n 4 /tmp/v7/lib/arm64-v8a/libapp.so > /tmp/libstr.txt
+          grep -Ei "push-register|push_register|push_devices|push_notifications|web-push|registerPush|sendPush|fcm|hero_slides|announcements|site_settings|channels|matches|/hero|/status|/settings" /tmp/libstr.txt \
+            | grep -viE "^(package:|dart:|file://|plugins\.|dev\.flutter|io\.flutter|android\.|java\.|androidx\.|com\.google|L[a-z]+;|[a-z_]+\.[a-z0-9_]+\.dart$)" \
+            | sort -u | head -100 || true
+          echo "=== CUSTOM URLS ==="
+          grep -aoE 'https://[a-zA-Z0-9._/?=&:%-]+' /tmp/v7/lib/arm64-v8a/libapp.so | grep -viE "flutter|firebase|google|dart|w3\.org|github|pub\.dev" | sort -u | head -40 || true
+          echo "=== DART SOURCE HINTS ==="
+          grep -aoE '[a-zA-Z0-9_/]+\.dart' /tmp/libstr.txt | grep -viE "^(dart:|package:firebase|package:flutter|package:flutter_|package:plugin_platform|package:meta|package:collection|package:async|package:typed_data|package:vector_math|package:characters|package:material_color|package:stack_trace|package:stream_channel|package:term_glyph|package:boolean_selector|package:string_scanner|package:source_span|package:pedantic|package:js|package:web|package:http|package:http_parser|package:shared_pref|package:supabase|package:gotrue|package:realtime|package:postgrest|package:storage_client|package:functions_client|package:app_links|package:url_launcher|package:video_player|package:chewie|package:better_player|package:wakelock|package:connectivity|package:permission_handler|package:package_info|package:path_provider|package:sqflite|package:share_plus|package:device_info|package:url_launcher_)" | sort -u | head -80 || true
+          echo "=== SUPABASE FUNCTION INVOKE STRINGS ==="
+          grep -aE "functions/v1|push-register|push_devices|push_notifications" /tmp/libstr.txt | sort -u | head -30 || true
