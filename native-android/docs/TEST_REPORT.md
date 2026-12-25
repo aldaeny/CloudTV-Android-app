@@ -1,14 +1,14 @@
-# Native Android Test Report — CLOUDTV 3.1.0 (Live TV redesign)
+# Native Android Test Report — CLOUDTV 3.1.1 (Live TV redesign)
 
 Status: **verified** on the `native-kotlin` branch through GitHub Actions (the project has no
-local shell on the device). Verified code commit: `30ebf60`; this report lives in the following
+local shell on the device). Verified code commit: `7f7e333`; this report lives in the following
 documentation-only commit.
 
 | Workflow | Result | Run |
 | --- | --- | --- |
-| Native Android build and tests | **passed** (8m 09s) | https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51847181919 |
-| Native Android emulator QA | **passed** (8m 21s) | https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51847181994 |
-| Publish CLOUDTV debug APK | **passed** (4m 12s) | release https://github.com/aldaeny/CloudTV-Android-app/releases/tag/v3.1.0-debug |
+| Native Android build and tests | **passed** (8m 54s) | https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51854806316 |
+| Native Android emulator QA | **passed** (8m 54s) | https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51854806227 |
+| Publish CLOUDTV debug APK | **passed** (4m 01s) | release https://github.com/aldaeny/CloudTV-Android-app/releases/tag/v3.1.1-debug |
 
 The unrelated Vercel check deploys the repository's existing web mockup and is not part of the
 Android app.
@@ -23,25 +23,25 @@ Android app.
 
 ## 1. Build, lint and JVM tests (`Native Android build and tests`)
 
-Run: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51847181919
+Run: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51854806316
 
 | Check | Result |
 | --- | --- |
 | `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, `:app:compileDebugAndroidTestKotlin` | **passed** |
 | `:app:testDebugUnitTest` | **passed — 27 tests, 0 failed (4 test classes)** |
 | `:app:lintDebug` | **passed** (0 lint errors) |
-| `:app:assembleDebug` | **passed** — `app-debug.apk` (20.6 MB artifact) |
+| `:app:assembleDebug` | **passed** — `app-debug.apk` (20.6 MB artifact, signed with the stable repository debug keystore) |
 | `:app:assembleRelease` + `:app:bundleRelease` | **passed** (R8 minify + resource shrinking; unsigned unless `cloudtv.release.*` signing properties are supplied) |
 
 Artifacts:
 
-- Debug APK: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51847181919/artifacts/17872856090
-- Release APK + AAB (unsigned): https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51847181919/artifacts/17871768977
-- Test + lint reports: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51847181919/artifacts/17871739242
+- Debug APK: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51854806316/artifacts/17875678642
+- Release APK + AAB (unsigned): https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51854806316/artifacts/17876325126
+- Test + lint reports: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51854806316/artifacts/17875812904
 
-Published debug APK (debug-signed, `co.cloudtv.app.debug`, installs alongside the existing
-`co.cloudtv.app` Flutter app):
-https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.1.0-debug/CLOUDTV-3.1.0-debug.apk
+Published debug APK (debug-signed with the stable repository key, `co.cloudtv.app.debug`,
+installs alongside the existing `co.cloudtv.app` Flutter app):
+https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.1.1-debug/CLOUDTV-3.1.1-debug.apk
 
 ### JVM test coverage (27 tests, 4 classes, all passed)
 
@@ -54,14 +54,15 @@ https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.1.0-debug/CL
 
 ## 2. Emulator instrumented tests and screenshots (`Native Android emulator QA`)
 
-Run: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51847181994
-(`connectedDebugAndroidTest` passed; 3 instrumented tests.)
+Run: https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51854806227
+(`connectedDebugAndroidTest` passed; 4 instrumented tests.)
 
 | Test | Result | What is verified |
 | --- | --- | --- |
 | `XtreamApiInstrumentedTest.authenticateAndLoadLiveLibraryOnDevice` | passed | Real login, live categories and live channels (including `num` and archive flags) on the Android runtime against a local MockWebServer. |
 | `XtreamApiInstrumentedTest.shortEpgBase64DecodesOnDevice` | passed | Short-EPG base64 decoding and archive flags on the Android runtime. |
 | `MainActivitySmokeTest.launchesToResumedState` | passed | The main activity launches, composes and resumes without crashing. |
+| `AddPlaylistFlowInstrumentedTest.signInWithMockXtreamProviderShowsChannels` | passed | Full UI flow on the Android runtime: onboarding → Add Playlist form → Sign In against a local Xtream MockWebServer (network, JSON parsing, Keystore password encryption, local files) → Home shows channel count and category → opening the category shows the provider channel. |
 
 14 screenshots captured and visually reviewed (published to the `qa-screenshots` branch and
 uploaded as the `cloudtv-native-screenshots` artifact): onboarding (English and Arabic), Home

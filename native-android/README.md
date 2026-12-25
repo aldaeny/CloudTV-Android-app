@@ -1,6 +1,6 @@
 # CLOUDTV for Android — Live TV (Stream House-style redesign)
 
-This directory is the isolated native Android module on the `native-kotlin` branch. Version 3.1.0
+This directory is the isolated native Android module on the `native-kotlin` branch. Version 3.1.1
 is a **live TV only** app redesigned to match the Stream House internal interface and channel
 organisation: no movies, no series, no subscriptions, no downloads and no external casting. The
 app ships no channels; every channel, category and programme comes from the Xtream account the
@@ -14,9 +14,13 @@ backend on `main` are untouched.
   kotlinx.serialization, Coil.
 - **SDK:** compileSdk/targetSdk 35, minSdk 24, JDK 17, AGP 8.7.3, Gradle 8.9.
 - **Identity:** namespace/applicationId `co.cloudtv.app`, debug suffix `.debug`
-  (`co.cloudtv.app.debug`, installs alongside the Flutter app), versionCode 31, versionName
-  `3.1.0`. Release signing uses the optional `cloudtv.release.*` Gradle properties; without the
-  production keystore the release APK/AAB stays unsigned.
+  (`co.cloudtv.app.debug`, installs alongside the Flutter app), versionCode 32, versionName
+  `3.1.1`. Debug builds are signed with the stable debug keystore checked into
+  `native-android/debug.keystore` (alias `androiddebugkey`) so every published debug APK has the
+  same signature and future builds install as updates. Older debug builds signed with a different
+  ephemeral GitHub debug key must be uninstalled once before installing 3.1.1. Release signing
+  uses the optional `cloudtv.release.*` Gradle properties; without the production keystore the
+  release APK/AAB stays unsigned.
 - **Design system:** dark by default with System / Dark / Light option, accent `#F58A2E`,
   grouped surfaces (black / `#1C1C1E` dark, `#F2F2F7` / white light), 20dp screen padding, 10dp
   channel card spacing, 16–18dp card corners, capsule tags, SF-Symbol-style Material icons,
@@ -139,10 +143,12 @@ native-android/app/src/main/java/co/cloudtv/app/
 `.github/workflows/build-native-android.yml` runs compilation of app + unit + instrumented tests,
 `:app:testDebugUnitTest`, `:app:lintDebug`, debug and release builds. Emulator QA
 (`.github/workflows/qa-emulator.yml`) runs the instrumented Xtream tests against a local
-MockWebServer, a launch smoke test, and captures onboarding, Home, Live TV categories, channel
-list/grid, search, Library favourites/history, Settings, Manage Categories, Accounts, Add
-Playlist and Arabic RTL screenshots. QA screenshots use debug-only intent extras (`QA_SEED`,
-`QA_SCREEN`, `FORCE_LOCALE`); release builds and normal launches never show the fixture.
+MockWebServer, a launch smoke test, an end-to-end Add Playlist test (onboarding form → sign in
+against a local Xtream MockWebServer → Keystore password storage → Home channel count/category
+→ channel list), and captures onboarding, Home, Live TV categories, channel list/grid, search,
+Library favourites/history, Settings, Manage Categories, Accounts, Add Playlist and Arabic RTL
+screenshots. QA screenshots use debug-only intent extras (`QA_SEED`, `QA_SCREEN`,
+`FORCE_LOCALE`); release builds and normal launches never show the fixture.
 
 Optional release signing:
 
@@ -158,7 +164,12 @@ results.
 ## Download
 
 Debug APK (debug-signed, `co.cloudtv.app.debug`, installs alongside the existing Flutter app):
-https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.1.0-debug/CLOUDTV-3.1.0-debug.apk
+https://github.com/aldaeny/CloudTV-Android-app/releases/download/v3.1.1-debug/CLOUDTV-3.1.1-debug.apk
+
+If an earlier CLOUDTV debug build (2.0.0, 3.0.0 or 3.1.0) is installed, uninstall it once first:
+those APKs were signed with different ephemeral CI debug keys, so Android refuses to install this
+one over them. After 3.1.1, future debug builds use the same checked-in debug key and update
+normally.
 
 The app ships no content. On first launch, sign in with your Xtream server address, username and
 password to load your live channels and categories.
