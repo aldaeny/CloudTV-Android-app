@@ -13,6 +13,7 @@ jobs:
     steps:
       - name: Probe all playable CMS streams with curl
         run: |
+          set +e
           API="https://c--a01aed30-0b20-4beb-b95d-a872f9a32a0b-prod.lovable.cloud"
           KEY="sb_publishable_nwuH7oRgN__lqTNehBeiZQ_3ZuF2atT"
           curl -sS --max-time 20 -H "apikey: $KEY" "$API/functions/v1/channels" -o /tmp/channels.json
