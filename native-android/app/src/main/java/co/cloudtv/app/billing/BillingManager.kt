@@ -113,7 +113,7 @@ class BillingManager(context: Context) {
                 val details = productDetailsList.first()
                 productDetails = details
                 val offer = details.subscriptionOfferDetails?.firstOrNull()
-                _productPrice.value = offer?.pricingPhrase?.takeIf { it.isNotBlank() }
+                _productPrice.value = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice?.takeIf { it.isNotBlank() }
                 _productsUnavailable.value = false
             } else {
                 productDetails = null
