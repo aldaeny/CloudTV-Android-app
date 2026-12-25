@@ -229,6 +229,7 @@
     <string name="about_privacy">الخصوصية</string>
     <string name="about_privacy_text">لا يوجد حساب سحابي في CLOUDTV. القوائم وكلمات المرور (Android Keystore) والمفضلة والسجل والإعدادات تبقى على هذا الجهاز.</string>
     <string name="about_support">الدعم</string>
+    <string name="about_support_text">للمساعدة، تواصل مع مزود قائمتك أو افتح بلاغًا في مستودع CLOUDTV على GitHub.</string>
     <string name="about_disclaimer">إخلاء المسؤولية</string>
     <string name="about_disclaimer_text">CLOUDTV مشغل وسائط فقط ولا يوفر أو يستضيف أي قنوات أو أفلام أو مسلسلات. كل المحتوى يأتي من مزود Xtream الذي تضيفه. تتم مشاركة بيانات البث مباشرة مع مزودك.</string>
     <string name="settings_pin_saved">تم حفظ PIN</string>

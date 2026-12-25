@@ -1,5 +1,3 @@
-@file:OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package co.cloudtv.app.player
 
 import android.content.Context
@@ -96,14 +94,19 @@ class MultiViewActivity : ComponentActivity() {
             BackHandler { finish() }
             val tiles by tilesFlow.collectAsState()
             val activeId by activeFlow.collectAsState()
+            val prefs by container.repository.prefs.collectAsState()
+            val libraryState by container.repository.library.collectAsState()
+            val billingPlus by container.billing.plus.collectAsState()
+            val settingsState by container.repository.settings.collectAsState()
             CloudTvTheme(darkTheme = true) {
                 MultiViewScreen(
                     tiles = tiles,
                     activeId = activeId,
                     maxTiles = maxTiles,
                     players = players,
-                    repositoryData = { (container.repository.library.value as? LibraryState.Ready)?.cache?.liveChannels.orEmpty() },
-                    favoriteIds = container.repository.prefs.value.favorites.filter { it.type == "live" }.map { it.id }.toSet(),
+                    repositoryData = { (libraryState as? LibraryState.Ready)?.cache?.liveChannels.orEmpty() },
+                    favoriteIds = prefs.favorites.filter { it.type == "live" }.map { it.id }.toSet(),
+                    isPlus = billingPlus || settingsState.localTrialActive,
                     onAdd = { channel -> addChannel(channel) },
                     onRemove = { channel -> removeChannel(channel) },
                     onActivate = { channel -> setActive(channel.id) },
@@ -194,6 +197,7 @@ private fun MultiViewScreen(
     players: Map<String, ExoPlayer>,
     repositoryData: () -> List<LiveChannel>,
     favoriteIds: Set<String>,
+    isPlus: Boolean,
     onAdd: (LiveChannel) -> Unit,
     onRemove: (LiveChannel) -> Unit,
     onActivate: (LiveChannel) -> Unit,
@@ -201,7 +205,6 @@ private fun MultiViewScreen(
 ) {
     val context = LocalContext.current
     var showPicker by remember { mutableStateOf(false) }
-    val isPlus = containerIsPlus(context)
 
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF06070A))) {
         if (!isPlus) {
@@ -317,12 +320,6 @@ private fun MultiViewScreen(
     }
 }
 
-private fun containerIsPlus(context: Context): Boolean {
-    val app = context.applicationContext as? CloudTvApp ?: return true
-    val container = app.container
-    return container.billing.plus.value || container.repository.settings.value.localTrialActive
-}
-
 @Composable
 private fun TileView(
     tile: MultiViewTile,
@@ -346,7 +343,6 @@ private fun TileView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         useController = false
-                        setShutterBackgroundColor(android.graphics.Color.BLACK)
                         this.player = targetPlayer
                     }
                 },

@@ -438,6 +438,8 @@ fun SettingsScreenHost(
                 )
                 Text(stringResource(R.string.about_privacy), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                 Text(stringResource(R.string.about_privacy_text), color = SoftText, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+                Text(stringResource(R.string.about_support), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                Text(stringResource(R.string.about_support_text), color = SoftText, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                 Text(stringResource(R.string.about_disclaimer), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                 Text(stringResource(R.string.about_disclaimer_text), color = SoftText, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp).padding(top = 2.dp, bottom = 8.dp))
             }

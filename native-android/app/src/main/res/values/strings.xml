@@ -229,6 +229,7 @@
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_text">CLOUDTV has no cloud account. Playlists, passwords (Android Keystore), favourites, history and settings stay on this device.</string>
     <string name="about_support">Support</string>
+    <string name="about_support_text">For help, contact your playlist provider or open an issue on the CLOUDTV GitHub repository.</string>
     <string name="about_disclaimer">Disclaimer</string>
     <string name="about_disclaimer_text">CLOUDTV is a media player only and does not supply or host any channels, movies or series. All content comes from the Xtream provider you add. Stream data is exchanged directly with your provider.</string>
     <string name="settings_pin_saved">PIN saved</string>

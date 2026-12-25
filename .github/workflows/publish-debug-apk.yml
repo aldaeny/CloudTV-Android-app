@@ -53,7 +53,7 @@ jobs:
         run: |
           APK="$GITHUB_WORKSPACE/CLOUDTV-3.0.0-debug.apk"
           NOTES="CLOUDTV native Android 3.0.0 debug build (Kotlin, Compose, Media3).
-          Xtream IPTV player and library: playlists with multiple accounts, live TV with EPG/catch-up, movies and series with details, search, favourites and history, Settings with layouts/PIN lock/Plus, multi-view, offline downloads, PiP and background audio, optional Provider Code/Relay/football services and backup/restore.
+          Xtream IPTV player and library: playlists with multiple accounts, live TV with EPG/catch-up, movies and series with details, search, favourites and history, Settings with layouts/PIN lock/Plus, multi-view, offline downloads, PiP, Google Cast and background audio, optional Provider Code/Relay/football services and backup/restore.
           Package: co.cloudtv.app.debug (installs alongside the existing co.cloudtv.app Flutter app).
           This is a debug-signed build for testing and sideloading, not a store release.
           Build commit: ${GITHUB_SHA}."

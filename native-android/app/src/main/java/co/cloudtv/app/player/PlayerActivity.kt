@@ -1,5 +1,3 @@
-@file:OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package co.cloudtv.app.player
 
 import android.app.Activity
@@ -650,7 +648,6 @@ private fun PlayerScreen(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
-                    setShutterBackgroundColor(android.graphics.Color.BLACK)
                     keepScreenOn = true
                     this.player = targetPlayer
                 }
