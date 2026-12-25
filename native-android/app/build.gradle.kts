@@ -39,8 +39,6 @@ val firebaseProjectId = propOrEnv("cloudtv.firebase.projectId", "CLOUDTV_FIREBAS
 val firebaseSenderId = propOrEnv("cloudtv.firebase.senderId", "CLOUDTV_FIREBASE_SENDER_ID", "")
 val firebaseStorageBucket = propOrEnv("cloudtv.firebase.storageBucket", "CLOUDTV_FIREBASE_STORAGE_BUCKET", "")
 
-fun String.ensureTrailingSlash(): String = if (endsWith("/")) this else "$this/"
-
 android {
     namespace = "co.cloudtv.app"
     compileSdk = 35
@@ -204,7 +202,7 @@ val generateTvBanner by tasks.registering {
         g.drawImage(markImage, 26, 42, 96, 96, null)
 
         fun centered(text: String, y: Int, size: Int, color: Color, bold: Boolean) {
-            g.font = Font(if (bold) Font.BOLD else Font.PLAIN, size)
+            g.font = Font(Font.SANS_SERIF, if (bold) Font.BOLD else Font.PLAIN, size)
             g.color = color
             val w = g.fontMetrics.stringWidth(text)
             g.drawString(text, 140 + (170 - w) / 2, y)
