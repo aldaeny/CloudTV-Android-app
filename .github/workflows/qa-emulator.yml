@@ -5,7 +5,10 @@ on:
   push:
     branches: [native-kotlin]
     paths:
-      - .github/workflows/qa-emulator.yml
+      - "native-android/app/src/main/**"
+      - "native-android/app/src/androidTest/**"
+      - "native-android/app/build.gradle.kts"
+      - ".github/workflows/qa-emulator.yml"
 
 concurrency:
   group: native-android-qa-${{ github.ref }}
