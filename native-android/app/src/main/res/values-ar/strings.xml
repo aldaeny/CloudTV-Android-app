@@ -51,6 +51,12 @@
     <string name="state_favorites_empty_title">لا توجد مفضلة بعد</string>
     <string name="state_favorites_empty_message">اضغط على القلب بجانب أي قناة للاحتفاظ بها هنا.</string>
 
+    <string name="search_hint">ابحث عن قناة أو تصنيف</string>
+    <string name="search_title">البحث</string>
+    <string name="search_empty_prompt">ابحث في القنوات المباشرة بالاسم أو التصنيف.</string>
+    <string name="search_no_results">لا توجد قنوات تطابق «%1$s»</string>
+    <string name="search_no_results_hint">جرّب اسمًا آخر أو امسح البحث.</string>
+
     <string name="live_title">البث المباشر</string>
     <string name="live_subtitle_channels">%1$d قناة</string>
     <string name="live_subtitle_channels_one">قناة واحدة</string>

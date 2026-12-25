@@ -56,8 +56,10 @@ jobs:
             :app:bundleRelease 2>&1 | tee /tmp/gradle.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            echo "===== BUILD FAILURE SUMMARY ====="
-            grep -n -E "^e: |error: |What went wrong|FAILURE:|Caused by:|Unresolved reference|Execution failed|> Task .* FAILED" -A 5 /tmp/gradle.log | head -260
+            echo "===== KOTLIN COMPILE ERRORS ====="
+            grep -E "^e: " /tmp/gradle.log | head -160 || true
+            echo "===== FAILURE SUMMARY ====="
+            grep -n -E "What went wrong|FAILURE:|> Task .* FAILED|Execution failed" -A 4 /tmp/gradle.log | head -80 || true
             exit "$status"
           fi
 

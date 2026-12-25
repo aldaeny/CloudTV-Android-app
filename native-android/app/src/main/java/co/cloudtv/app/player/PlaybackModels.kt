@@ -41,6 +41,21 @@ sealed interface PlaybackError {
     data object Unknown : PlaybackError
 }
 
+/**
+ * Maps a playback failure onto the small set of user-facing states. Kept pure so offline,
+ * expired-link and generic network failures are covered by JVM tests.
+ */
+internal fun classifyPlaybackError(
+    online: Boolean,
+    httpAccessError: Boolean,
+    ioFailure: Boolean,
+): PlaybackError = when {
+    !online -> PlaybackError.Offline
+    httpAccessError -> PlaybackError.SessionExpired
+    ioFailure -> PlaybackError.Network
+    else -> PlaybackError.Unknown
+}
+
 data class PlayerUiState(
     val channel: Channel,
     val resizeMode: ResizeMode = ResizeMode.FIT,

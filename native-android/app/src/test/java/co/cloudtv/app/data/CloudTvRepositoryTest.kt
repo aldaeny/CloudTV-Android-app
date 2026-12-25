@@ -151,7 +151,7 @@ class CloudTvRepositoryTest {
             "/functions/v1/hero",
             "/rest/v1/site_settings",
         )
-        assertThat(requests).allMatch { it.getHeader("apikey") == "test-publishable-key" }
+        assertThat(requests.all { it.getHeader("apikey") == "test-publishable-key" }).isTrue()
         val settingsRequest = requests.first { it.requestUrl!!.encodedPath == "/rest/v1/site_settings" }
         assertThat(settingsRequest.requestUrl!!.queryParameter("select")).isEqualTo("setting_key,setting_value")
         assertThat(requests.none { it.requestUrl!!.encodedPath.contains("/functions/v1/settings") }).isTrue()

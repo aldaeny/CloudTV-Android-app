@@ -427,12 +427,11 @@ class PlayerController(
         if (released || backgroundSuspended) return
         bufferWatchJob?.cancel()
         val online = networkMonitor.isOnline.value
-        val mapped = when {
-            !online -> PlaybackError.Offline
-            error.isHttpAccessDenied() || error.isHttpGone() -> PlaybackError.SessionExpired
-            error.hasIOExceptionInCause() -> PlaybackError.Network
-            else -> PlaybackError.Unknown
-        }
+        val mapped = classifyPlaybackError(
+            online = online,
+            httpAccessError = error.isHttpAccessDenied() || error.isHttpGone(),
+            ioFailure = error.hasIOExceptionInCause(),
+        )
         val current = _state.value ?: return
         _state.update {
             it?.copy(

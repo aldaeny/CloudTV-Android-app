@@ -33,11 +33,26 @@ val cloudTvPublishableKey = propOrEnv(
     "sb_publishable_nwuH7oRgN__lqTNehBeiZQ_3ZuF2atT",
 )
 
-val firebaseAppId = propOrEnv("cloudtv.firebase.appId", "CLOUDTV_FIREBASE_APP_ID", "")
-val firebaseApiKey = propOrEnv("cloudtv.firebase.apiKey", "CLOUDTV_FIREBASE_API_KEY", "")
-val firebaseProjectId = propOrEnv("cloudtv.firebase.projectId", "CLOUDTV_FIREBASE_PROJECT_ID", "")
-val firebaseSenderId = propOrEnv("cloudtv.firebase.senderId", "CLOUDTV_FIREBASE_SENDER_ID", "")
-val firebaseStorageBucket = propOrEnv("cloudtv.firebase.storageBucket", "CLOUDTV_FIREBASE_STORAGE_BUCKET", "")
+// Firebase client identifiers preserved from the published co.cloudtv.app Flutter APK
+// (Google/Firebase Android client configuration, not server secrets). They can be overridden
+// with Gradle properties or environment variables as documented in the README.
+val firebaseAppId = propOrEnv(
+    "cloudtv.firebase.appId",
+    "CLOUDTV_FIREBASE_APP_ID",
+    "1:994968596759:android:ed9cd5c8f6b87579ebc752",
+)
+val firebaseApiKey = propOrEnv(
+    "cloudtv.firebase.apiKey",
+    "CLOUDTV_FIREBASE_API_KEY",
+    "AIzaSyAbwB9_RrqXgDSOyazx10D56LF35WNje0Q",
+)
+val firebaseProjectId = propOrEnv("cloudtv.firebase.projectId", "CLOUDTV_FIREBASE_PROJECT_ID", "cloudtv-co")
+val firebaseSenderId = propOrEnv("cloudtv.firebase.senderId", "CLOUDTV_FIREBASE_SENDER_ID", "994968596759")
+val firebaseStorageBucket = propOrEnv(
+    "cloudtv.firebase.storageBucket",
+    "CLOUDTV_FIREBASE_STORAGE_BUCKET",
+    "cloudtv-co.firebasestorage.app",
+)
 
 android {
     namespace = "co.cloudtv.app"

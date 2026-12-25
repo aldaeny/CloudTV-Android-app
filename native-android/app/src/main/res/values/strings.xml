@@ -51,6 +51,12 @@
     <string name="state_favorites_empty_title">No favorites yet</string>
     <string name="state_favorites_empty_message">Tap the heart on any channel to keep it here.</string>
 
+    <string name="search_hint">Search channels or categories</string>
+    <string name="search_title">Search</string>
+    <string name="search_empty_prompt">Search live channels by name or category.</string>
+    <string name="search_no_results">No channels match “%1$s”</string>
+    <string name="search_no_results_hint">Try another name or clear the search.</string>
+
     <string name="live_title">Live TV</string>
     <string name="live_subtitle_channels">%1$d channels</string>
     <string name="live_subtitle_channels_one">%1$d channel</string>
