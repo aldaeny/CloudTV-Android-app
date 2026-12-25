@@ -36,7 +36,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,12 +121,15 @@ fun TvHomeScreen(
 
     val heroCtaFocus = remember { FocusRequester() }
     val cardFocusRequesters = remember { mutableStateMapOf<String, FocusRequester>() }
+    val windowFocused by rememberWindowIsFocused()
+    var initialFocusApplied by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        delay(350)
-        withFrameNanos { }
-        repeat(10) {
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused || initialFocusApplied) return@LaunchedEffect
+        delay(250)
+        repeat(15) {
             if (runCatching { heroCtaFocus.requestFocus() }.isSuccess) {
+                initialFocusApplied = true
                 return@LaunchedEffect
             }
             delay(80)

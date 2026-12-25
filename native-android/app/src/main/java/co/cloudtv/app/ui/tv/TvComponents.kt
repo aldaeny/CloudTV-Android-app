@@ -1,5 +1,6 @@
 package co.cloudtv.app.ui.tv
 
+import android.view.ViewTreeObserver
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -25,8 +26,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,6 +42,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +57,28 @@ import co.cloudtv.app.ui.components.LiveBadge
 import co.cloudtv.app.ui.components.UnavailableBadge
 import co.cloudtv.app.ui.components.categoryLabel
 import co.cloudtv.app.ui.theme.CloudTvColors
+
+/**
+ * Tracks whether the Activity window currently has focus (for example after a TV app starts,
+ * after a density/display change, or when returning from a system dialog). TV screens wait for
+ * this before applying their initial D-pad focus so the first focus request is not lost while
+ * the window is still unfocused.
+ */
+@Composable
+fun rememberWindowIsFocused(): State<Boolean> {
+    val view = LocalView.current
+    val focused = remember(view) { mutableStateOf(view.hasWindowFocus()) }
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            focused.value = hasFocus
+        }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        onDispose {
+            view.viewTreeObserver.removeOnWindowFocusChangeListener(listener)
+        }
+    }
+    return focused
+}
 
 @Composable
 fun TvActionButton(

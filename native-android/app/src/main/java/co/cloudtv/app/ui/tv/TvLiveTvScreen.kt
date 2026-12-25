@@ -113,6 +113,8 @@ fun TvLiveTvScreen(
 
     var previewChannelId by rememberSaveable { mutableStateOf<String?>(null) }
     val rowFocusRequesters = remember { mutableStateMapOf<String, FocusRequester>() }
+    val windowFocused by rememberWindowIsFocused()
+    var initialFocusApplied by remember { mutableStateOf(false) }
 
     LaunchedEffect(filtered, previewChannelId) {
         if (previewChannelId == null || filtered.none { it.id == previewChannelId }) {
@@ -120,17 +122,18 @@ fun TvLiveTvScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        delay(350)
-        withFrameNanos { }
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused || initialFocusApplied) return@LaunchedEffect
+        delay(250)
         val initialId = restoreChannelId?.takeIf { id -> filtered.any { it.id == id } }
             ?: filtered.firstOrNull { it.isPlayable }?.id
             ?: filtered.firstOrNull()?.id
         if (initialId != null) {
             previewChannelId = initialId
-            repeat(10) {
+            repeat(15) {
                 val requester = rowFocusRequesters[initialId]
                 if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                    initialFocusApplied = true
                     return@LaunchedEffect
                 }
                 delay(80)

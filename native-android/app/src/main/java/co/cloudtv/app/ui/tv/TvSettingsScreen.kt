@@ -79,6 +79,8 @@ fun TvSettingsScreen(
     var notificationsPermitted by remember { mutableStateOf(tvAreNotificationsPermitted(context)) }
     var permissionAsked by remember { mutableStateOf(false) }
     val initialFocus = remember { FocusRequester() }
+    val windowFocused by rememberWindowIsFocused()
+    var initialFocusApplied by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -90,11 +92,12 @@ fun TvSettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(Unit) {
-        delay(350)
-        withFrameNanos { }
-        repeat(10) {
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused || initialFocusApplied) return@LaunchedEffect
+        delay(250)
+        repeat(15) {
             if (runCatching { initialFocus.requestFocus() }.isSuccess) {
+                initialFocusApplied = true
                 return@LaunchedEffect
             }
             delay(80)

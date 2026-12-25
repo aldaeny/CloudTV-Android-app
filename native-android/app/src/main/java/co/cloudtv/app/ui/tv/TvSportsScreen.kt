@@ -24,8 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,17 +61,20 @@ fun TvSportsScreen(
     val sportsChannels = catalog.sportsChannels
     val playableSports = catalog.playableSportsChannels
     val rowFocusRequesters = remember { mutableStateMapOf<String, FocusRequester>() }
+    val windowFocused by rememberWindowIsFocused()
+    var initialFocusApplied by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        delay(350)
-        withFrameNanos { }
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused || initialFocusApplied) return@LaunchedEffect
+        delay(250)
         val initialId = restoreChannelId?.takeIf { id -> sportsChannels.any { it.id == id } }
             ?: sportsChannels.firstOrNull { it.isPlayable }?.id
             ?: sportsChannels.firstOrNull()?.id
         if (initialId != null) {
-            repeat(10) {
+            repeat(15) {
                 val requester = rowFocusRequesters[initialId]
                 if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                    initialFocusApplied = true
                     return@LaunchedEffect
                 }
                 delay(80)
