@@ -134,10 +134,10 @@ private fun LiveContent(
 ) {
     val config = LocalConfiguration.current
     val catalog = catalogState.catalog
-    val landscape = config.screenWidthDp > config.screenHeightDp
+    val isTv = LocalIsTv.current
+    val landscape = isTv || config.screenWidthDp > config.screenHeightDp
     val categories = remember(catalog, query) { catalog.categoriesMatching(query) }
     val columns = gridColumnsForWidthDp(config.screenWidthDp)
-    val isTv = LocalIsTv.current
     val firstFocus = remember { FocusRequester() }
     var firstCardFocused by remember { mutableStateOf(false) }
 

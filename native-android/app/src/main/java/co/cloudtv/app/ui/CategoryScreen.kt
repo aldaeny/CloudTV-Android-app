@@ -127,7 +127,7 @@ fun CategoryScreen(
     }
 
     val config = LocalConfiguration.current
-    val landscape = config.screenWidthDp > config.screenHeightDp
+    val landscape = isTv || config.screenWidthDp > config.screenHeightDp
     val paneWidthDp = if (config.screenWidthDp >= 900) 380 else 280
     val columns = if (landscape) {
         gridColumnsForWidthDp((config.screenWidthDp - 32 - paneWidthDp - 14).coerceAtLeast(200))
