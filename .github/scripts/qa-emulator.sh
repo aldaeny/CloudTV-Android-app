@@ -51,13 +51,30 @@ capture mobile-live-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
 capture mobile-sports-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
 capture mobile-settings-en 10 --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
 capture mobile-home-ar 12 --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" home
-capture mobile-player-en 11 --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "Al Jazeera" --ez "$P.KEEP_PLAYER_CONTROLS" true
+capture mobile-player-en 11 --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "d37e7152-687d-4684-856e-3bd50bec05a5" --ez "$P.KEEP_PLAYER_CONTROLS" true
+
+# Match the 540dp logical height of a 1080p Android TV (xhdpi) for TV-mode captures.
+adb shell wm density 320
+sleep 2
+
 capture tv-home-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" home
 capture tv-live-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live
+
+# D-pad evidence: open TV Live, press DOWN once, capture the moved focus + updated preview.
+adb shell am force-stop co.cloudtv.app.debug >/dev/null 2>&1
+adb shell am start -W -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" live >/dev/null 2>&1
+sleep 10
+adb shell input keyevent KEYCODE_DPAD_DOWN
+sleep 1
+adb exec-out screencap -p > "$ROOT/qa/screenshots/tv-live-focus-en.png"
+echo "CAPTURED tv-live-focus-en $(stat -c%s "$ROOT/qa/screenshots/tv-live-focus-en.png") bytes"
+
 capture tv-sports-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" sports
 capture tv-settings-en 10 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_TAB" settings
-capture tv-player-en 11 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "Al Jazeera" --ez "$P.KEEP_PLAYER_CONTROLS" true
+capture tv-player-en 11 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" en --es "$P.START_CHANNEL_NAME" "d37e7152-687d-4684-856e-3bd50bec05a5" --ez "$P.KEEP_PLAYER_CONTROLS" true
 capture tv-live-ar 12 --ez "$P.FORCE_TV" true --es "$P.FORCE_LOCALE" ar --es "$P.START_TAB" live
+
+adb shell wm density reset
 
 echo "===== SCREENSHOT FILES ====="
 ls -lh "$ROOT/qa/screenshots/"

@@ -121,9 +121,14 @@ fun TvHomeScreen(
     val cardFocusRequesters = remember { mutableStateMapOf<String, FocusRequester>() }
 
     LaunchedEffect(Unit) {
+        delay(350)
         withFrameNanos { }
-        withFrameNanos { }
-        runCatching { heroCtaFocus.requestFocus() }
+        repeat(10) {
+            if (runCatching { heroCtaFocus.requestFocus() }.isSuccess) {
+                return@LaunchedEffect
+            }
+            delay(80)
+        }
     }
 
     LaunchedEffect(focusRestoreTick) {

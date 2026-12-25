@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -73,6 +74,7 @@ import co.cloudtv.app.ui.components.LiveBadge
 import co.cloudtv.app.ui.components.UnavailableBadge
 import co.cloudtv.app.ui.components.categoryLabel
 import co.cloudtv.app.ui.theme.CloudTvColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun TvLiveTvScreen(
@@ -119,19 +121,19 @@ fun TvLiveTvScreen(
     }
 
     LaunchedEffect(Unit) {
-        withFrameNanos { }
+        delay(350)
         withFrameNanos { }
         val initialId = restoreChannelId?.takeIf { id -> filtered.any { it.id == id } }
             ?: filtered.firstOrNull { it.isPlayable }?.id
             ?: filtered.firstOrNull()?.id
         if (initialId != null) {
             previewChannelId = initialId
-            repeat(12) {
+            repeat(10) {
                 val requester = rowFocusRequesters[initialId]
                 if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
                     return@LaunchedEffect
                 }
-                withFrameNanos { }
+                delay(80)
             }
         }
     }
@@ -144,12 +146,12 @@ fun TvLiveTvScreen(
                 ?: filtered.firstOrNull()?.id
             if (targetId != null) {
                 previewChannelId = targetId
-                repeat(12) {
+                repeat(10) {
                     val requester = rowFocusRequesters[targetId]
                     if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
                         return@LaunchedEffect
                     }
-                    withFrameNanos { }
+                    delay(60)
                 }
             }
         }
@@ -423,21 +425,23 @@ private fun TvLivePreviewPanel(
                 )
             }
             Box(Modifier.size(8.dp))
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                ChannelLogoTile(
-                    channel = channel,
-                    modifier = Modifier
-                        .fillMaxHeight(0.88f)
-                        .aspectRatio(16f / 9f),
-                    cornerRadius = 16.dp,
-                    fallbackTextStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp),
-                    contentPadding = 12.dp,
-                )
+                val tileHeight = (maxHeight * 0.84f).coerceAtMost(170.dp)
+                val tileWidth = (tileHeight * (16f / 9f)).coerceAtMost(maxWidth * 0.84f)
+                if (tileWidth > 0.dp && tileHeight > 0.dp) {
+                    ChannelLogoTile(
+                        channel = channel,
+                        modifier = Modifier.size(tileWidth, tileHeight),
+                        cornerRadius = 16.dp,
+                        fallbackTextStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp),
+                        contentPadding = 12.dp,
+                    )
+                }
             }
             Box(Modifier.size(10.dp))
             Text(

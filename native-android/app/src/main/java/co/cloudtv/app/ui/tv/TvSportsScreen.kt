@@ -45,6 +45,7 @@ import co.cloudtv.app.data.Catalog
 import co.cloudtv.app.data.Channel
 import co.cloudtv.app.ui.components.EmptyState
 import co.cloudtv.app.ui.theme.CloudTvColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun TvSportsScreen(
@@ -59,18 +60,18 @@ fun TvSportsScreen(
     val rowFocusRequesters = remember { mutableStateMapOf<String, FocusRequester>() }
 
     LaunchedEffect(Unit) {
-        withFrameNanos { }
+        delay(350)
         withFrameNanos { }
         val initialId = restoreChannelId?.takeIf { id -> sportsChannels.any { it.id == id } }
             ?: sportsChannels.firstOrNull { it.isPlayable }?.id
             ?: sportsChannels.firstOrNull()?.id
         if (initialId != null) {
-            repeat(12) {
+            repeat(10) {
                 val requester = rowFocusRequesters[initialId]
                 if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
                     return@LaunchedEffect
                 }
-                withFrameNanos { }
+                delay(80)
             }
         }
     }
@@ -82,12 +83,12 @@ fun TvSportsScreen(
                 ?: sportsChannels.firstOrNull { it.isPlayable }?.id
                 ?: sportsChannels.firstOrNull()?.id
             if (targetId != null) {
-                repeat(12) {
+                repeat(10) {
                     val requester = rowFocusRequesters[targetId]
                     if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
                         return@LaunchedEffect
                     }
-                    withFrameNanos { }
+                    delay(60)
                 }
             }
         }

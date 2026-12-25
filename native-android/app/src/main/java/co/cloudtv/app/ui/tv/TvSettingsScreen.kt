@@ -56,6 +56,7 @@ import co.cloudtv.app.R
 import co.cloudtv.app.ui.CatalogViewModel
 import co.cloudtv.app.ui.components.CloudTvMark
 import co.cloudtv.app.ui.theme.CloudTvColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun TvSettingsScreen(
@@ -90,15 +91,25 @@ fun TvSettingsScreen(
     }
 
     LaunchedEffect(Unit) {
+        delay(350)
         withFrameNanos { }
-        withFrameNanos { }
-        runCatching { initialFocus.requestFocus() }
+        repeat(10) {
+            if (runCatching { initialFocus.requestFocus() }.isSuccess) {
+                return@LaunchedEffect
+            }
+            delay(80)
+        }
     }
 
     LaunchedEffect(focusRestoreTick) {
         if (focusRestoreTick > 0) {
             withFrameNanos { }
-            runCatching { initialFocus.requestFocus() }
+            repeat(10) {
+                if (runCatching { initialFocus.requestFocus() }.isSuccess) {
+                    return@LaunchedEffect
+                }
+                delay(60)
+            }
         }
     }
 
