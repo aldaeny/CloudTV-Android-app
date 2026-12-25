@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Verifies the live CLOUDTV CMS contract without writing to the production database.
 # Only read-only endpoints are exercised; push-register is probed with a CORS OPTIONS request
-# (the POST body contract is covered by CloudTvApiTest / CloudTvApiInstrumentedTest).
+# (the POST body contract is covered by the CloudTvApiTest unit test).
 set -uo pipefail
 
 BASE="${CLOUDTV_API_BASE_URL:-https://c--a01aed30-0b20-4beb-b95d-a872f9a32a0b-prod.lovable.cloud/}"
 KEY="${CLOUDTV_PUBLISHABLE_KEY:-sb_publishable_nwuH7oRgN__lqTNehBeiZQ_3ZuF2atT}"
 BASE="${BASE%/}"
 OUT="${1:-cloudtv-api-verification.txt}"
+mkdir -p "$(dirname "$OUT")"
 : > "$OUT"
 FAIL=0
 
