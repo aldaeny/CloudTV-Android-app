@@ -82,7 +82,8 @@ class CloudUiTest {
         }
         composeRule.onNodeWithTag("channel_grid").assertExists()
         composeRule.onNodeWithTag("channel_search").performTextInput("Al Jazeera")
-        composeRule.onNodeWithText("Al Jazeera").assertExists()
+        // Assert on the card itself; the typed text also matches the search field.
+        composeRule.onNodeWithTag("channel_ch17").assertExists()
         composeRule.onNodeWithText("beIN SPORTS 8").assertDoesNotExist()
     }
 
