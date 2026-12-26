@@ -20,7 +20,7 @@ AI-generated images are used.
 | Channel row | heart, name center, fullscreen, chevron | live-ar: heart at start (right), name center, fullscreen+next at end | Favorite button side mirrored vs reference | Documented; RTL-start placement kept |
 | Channel cards | 2 columns, purple gradient, logo slot, heavy English name, gray secondary | live-ar: same cards, neutral logo placeholder | Real logos missing → placeholder (assets-manifest) | Pending owner assets |
 | Fullscreen controls | image 1: title top-end, tech line, close, big white center circle, prev/next, rotate, glass tool panel with 4 items | player-controls-en: real stream, same composition | Real Media3 resolution shown (nothing invented) | None |
-| Clean playback | image 2: video only on black | player-clean-en: (re-capture after QA fix, see note) | — | Verified in re-run |
+| Clean playback | image 2: video only on black | player-clean-en (re-run): fullscreen landscape, video only, no UI at all | None visible | Verified |
 | Sections tab | not in reference (function addition) | sections-ar: grouped real sections | Extra screen, same identity | None |
 | Settings | not in reference | settings-ar captured | Same identity | None |
 
