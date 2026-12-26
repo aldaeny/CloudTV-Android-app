@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cloudtv</string>
+
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_live">مباشر</string>
+    <string name="tab_sections">الأقسام</string>
+    <string name="tab_favorites">المفضلة</string>
+    <string name="tab_search">البحث</string>
+
+    <string name="live_title">القنوات المباشرة</string>
+    <string name="channel_count">%1$d قناة</string>
+    <string name="section_channel_count">%1$s • %2$d قناة</string>
+
+    <string name="search_hint_section">اسم القسم</string>
+    <string name="search_hint_channel">ابحث عن قناة…</string>
+    <string name="search_hint_global">ابحث عن قناة أو قسم…</string>
+    <string name="search_no_results">لا توجد نتائج</string>
+
+    <string name="pill_favorites">المفضلة</string>
+    <string name="pill_recent">آخر المشاهدة</string>
+    <string name="pill_settings">الإعدادات</string>
+
+    <string name="no_info">لا توجد معلومات</string>
+    <string name="favorites_empty">لا توجد قنوات في المفضلة</string>
+    <string name="favorites_title">القنوات المفضلة</string>
+    <string name="sections_title">جميع القنوات</string>
+    <string name="settings_title">الإعدادات</string>
+
+    <string name="loading_stream">جاري تشغيل القناة…</string>
+    <string name="error_playback">تعذر تشغيل القناة حالياً</string>
+    <string name="retry">إعادة المحاولة</string>
+
+    <string name="lock_label">قفل</string>
+    <string name="info_label">معلومات</string>
+    <string name="fit_label">احتواء</string>
+    <string name="tracks_label">المسارات</string>
+
+    <string name="open_fullscreen">ملء الشاشة</string>
+    <string name="live_badge">بث مباشر</string>
+
+    <string name="info_channel">القناة</string>
+    <string name="info_status">الحالة</string>
+    <string name="info_resolution">الدقة</string>
+    <string name="info_fps">معدل الإطارات</string>
+    <string name="info_video_codec">ترميز الفيديو</string>
+    <string name="info_audio_codec">ترميز الصوت</string>
+    <string name="info_audio_language">لغة الصوت</string>
+    <string name="info_mode">نمط العرض</string>
+    <string name="info_not_available">-</string>
+    <string name="status_ready">يعمل</string>
+    <string name="status_buffering">جاري التحميل</string>
+    <string name="status_error">خطأ</string>
+    <string name="status_idle">متوقف</string>
+
+    <string name="mode_fit">ملاءمة</string>
+    <string name="mode_fill">ملء الشاشة</string>
+    <string name="mode_zoom">تكبير</string>
+
+    <string name="tracks_audio">الصوت</string>
+    <string name="tracks_subtitles">الترجمة</string>
+    <string name="tracks_quality">الجودة</string>
+    <string name="tracks_auto">تلقائي</string>
+    <string name="tracks_empty">لا توجد مسارات متوفرة</string>
+
+    <string name="settings_display">وضع العرض</string>
+    <string name="settings_about">معلومات التطبيق</string>
+    <string name="settings_version">الإصدار</string>
+    <string name="settings_reset">إعادة ضبط التفضيلات المحلية</string>
+    <string name="settings_reset_message">سيتم مسح المفضلة وآخر قناة مشاهدة وتفضيل وضع العرض.</string>
+    <string name="settings_confirm">تأكيد</string>
+    <string name="settings_cancel">إلغاء</string>
+
+    <string name="a11y_play">تشغيل</string>
+    <string name="a11y_pause">إيقاف مؤقت</string>
+    <string name="a11y_next">القناة التالية</string>
+    <string name="a11y_previous">القناة السابقة</string>
+    <string name="a11y_close">إغلاق</string>
+    <string name="a11y_favorite_add">إضافة إلى المفضلة</string>
+    <string name="a11y_favorite_remove">إزالة من المفضلة</string>
+    <string name="a11y_search">بحث</string>
+    <string name="a11y_fullscreen">فتح المشغل الكامل</string>
+    <string name="a11y_more">خيارات</string>
+    <string name="a11y_unlock">إلغاء القفل</string>
+    <string name="a11y_display_mode">تغيير وضع العرض</string>
+    <string name="a11y_open_channel">فتح القناة %1$s</string>
+    <string name="a11y_lock_controls">قفل أدوات التحكم</string>
+    <string name="a11y_player_info">معلومات البث</string>
+    <string name="a11y_select_track">اختيار المسار %1$s</string>
+</resources>

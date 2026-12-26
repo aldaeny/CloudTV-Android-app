@@ -1,0 +1,102 @@
+package co.cloudtv.app
+
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import co.cloudtv.app.data.source.ChannelsCatalog
+import co.cloudtv.app.ui.categories.CategoryScreen
+import co.cloudtv.app.ui.channels.LiveScreen
+import co.cloudtv.app.ui.search.SearchScreen
+import co.cloudtv.app.ui.theme.CloudTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Compose UI tests (instrumented): categories, inline search and the global search
+ * screen. Player behaviour is covered by unit tests and the emulator QA screenshots.
+ */
+@RunWith(AndroidJUnit4::class)
+class CloudUiTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val container: AppContainer by lazy {
+        (ApplicationProvider.getApplicationContext<CloudtvApplication>()).container
+    }
+
+    @Test
+    fun categoryScreenShowsRealTitleCountAndSections() {
+        composeRule.setContent {
+            CloudTheme {
+                CategoryScreen(
+                    container = container,
+                    onOpenCategory = {},
+                    onOpenLastWatched = {},
+                    onOpenFavorites = {},
+                    onOpenSettings = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("category_grid").assertExists()
+        // The catalog ships exactly the user's 17 channels; the sections render from it.
+        assertThat(ChannelsCatalog.channels).hasSize(17)
+        composeRule.onNodeWithText("beIN SPORTS").assertExists()
+        composeRule.onNodeWithText("LaLiga").assertExists()
+        composeRule.onNodeWithText("LaLiga 1").assertExists()
+    }
+
+    @Test
+    fun categoryScreenSearchFiltersSections() {
+        composeRule.setContent {
+            CloudTheme {
+                CategoryScreen(
+                    container = container,
+                    onOpenCategory = {},
+                    onOpenLastWatched = {},
+                    onOpenFavorites = {},
+                    onOpenSettings = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("category_search").performTextInput("zzzz")
+        composeRule.onNodeWithTag("channel_grid").assertDoesNotExist()
+    }
+
+    @Test
+    fun liveScreenChannelSearchFiltersGrid() {
+        composeRule.setContent {
+            CloudTheme {
+                LiveScreen(
+                    container = container,
+                    initialCategoryId = null,
+                    initialChannelId = null,
+                    seed = 0,
+                )
+            }
+        }
+        composeRule.onNodeWithTag("channel_grid").assertExists()
+        composeRule.onNodeWithTag("channel_search").performTextInput("Al Jazeera")
+        composeRule.onNodeWithText("Al Jazeera").assertExists()
+        composeRule.onNodeWithText("beIN SPORTS 8").assertDoesNotExist()
+    }
+
+    @Test
+    fun globalSearchFiltersChannels() {
+        composeRule.setContent {
+            CloudTheme {
+                SearchScreen(container = container, onOpenChannel = {})
+            }
+        }
+        composeRule.onNodeWithTag("global_search").performTextInput("starz")
+        composeRule.onNodeWithText("Starzplay Sports 1").assertExists()
+        composeRule.onNodeWithText("beIN SPORTS 1").assertDoesNotExist()
+    }
+}

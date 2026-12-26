@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cloudtv</string>
+
+    <string name="tab_home">Home</string>
+    <string name="tab_live">Live</string>
+    <string name="tab_sections">Sections</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="tab_search">Search</string>
+
+    <string name="live_title">Live channels</string>
+    <string name="channel_count">%1$d channels</string>
+    <string name="section_channel_count">%1$s • %2$d channels</string>
+
+    <string name="search_hint_section">Section name</string>
+    <string name="search_hint_channel">Search for a channel…</string>
+    <string name="search_hint_global">Search for a channel or section…</string>
+    <string name="search_no_results">No results</string>
+
+    <string name="pill_favorites">Favorites</string>
+    <string name="pill_recent">Recently watched</string>
+    <string name="pill_settings">Settings</string>
+
+    <string name="no_info">No information</string>
+    <string name="favorites_empty">No favorite channels yet</string>
+    <string name="favorites_title">Favorite channels</string>
+    <string name="sections_title">All channels</string>
+    <string name="settings_title">Settings</string>
+
+    <string name="loading_stream">Starting stream…</string>
+    <string name="error_playback">The channel could not be played right now</string>
+    <string name="retry">Retry</string>
+
+    <string name="lock_label">Lock</string>
+    <string name="info_label">Info</string>
+    <string name="fit_label">Aspect</string>
+    <string name="tracks_label">Tracks</string>
+
+    <string name="open_fullscreen">Fullscreen</string>
+    <string name="live_badge">Live</string>
+
+    <string name="info_channel">Channel</string>
+    <string name="info_status">Status</string>
+    <string name="info_resolution">Resolution</string>
+    <string name="info_fps">Frame rate</string>
+    <string name="info_video_codec">Video codec</string>
+    <string name="info_audio_codec">Audio codec</string>
+    <string name="info_audio_language">Audio language</string>
+    <string name="info_mode">Display mode</string>
+    <string name="info_not_available">-</string>
+    <string name="status_ready">Playing</string>
+    <string name="status_buffering">Buffering</string>
+    <string name="status_error">Error</string>
+    <string name="status_idle">Idle</string>
+
+    <string name="mode_fit">Fit</string>
+    <string name="mode_fill">Fill</string>
+    <string name="mode_zoom">Zoom</string>
+
+    <string name="tracks_audio">Audio</string>
+    <string name="tracks_subtitles">Subtitles</string>
+    <string name="tracks_quality">Quality</string>
+    <string name="tracks_auto">Automatic</string>
+    <string name="tracks_empty">No selectable tracks available</string>
+
+    <string name="settings_display">Display mode</string>
+    <string name="settings_about">About the app</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_reset">Reset local preferences</string>
+    <string name="settings_reset_message">This clears favorites, the last watched channel and the display mode preference.</string>
+    <string name="settings_confirm">Confirm</string>
+    <string name="settings_cancel">Cancel</string>
+
+    <string name="a11y_play">Play</string>
+    <string name="a11y_pause">Pause</string>
+    <string name="a11y_next">Next channel</string>
+    <string name="a11y_previous">Previous channel</string>
+    <string name="a11y_close">Close</string>
+    <string name="a11y_favorite_add">Add to favorites</string>
+    <string name="a11y_favorite_remove">Remove from favorites</string>
+    <string name="a11y_search">Search</string>
+    <string name="a11y_fullscreen">Open fullscreen player</string>
+    <string name="a11y_more">Options</string>
+    <string name="a11y_unlock">Unlock controls</string>
+    <string name="a11y_display_mode">Change display mode</string>
+    <string name="a11y_open_channel">Open channel %1$s</string>
+    <string name="a11y_lock_controls">Lock player controls</string>
+    <string name="a11y_player_info">Stream information</string>
+    <string name="a11y_select_track">Select track %1$s</string>
+</resources>

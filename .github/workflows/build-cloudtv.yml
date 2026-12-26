@@ -1,0 +1,146 @@
+name: Cloudtv rebuild build and tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [premium-cloudtv, native-kotlin, main]
+    paths:
+      - "Cloudtv/**"
+      - ".github/workflows/build-cloudtv.yml"
+
+concurrency:
+  group: cloudtv-rebuild-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Android SDK 35 components
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null || true
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME"
+
+      - name: Compile app and tests
+        working-directory: Cloudtv
+        run: |
+          chmod +x gradlew
+          set +e
+          bash ./gradlew --no-daemon --console=plain \
+            :app:compileDebugKotlin \
+            :app:compileDebugUnitTestKotlin \
+            :app:compileDebugAndroidTestKotlin > /tmp/compile.log 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "===== KOTLIN COMPILE ERRORS ====="
+            grep -E "^e: " /tmp/compile.log | head -200 || true
+            echo "===== TAIL ====="
+            tail -50 /tmp/compile.log || true
+            exit "$status"
+          fi
+          echo "Compilation succeeded."
+          grep -E "BUILD SUCCESSFUL|warning:" /tmp/compile.log | head -30 || true
+
+      - name: Run JVM unit tests
+        working-directory: Cloudtv
+        run: |
+          set +e
+          timeout 900 bash ./gradlew --no-daemon --console=plain :app:testDebugUnitTest > /tmp/unit-tests.log 2>&1
+          status=$?
+          echo "===== UNIT TEST OUTPUT (tail) ====="
+          tail -60 /tmp/unit-tests.log || true
+          if [ -d app/build/test-results/testDebugUnitTest ]; then
+            echo "===== UNIT TEST RESULTS ====="
+            grep -H -E "<testsuite |<failure|<error" app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -80 || true
+          fi
+          exit "$status"
+
+      - name: Lint debug
+        working-directory: Cloudtv
+        run: |
+          set +e
+          timeout 900 bash ./gradlew --no-daemon --console=plain :app:lintDebug > /tmp/lint.log 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "===== LINT FAILURE (tail of console) ====="
+            tail -20 /tmp/lint.log || true
+            if [ -f app/build/reports/lint-results-debug.txt ]; then
+              echo "===== LINT ERRORS ====="
+              grep -n -E ": Error:" app/build/reports/lint-results-debug.txt | head -80 || true
+            fi
+            exit "$status"
+          fi
+          echo "Lint passed."
+
+      - name: Assemble debug APK and release outputs
+        working-directory: Cloudtv
+        run: |
+          set +e
+          timeout 1200 bash ./gradlew --no-daemon --console=plain \
+            :app:assembleDebug :app:assembleRelease :app:bundleRelease > /tmp/build.log 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "===== BUILD TAIL ====="
+            tail -30 /tmp/build.log || true
+            echo "===== BUILD FAILURE SUMMARY ====="
+            grep -n -E "What went wrong|> Task .* FAILED|Missing class|Error:|error:|Caused by:" -A 6 /tmp/build.log | head -120 || true
+            exit "$status"
+          fi
+          echo "Debug APK and release outputs built."
+          ls -lh app/build/outputs/apk/debug/app-debug.apk || true
+          ls -lh app/build/outputs/apk/release/ || true
+          ls -lh app/build/outputs/bundle/release/ || true
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cloudtv-5.0.0-debug-apk
+          path: Cloudtv/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload release outputs (unsigned unless signing properties are configured)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cloudtv-5.0.0-release
+          path: |
+            Cloudtv/app/build/outputs/apk/release/*.apk
+            Cloudtv/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudtv-rebuild-reports
+          path: |
+            Cloudtv/app/build/reports/lint-results-debug.html
+            Cloudtv/app/build/reports/lint-results-debug.txt
+            Cloudtv/app/build/reports/tests/
+            Cloudtv/app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14

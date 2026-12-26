@@ -1,0 +1,8 @@
+# Cloudtv native rebuild build outputs
+app/build/
+build/
+.gradle/
+local.properties
+cloudtv-release.properties
+*.jks
+!debug.keystore

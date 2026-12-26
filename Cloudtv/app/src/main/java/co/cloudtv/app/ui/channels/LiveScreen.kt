@@ -1,0 +1,280 @@
+package co.cloudtv.app.ui.channels
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.cloudtv.app.AppContainer
+import co.cloudtv.app.R
+import co.cloudtv.app.data.model.Channel
+import co.cloudtv.app.data.source.ChannelsCatalog
+import co.cloudtv.app.data.source.SearchFilter
+import co.cloudtv.app.player.FullscreenPlayerActivity
+import co.cloudtv.app.player.PlaybackStatus
+import co.cloudtv.app.ui.components.CloudChannelCard
+import co.cloudtv.app.ui.components.CloudEmptyState
+import co.cloudtv.app.ui.components.CloudErrorState
+import co.cloudtv.app.ui.components.CloudFavoriteButton
+import co.cloudtv.app.ui.components.CloudIconButton
+import co.cloudtv.app.ui.components.CloudLoadingState
+import co.cloudtv.app.ui.components.CloudPlayerSurface
+import co.cloudtv.app.ui.components.CloudSearchField
+import co.cloudtv.app.ui.theme.CloudColors
+import co.cloudtv.app.ui.theme.CloudDimensions
+import co.cloudtv.app.ui.theme.CloudShapes
+import co.cloudtv.app.ui.theme.CloudTypography
+import co.cloudtv.app.util.Layout
+
+/**
+ * Reference image 3: the Live screen with the embedded player on top, the current channel
+ * row (favorite, fullscreen, next), the channel search field and the two-column adaptive
+ * channel grid.
+ */
+@Composable
+fun LiveScreen(
+    container: AppContainer,
+    initialCategoryId: String?,
+    initialChannelId: String?,
+    seed: Int,
+) {
+    val context = LocalContext.current
+    val manager = container.playerManager
+    val playerState by manager.state.collectAsStateWithLifecycle()
+    val favorites by container.favorites.ids.collectAsStateWithLifecycle()
+
+    var query by remember { mutableStateOf("") }
+    var selectedCategory by remember(seed) {
+        mutableStateOf(initialCategoryId?.let { ChannelsCatalog.categoryById(it) })
+    }
+    var selectedChannel by remember(seed) {
+        mutableStateOf(
+            initialChannelId?.let { ChannelsCatalog.channelById(it) }
+                ?: selectedCategory?.channels?.firstOrNull()
+                ?: ChannelsCatalog.channelById(container.lastWatched.channelId.value.orEmpty())
+                ?: ChannelsCatalog.channels.firstOrNull(),
+        )
+    }
+
+    LaunchedEffect(selectedChannel?.id) {
+        selectedChannel?.let { channel ->
+            manager.play(channel)
+            container.lastWatched.set(channel.id)
+        }
+    }
+
+    val channelsInCategory = selectedCategory?.channels ?: ChannelsCatalog.channels
+    val visibleChannels = remember(channelsInCategory, query) {
+        SearchFilter.filter(channelsInCategory, query)
+    }
+    val columns = Layout.gridColumns(LocalConfiguration.current.screenWidthDp)
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(CloudColors.ScreenBackground)
+            .statusBarsPadding(),
+    ) {
+        // ---- Embedded player (always the shared app player, real HLS, useController=false)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CloudDimensions.screenPaddingH)
+                .padding(top = CloudDimensions.spaceM)
+                .aspectRatio(16f / 9f)
+                .clip(CloudShapes.player)
+                .testTag("embedded_player"),
+        ) {
+            CloudPlayerSurface(
+                manager = manager,
+                displayMode = playerState.displayMode,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Tap toggles play/pause without opening the default ExoPlayer controller.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .pointerInput(Unit) { detectTapGestures { manager.togglePlayPause() } },
+            )
+            when (playerState.status) {
+                PlaybackStatus.LOADING -> CloudLoadingState(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(CloudColors.PlayerOverlayTop),
+                )
+                PlaybackStatus.BUFFERING -> Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(CloudColors.PlayerOverlayTop),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        color = CloudColors.ActiveRed,
+                        modifier = Modifier.height(CloudDimensions.iconLarge),
+                    )
+                }
+                PlaybackStatus.ERROR -> Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(CloudColors.PlayerOverlayTop)
+                        .testTag("embedded_error"),
+                ) {
+                    CloudErrorState(
+                        message = stringResource(R.string.error_playback),
+                        onRetry = { manager.retry() },
+                    )
+                }
+                else -> Unit
+            }
+        }
+
+        // ---- Current channel row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = CloudDimensions.screenPaddingH,
+                    vertical = CloudDimensions.spaceM,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CloudFavoriteButton(
+                isFavorite = favorites.contains(selectedChannel?.id),
+                onToggle = { selectedChannel?.let { container.favorites.toggle(it.id) } },
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = CloudDimensions.spaceM),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.section_channel_count,
+                        selectedChannel?.category.orEmpty(),
+                        channelsInCategory.size,
+                    ),
+                    style = CloudTypography.count,
+                    color = CloudColors.TextTertiary,
+                )
+                Crossfade(
+                    targetState = selectedChannel?.name.orEmpty(),
+                    label = "channel_name",
+                ) { name ->
+                    Text(
+                        text = name,
+                        style = CloudTypography.displayTitle,
+                        color = CloudColors.TextPrimary,
+                        maxLines = 1,
+                    )
+                }
+            }
+            CloudIconButton(
+                icon = Icons.Rounded.Fullscreen,
+                contentDescription = stringResource(R.string.a11y_fullscreen),
+                onClick = {
+                    selectedChannel?.let {
+                        context.startActivity(FullscreenPlayerActivity.intent(context, it.id))
+                    }
+                },
+                size = 44.dp,
+                testTag = "open_fullscreen",
+            )
+            Spacer(Modifier.width(CloudDimensions.spaceS))
+            CloudIconButton(
+                icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.a11y_next),
+                onClick = {
+                    selectedChannel?.let {
+                        selectedChannel = ChannelsCatalog.nextChannel(it.id)
+                    }
+                },
+                size = 44.dp,
+                testTag = "next_channel",
+            )
+        }
+
+        // ---- Search field
+        Box(
+            Modifier.padding(
+                horizontal = CloudDimensions.screenPaddingH,
+                vertical = CloudDimensions.spaceS,
+            ),
+        ) {
+            CloudSearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.search_hint_channel),
+                testTag = "channel_search",
+            )
+        }
+
+        // ---- Channel grid
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag("channel_grid"),
+            contentPadding = PaddingValues(
+                start = CloudDimensions.screenPaddingH,
+                end = CloudDimensions.screenPaddingH,
+                bottom = CloudDimensions.spaceL,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(CloudDimensions.gridGap),
+            verticalArrangement = Arrangement.spacedBy(CloudDimensions.gridGap),
+        ) {
+            items(visibleChannels, key = { it.id }) { channel ->
+                CloudChannelCard(
+                    channel = channel,
+                    selected = channel.id == selectedChannel?.id,
+                    onClick = { selectedChannel = channel },
+                )
+            }
+            if (visibleChannels.isEmpty()) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                    CloudEmptyState(text = stringResource(R.string.search_no_results))
+                }
+            }
+        }
+    }
+}
+
