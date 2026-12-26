@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,6 +19,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import co.cloudtv.app.data.CatalogError
+import co.cloudtv.app.data.CatalogState
+import co.cloudtv.app.data.QaFixture
 import co.cloudtv.app.player.FitMode
 import co.cloudtv.app.player.PlayerScreen
 import co.cloudtv.app.player.PlayerUiState
@@ -24,9 +28,13 @@ import co.cloudtv.app.player.PlayerError
 import co.cloudtv.app.player.StreamKind
 import co.cloudtv.app.player.TrackChoice
 import co.cloudtv.app.player.VideoInfo
+import co.cloudtv.app.ui.AppUiState
 import co.cloudtv.app.ui.ErrorState
+import co.cloudtv.app.ui.LiveScreen
 import co.cloudtv.app.ui.LoadingState
+import co.cloudtv.app.ui.UiSettings
 import co.cloudtv.app.ui.theme.CloudTvTheme
+import co.cloudtv.app.ui.theme.LocalIsTv
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -322,5 +330,30 @@ class PlayerUiTest {
         }
         assertThat(textExists("Loading CLOUDTV…")).isTrue()
         assertThat(textExists("CLOUDTV")).isTrue()
+    }
+
+    @Test
+    fun tvLiveScreenAutofocusesFirstCategory() {
+        val state = AppUiState(
+            catalog = CatalogState.Ready(QaFixture.catalog()),
+            favorites = emptySet(),
+            settings = UiSettings(),
+        )
+        composeRule.setContent {
+            CloudTvTheme(darkTheme = true) {
+                CompositionLocalProvider(LocalIsTv provides true) {
+                    LiveScreen(
+                        state = state,
+                        onRefresh = {},
+                        onOpenCategory = {},
+                        onOpenFavorites = {},
+                    )
+                }
+            }
+        }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodes(isFocused(), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }

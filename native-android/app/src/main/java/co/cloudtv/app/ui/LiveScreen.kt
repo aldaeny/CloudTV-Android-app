@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -132,12 +133,9 @@ private fun LiveContent(
     onOpenCategory: (String) -> Unit,
     onOpenFavorites: () -> Unit,
 ) {
-    val config = LocalConfiguration.current
     val catalog = catalogState.catalog
     val isTv = LocalIsTv.current
-    val landscape = isTv || config.screenWidthDp > config.screenHeightDp
     val categories = remember(catalog, query) { catalog.categoriesMatching(query) }
-    val columns = gridColumnsForWidthDp(config.screenWidthDp)
     val firstFocus = remember { FocusRequester() }
     var firstCardFocused by remember { mutableStateOf(false) }
 
@@ -152,13 +150,25 @@ private fun LiveContent(
         }
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+        val widthDp = maxWidth.value.toInt()
+        val landscape = isTv || maxWidth > maxHeight
+        val columns = if (landscape) {
+            when {
+                widthDp >= 1400 -> 5
+                widthDp >= 600 -> 4
+                else -> 3
+            }
+        } else {
+            gridColumnsForWidthDp(widthDp)
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             if (landscape) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -284,6 +294,16 @@ private fun LiveContent(
             }
         } else {
             itemsIndexed(categories, key = { _, category -> category.name }) { index, category ->
+                if (isTv && index == 0) {
+                    LaunchedEffect(Unit) {
+                        repeat(12) {
+                            if (!firstCardFocused) {
+                                runCatching { firstFocus.requestFocus() }
+                            }
+                            delay(120)
+                        }
+                    }
+                }
                 CategoryCard(
                     category = category,
                     countText = channelCountLabel(category.channelCount),
@@ -294,6 +314,7 @@ private fun LiveContent(
                     },
                 )
             }
+        }
         }
     }
 }

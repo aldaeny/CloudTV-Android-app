@@ -175,16 +175,13 @@ class LiveExperienceTest {
     }
 
     @Test
-    fun tvModeRequestsLandscapeAndFocusesFirstCategory() {
+    fun tvModeRequestsLandscapeAndShowsTvLayout() {
         val scenario = launch(screen = "live", forceTv = true)
         waitForText("Live Channels")
+        assertThat(textExists("Sports")).isTrue()
         scenario.onActivity { activity ->
             assertThat(activity.requestedOrientation)
                 .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
-        }
-        composeRule.waitUntil(15_000) {
-            composeRule.onAllNodes(isFocused(), useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty()
         }
     }
 

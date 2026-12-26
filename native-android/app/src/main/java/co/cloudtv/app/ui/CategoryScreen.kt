@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -126,20 +127,6 @@ fun CategoryScreen(
         }
     }
 
-    val config = LocalConfiguration.current
-    val landscape = isTv || config.screenWidthDp > config.screenHeightDp
-    val paneWidthDp = if (config.screenWidthDp >= 900) 380 else 280
-    val columns = if (landscape) {
-        gridColumnsForWidthDp((config.screenWidthDp - 32 - paneWidthDp - 14).coerceAtLeast(200))
-    } else {
-        gridColumnsForWidthDp(config.screenWidthDp)
-    }
-    val previewHeight = if (landscape) {
-        if (config.screenWidthDp >= 900) 210.dp else 148.dp
-    } else {
-        minOf((config.screenWidthDp - 32).coerceAtLeast(200) * 9f / 16f, 230f).dp
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -175,125 +162,143 @@ fun CategoryScreen(
             }
         }
 
-        if (catalog == null) {
-            LoadingState(modifier = Modifier.fillMaxSize().weight(1f))
-        } else if (allChannels.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                EmptyState(
-                    icon = Icons.Default.SearchOff,
-                    title = stringResource(R.string.category_empty_title),
-                    message = stringResource(R.string.category_empty_message),
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val widthDp = maxWidth.value.toInt()
+            val heightDp = maxHeight.value.toInt()
+            val landscape = isTv || widthDp > heightDp
+            val paneWidthDp = if (widthDp >= 900) 380 else 280
+            val columns = if (landscape) {
+                gridColumnsForWidthDp((widthDp - 32 - paneWidthDp - 14).coerceAtLeast(200))
+            } else {
+                gridColumnsForWidthDp(widthDp)
             }
-        } else if (landscape) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Column(modifier = Modifier.width(paneWidthDp.dp).fillMaxHeight()) {
-                    CategoryPreview(
-                        categoryName = categoryName,
-                        channel = selectedChannel,
-                        favorite = selectedChannel != null && selectedChannel.id in state.favorites,
-                        showQuality = state.settings.showQualityBadges,
-                        unavailableText = stringResource(R.string.channel_unavailable),
-                        compact = true,
-                        onToggleFavorite = { selectedChannel?.let { onToggleFavorite(it.id) } },
-                        onPlay = { selectedChannel?.let(onPlay) },
-                        modifier = Modifier.fillMaxWidth().height(previewHeight),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    SearchField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = stringResource(R.string.category_search_hint, categoryName),
-                    )
-                }
-                if (filtered.isEmpty()) {
-                    Box(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        EmptyState(
-                            icon = Icons.Default.SearchOff,
-                            title = stringResource(R.string.category_search_empty_title),
-                            message = stringResource(R.string.category_search_empty_message, query.trim()),
-                        )
-                    }
-                } else {
-                    CategoryChannelGrid(
-                        channels = filtered,
-                        selectedChannel = selectedChannel,
-                        favorites = state.favorites,
-                        showQuality = state.settings.showQualityBadges,
-                        isTv = isTv,
-                        selectedFocus = selectedFocus,
-                        columns = columns,
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-                        onSelect = { channel ->
-                            localSelectedId = channel.id
-                            if (channel.isPlayable) onPlay(channel)
-                        },
-                        onToggleFavorite = onToggleFavorite,
-                        onSelectedFocusChanged = { selectedFocused = it },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
+            val previewHeight = if (landscape) {
+                if (widthDp >= 900) 210.dp else 148.dp
+            } else {
+                minOf((widthDp - 32).coerceAtLeast(200) * 9f / 16f, 230f).dp
             }
-        } else {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                CategoryPreview(
-                    categoryName = categoryName,
-                    channel = selectedChannel,
-                    favorite = selectedChannel != null && selectedChannel.id in state.favorites,
-                    showQuality = state.settings.showQualityBadges,
-                    unavailableText = stringResource(R.string.channel_unavailable),
-                    onToggleFavorite = { selectedChannel?.let { onToggleFavorite(it.id) } },
-                    onPlay = { selectedChannel?.let(onPlay) },
-                    modifier = Modifier.fillMaxWidth().height(previewHeight),
-                )
-                Spacer(Modifier.height(10.dp))
-                SearchField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.category_search_hint, categoryName),
-                )
-            }
-            if (filtered.isEmpty()) {
+
+            if (catalog == null) {
+                LoadingState(modifier = Modifier.fillMaxSize())
+            } else if (allChannels.isEmpty()) {
                 Box(
-                    modifier = Modifier.fillMaxSize().weight(1f),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     EmptyState(
                         icon = Icons.Default.SearchOff,
-                        title = stringResource(R.string.category_search_empty_title),
-                        message = stringResource(R.string.category_search_empty_message, query.trim()),
+                        title = stringResource(R.string.category_empty_title),
+                        message = stringResource(R.string.category_empty_message),
                     )
                 }
+            } else if (landscape) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Column(modifier = Modifier.width(paneWidthDp.dp).fillMaxHeight()) {
+                        CategoryPreview(
+                            categoryName = categoryName,
+                            channel = selectedChannel,
+                            favorite = selectedChannel != null && selectedChannel.id in state.favorites,
+                            showQuality = state.settings.showQualityBadges,
+                            unavailableText = stringResource(R.string.channel_unavailable),
+                            compact = true,
+                            onToggleFavorite = { selectedChannel?.let { onToggleFavorite(it.id) } },
+                            onPlay = { selectedChannel?.let(onPlay) },
+                            modifier = Modifier.fillMaxWidth().height(previewHeight),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SearchField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = stringResource(R.string.category_search_hint, categoryName),
+                        )
+                    }
+                    if (filtered.isEmpty()) {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            EmptyState(
+                                icon = Icons.Default.SearchOff,
+                                title = stringResource(R.string.category_search_empty_title),
+                                message = stringResource(R.string.category_search_empty_message, query.trim()),
+                            )
+                        }
+                    } else {
+                        CategoryChannelGrid(
+                            channels = filtered,
+                            selectedChannel = selectedChannel,
+                            favorites = state.favorites,
+                            showQuality = state.settings.showQualityBadges,
+                            isTv = isTv,
+                            selectedFocus = selectedFocus,
+                            columns = columns,
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                            onSelect = { channel ->
+                                localSelectedId = channel.id
+                                if (channel.isPlayable) onPlay(channel)
+                            },
+                            onToggleFavorite = onToggleFavorite,
+                            onSelectedFocusChanged = { selectedFocused = it },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
             } else {
-                CategoryChannelGrid(
-                    channels = filtered,
-                    selectedChannel = selectedChannel,
-                    favorites = state.favorites,
-                    showQuality = state.settings.showQualityBadges,
-                    isTv = isTv,
-                    selectedFocus = selectedFocus,
-                    columns = columns,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
-                    onSelect = { channel ->
-                        localSelectedId = channel.id
-                        if (channel.isPlayable) onPlay(channel)
-                    },
-                    onToggleFavorite = onToggleFavorite,
-                    onSelectedFocusChanged = { selectedFocused = it },
-                    modifier = Modifier.fillMaxSize().weight(1f),
-                )
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        CategoryPreview(
+                            categoryName = categoryName,
+                            channel = selectedChannel,
+                            favorite = selectedChannel != null && selectedChannel.id in state.favorites,
+                            showQuality = state.settings.showQualityBadges,
+                            unavailableText = stringResource(R.string.channel_unavailable),
+                            onToggleFavorite = { selectedChannel?.let { onToggleFavorite(it.id) } },
+                            onPlay = { selectedChannel?.let(onPlay) },
+                            modifier = Modifier.fillMaxWidth().height(previewHeight),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SearchField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = stringResource(R.string.category_search_hint, categoryName),
+                        )
+                    }
+                    if (filtered.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().weight(1f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            EmptyState(
+                                icon = Icons.Default.SearchOff,
+                                title = stringResource(R.string.category_search_empty_title),
+                                message = stringResource(R.string.category_search_empty_message, query.trim()),
+                            )
+                        }
+                    } else {
+                        CategoryChannelGrid(
+                            channels = filtered,
+                            selectedChannel = selectedChannel,
+                            favorites = state.favorites,
+                            showQuality = state.settings.showQualityBadges,
+                            isTv = isTv,
+                            selectedFocus = selectedFocus,
+                            columns = columns,
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
+                            onSelect = { channel ->
+                                localSelectedId = channel.id
+                                if (channel.isPlayable) onPlay(channel)
+                            },
+                            onToggleFavorite = onToggleFavorite,
+                            onSelectedFocusChanged = { selectedFocused = it },
+                            modifier = Modifier.fillMaxSize().weight(1f),
+                        )
+                    }
+                }
             }
         }
     }
