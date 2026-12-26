@@ -74,6 +74,14 @@ fun CloudRoot(
                     FullscreenPlayerActivity.intent(context, channelId, freezeControls = true),
                 )
             }
+            Qa.SCREEN_PLAYER_CLEAN -> {
+                // Controls auto-hide after 4s; the QA script waits, then captures.
+                val channelId = qaChannelId ?: "ch17"
+                ChannelsCatalog.channelById(channelId)?.let { container.playerManager.play(it) }
+                context.startActivity(
+                    FullscreenPlayerActivity.intent(context, channelId, freezeControls = false),
+                )
+            }
             else -> selectedTab = CloudDestination.HOME
         }
     }

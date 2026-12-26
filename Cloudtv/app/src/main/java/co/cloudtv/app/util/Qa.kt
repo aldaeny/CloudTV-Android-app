@@ -18,4 +18,5 @@ object Qa {
     const val SCREEN_SEARCH = "search"
     const val SCREEN_SETTINGS = "settings"
     const val SCREEN_PLAYER = "player"
+    const val SCREEN_PLAYER_CLEAN = "player-clean"
 }

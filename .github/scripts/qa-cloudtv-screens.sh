@@ -60,12 +60,7 @@ capture live-en 20 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" c
 # Fullscreen player with controls frozen (QA freeze is debug-only).
 capture player-controls-en 24 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
 # Clean playback: controls auto-hide after 4s, then only the video remains.
-capture player-clean-en 12 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17
-adb shell am start -n co.cloudtv.app.debug/co.cloudtv.app.player.FullscreenPlayerActivity >/dev/null 2>&1 || \
-  adb shell am start -n co.cloudtv.app.debug/co.cloudtv.app.player.FullscreenPlayerActivity --es co.cloudtv.app.player.CHANNEL_ID ch17 >/dev/null 2>&1
-sleep 8
-adb exec-out screencap -p > "$ROOT/qa/cloudtv-screenshots/player-clean-en.png"
-echo "CAPTURED player-clean-en $(stat -c%s "$ROOT/qa/cloudtv-screenshots/player-clean-en.png") bytes"
+capture player-clean-en 14 --es "$P.screen" player-clean --es "$P.locale" en --es "$P.channel" ch17
 
 echo "===== SCREENSHOT FILES ====="
 ls -lh "$ROOT/qa/cloudtv-screenshots/"
