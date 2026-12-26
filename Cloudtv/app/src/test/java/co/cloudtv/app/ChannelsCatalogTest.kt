@@ -31,7 +31,7 @@ class ChannelsCatalogTest {
         assertThat(byId.getValue("ch17").name).isEqualTo("Al Jazeera")
         assertThat(byId.getValue("ch17").streamUrl)
             .isEqualTo("https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8")
-        assertThat(channels.all { it.streamUrl.startsWith("https://") }).isTrue()
+        channels.forEach { channel -> assertThat(channel.streamUrl).startsWith("https://") }
     }
 
     @Test

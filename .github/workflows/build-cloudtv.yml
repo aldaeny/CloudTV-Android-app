@@ -55,6 +55,9 @@ jobs:
           if [ "$status" -ne 0 ]; then
             echo "===== KOTLIN COMPILE ERRORS ====="
             grep -E "^e: " /tmp/compile.log | head -200 || true
+            # Surface every error as a check annotation so the full list is readable
+            # from the commit checks even when the console excerpt is truncated.
+            grep -E "^e: " /tmp/compile.log | head -200 | sed -E 's|^e: file://[^ ]*/CloudTV-Android-app/([^:]+):([0-9]+):([0-9]+): (.*)$|::error file=\1,line=\2,col=\3::\4|' || true
             echo "===== TAIL ====="
             tail -50 /tmp/compile.log || true
             exit "$status"
