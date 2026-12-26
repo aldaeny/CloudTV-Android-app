@@ -46,7 +46,6 @@ fun CloudPlayerSurface(
                 PlayerView(context).apply {
                     useController = false
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
-                    setKeepContentOnReset(false)
                 }
             },
             update = { view ->

@@ -36,7 +36,6 @@ enum class PlayerErrorKind(@StringRes val messageRes: Int) {
 
             PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW,
             PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
-            PlaybackException.ERROR_CODE_IO_HTTP_NO_DATA,
             -> HTTP
 
             PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
@@ -50,8 +49,6 @@ enum class PlayerErrorKind(@StringRes val messageRes: Int) {
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
-            PlaybackException.ERROR_CODE_PARSING_MANIFEST_EXOPLAYER_NO_SUITABLE_RENDERER,
-            PlaybackException.ERROR_CODE_PARSING_CONTAINER_EXOPLAYER_NO_SUITABLE_RENDERER,
             -> BAD_PLAYLIST
 
             PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
@@ -79,7 +76,7 @@ data class PlayerUiState(
  * player actually reports — nothing is invented.
  */
 data class TrackOption(
-    @C.TrackType val trackType: Int,
+    val trackType: Int,
     val id: String,
     val name: String,
     val isSelected: Boolean,

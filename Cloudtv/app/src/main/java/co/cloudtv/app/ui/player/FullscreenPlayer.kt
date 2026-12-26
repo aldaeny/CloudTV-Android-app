@@ -541,7 +541,7 @@ private fun TracksDialog(
 private fun TrackSection(
     title: String,
     options: List<co.cloudtv.app.player.TrackOption>,
-    @C.TrackType trackType: Int,
+    trackType: Int,
     manager: PlayerManager,
 ) {
     if (options.isEmpty()) return

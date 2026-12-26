@@ -54,7 +54,7 @@ fun CloudFloatingBottomBar(
                 .border(1.dp, CloudColors.BorderSoft, CloudShapes.bottomBar)
                 .padding(horizontal = CloudDimensions.spaceS, vertical = CloudDimensions.spaceS),
         ) {
-            CloudDestination.entries.forEach { destination ->
+            CloudDestination.barItems.forEach { destination ->
                 val selected = currentRoute?.startsWith(destination.route) == true
                 Column(
                     modifier = Modifier

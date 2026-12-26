@@ -7,7 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import co.cloudtv.app.player.FullscreenPlayerActivity
-import co.cloudtv.app.ui.Root
+import co.cloudtv.app.ui.CloudRoot
 import co.cloudtv.app.ui.theme.CloudTheme
 import co.cloudtv.app.util.Qa
 import java.util.Locale
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CloudTheme {
-                Root.CloudRoot(
+                CloudRoot(
                     container = container,
                     qaScreen = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_SCREEN) else null,
                     qaChannelId = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_CHANNEL) else null,

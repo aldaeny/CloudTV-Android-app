@@ -195,7 +195,7 @@ class PlayerManager(
             .build()
     }
 
-    fun clearTrackOverrides(@C.TrackType type: Int) {
+    fun clearTrackOverrides(type: Int) {
         val p = player ?: return
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(type)
