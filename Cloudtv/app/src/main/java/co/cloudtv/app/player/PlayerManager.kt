@@ -1,6 +1,7 @@
 package co.cloudtv.app.player
 
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -9,6 +10,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.model.StreamInfo
@@ -26,6 +28,7 @@ import kotlinx.coroutines.withContext
  * fullscreen player bind to the same instance, so a channel never plays twice in parallel
  * and switching channels cannot leak audio.
  */
+@OptIn(UnstableApi::class)
 class PlayerManager(
     context: Context,
     private val scope: CoroutineScope,

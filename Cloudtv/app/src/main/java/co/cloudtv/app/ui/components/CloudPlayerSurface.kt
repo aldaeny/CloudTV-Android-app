@@ -1,5 +1,6 @@
 package co.cloudtv.app.ui.components
 
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import co.cloudtv.app.player.DisplayMode
@@ -26,6 +28,7 @@ import co.cloudtv.app.ui.theme.CloudShapes
  * [PlayerManager.playerFlow]. Aspect is always preserved: FIT is the default, and only
  * the user switches to FILL/ZOOM through the احتواء control.
  */
+@OptIn(UnstableApi::class)
 @Composable
 fun CloudPlayerSurface(
     manager: PlayerManager,
