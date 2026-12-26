@@ -25,7 +25,7 @@ verified is NOT TESTED, never PASS.
 | Thamanyah 2 | https://stream.cloudtv.co/hls/ch14/index.m3u8 | NOT TESTED | NOT TESTED | NOT TESTED |
 | Thamanyah 3 | https://stream.cloudtv.co/hls/ch15/index.m3u8 | NOT TESTED | NOT TESTED | NOT TESTED |
 | AD SPORT 1 HD | https://stream.cloudtv.co/hls/ch16/index.m3u8 | NOT TESTED | NOT TESTED | NOT TESTED |
-| Al Jazeera | https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8 | HTTP 200, content-type application/vnd.apple.mpegurl (real playlist served) | CI emulator run pending | NOT TESTED (playlist only) |
+| Al Jazeera | https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8 | HTTP 200, content-type application/vnd.apple.mpegurl (real playlist served) | CI emulator run: real video frames decoded and rendered in the embedded and fullscreen player (screenshot evidence, qa-screenshots branch); audio NOT verifiable (emulator starts with -noaudio) | PASS (video; audio unverified) |
 
 Notes:
 
