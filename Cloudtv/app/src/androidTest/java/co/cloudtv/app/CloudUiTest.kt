@@ -50,7 +50,7 @@ class CloudUiTest {
         assertThat(ChannelsCatalog.channels).hasSize(17)
         composeRule.onNodeWithText("beIN SPORTS").assertExists()
         composeRule.onNodeWithText("LaLiga").assertExists()
-        composeRule.onNodeWithText("LaLiga 1").assertExists()
+        composeRule.onNodeWithText("Starzplay Sports").assertExists()
     }
 
     @Test
