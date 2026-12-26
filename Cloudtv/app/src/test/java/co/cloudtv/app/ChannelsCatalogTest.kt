@@ -60,8 +60,9 @@ class ChannelsCatalogTest {
         assertThat(ChannelsCatalog.previousChannel("ch1").id).isEqualTo("ch17")
         assertThat(ChannelsCatalog.nextChannel("ch17").id).isEqualTo("ch1")
         assertThat(ChannelsCatalog.previousChannel("ch17").id).isEqualTo("ch16")
-        // Unknown ids fall back to the first channel instead of crashing.
-        assertThat(ChannelsCatalog.nextChannel("missing").id).isEqualTo("ch1")
+        // Unknown ids fall back to the first channel, then the step applies.
+        assertThat(ChannelsCatalog.nextChannel("missing").id).isEqualTo("ch2")
+        assertThat(ChannelsCatalog.previousChannel("missing").id).isEqualTo("ch17")
     }
 
     @Test
