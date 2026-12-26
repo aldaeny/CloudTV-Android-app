@@ -106,7 +106,7 @@ fun channelCountLabel(count: Int): String =
  * TV/remote-friendly card click handling: one explicit focus target for D-pad/remote navigation,
  * tap handling for touch, center/enter key activation and an accessibility onClick action.
  */
-private fun Modifier.cardClickable(
+internal fun Modifier.cardClickable(
     interactionSource: MutableInteractionSource,
     onClickAction: () -> Unit,
 ): Modifier = this
@@ -219,123 +219,6 @@ fun QualityBadge(text: String, unavailable: Boolean = false, modifier: Modifier 
             style = AppText.badge,
             color = if (unavailable) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
             maxLines = 1,
-        )
-    }
-}
-
-@Composable
-fun CategoryCard(
-    category: Category,
-    countText: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    aspectRatio: Float = 1.12f,
-    onFocusChanged: (Boolean) -> Unit = {},
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.03f else 1f, label = "categoryFocus")
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        modifier = modifier
-            .onFocusChanged { onFocusChanged(it.isFocused) }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .aspectRatio(aspectRatio)
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF20242C), Color(0xFF0D0F13)),
-                )
-            )
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) CloudTvRed else CloudTvOutline,
-                shape = shape,
-            )
-            .cardClickable(interaction, onClick),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(132.dp)
-                .align(Alignment.TopEnd)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(CloudTvRed.copy(alpha = 0.38f), Color.Transparent),
-                    ),
-                    CircleShape,
-                ),
-        )
-        if (!category.artworkLogoUrl.isNullOrBlank()) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current).data(category.artworkLogoUrl).crossfade(true).build(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(88.dp)
-                    .padding(4.dp),
-                loading = { CategoryGlyph() },
-                error = { CategoryGlyph() },
-                success = { SubcomposeAsyncImageContent() },
-            )
-        } else {
-            CategoryGlyph(modifier = Modifier.align(Alignment.Center))
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to Color.Transparent,
-                            0.45f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.90f),
-                        )
-                    )
-                ),
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-        ) {
-            Text(
-                text = category.name,
-                style = AppText.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = countText,
-                style = AppText.caption,
-                color = Color.White.copy(alpha = 0.72f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategoryGlyph(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(72.dp)
-            .clip(CircleShape)
-            .background(CloudTvRed.copy(alpha = 0.16f))
-            .border(1.dp, CloudTvRed.copy(alpha = 0.35f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Default.LiveTv,
-            contentDescription = null,
-            tint = CloudTvRed,
-            modifier = Modifier.size(36.dp),
         )
     }
 }

@@ -40,11 +40,15 @@
     <string name="cd_lock">Lock controls</string>
     <string name="cd_unlock">Tap to unlock</string>
     <string name="cd_channel_quality">Quality %1$s</string>
+    <string name="cd_more">More</string>
+    <string name="cd_quick_play">Play live TV</string>
+    <string name="cd_open_fullscreen">Open fullscreen player</string>
+    <string name="player_rotate">Rotate screen</string>
 
     <string name="live_title">Live Channels</string>
     <string name="live_channel_count">%1$s Channels</string>
     <string name="live_channel_count_one">%1$s Channel</string>
-    <string name="live_category_search_hint">Search categories</string>
+    <string name="live_category_search_hint">Category name</string>
     <string name="live_favorites_shortcut">Favorites</string>
     <string name="live_featured">Featured</string>
     <string name="live_categories_empty_title">No channels available</string>
@@ -63,6 +67,7 @@
     <string name="state_error_unknown_message">CLOUDTV could not reach the content service. Please try again.</string>
 
     <string name="category_search_hint">Search in %1$s</string>
+    <string name="category_search_channels_hint">Search channels or categories</string>
     <string name="category_selected_channel">Selected channel</string>
     <string name="category_unavailable">Stream unavailable</string>
     <string name="category_empty_title">No channels in this category</string>
@@ -71,6 +76,7 @@
     <string name="category_search_empty_message">No channel matches “%1$s” in this category.</string>
 
     <string name="channel_unavailable">Unavailable</string>
+    <string name="channel_no_info">No info available</string>
     <string name="channel_live_badge">LIVE</string>
     <string name="channel_selected">Selected</string>
 
@@ -120,7 +126,7 @@
     <string name="settings_support_title">Support</string>
     <string name="settings_source">Content and streams are provided by the CLOUDTV service.</string>
     <string name="settings_brand">Built for phones, tablets, Android TV and Google TV.</string>
-    <string name="settings_disclaimer">CLOUDTV does not bundle channels. Every channel, logo and stream is loaded live from the CLOUDTV CMS.</string>
+    <string name="settings_disclaimer">CLOUDTV ships the fixed 17-channel live lineup supplied by the service. Channels are streamed over HLS with no bundled content.</string>
 
     <string name="player_live">LIVE</string>
     <string name="player_play">Play</string>

@@ -21,6 +21,12 @@ val CloudTvSurfaceHigh = Color(0xFF1B1E24)
 val CloudTvOutline = Color(0xFF2B2F37)
 val CloudTvTextSecondary = Color(0xFF9A9EA8)
 
+// Reference-screen palette (supplied screenshots): burgundy wash on black for the category
+// screen and dark purple artwork cards for categories/channels.
+val CloudTvBurgundy = Color(0xFF4A1014)
+val CloudTvCardPurple = Color(0xFF2C1B33)
+val CloudTvCardPurpleDeep = Color(0xFF18101E)
+
 val LocalIsTv = staticCompositionLocalOf { false }
 
 private val DarkColors = darkColorScheme(

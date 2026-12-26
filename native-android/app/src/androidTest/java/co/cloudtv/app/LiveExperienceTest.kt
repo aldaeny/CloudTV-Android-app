@@ -70,10 +70,9 @@ class LiveExperienceTest {
             .fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun liveScreenShowsBrandRealCountsAndOpensCategoryDetail() {
+    fun liveScreenShowsRealCountsAndOpensCategoryDetail() {
         launch(screen = "live")
         waitForText("Live Channels")
-        assertThat(textExists("CLOUDTV")).isTrue()
         assertThat(textExists("6 Channels")).isTrue()
         assertThat(textExists("Sports")).isTrue()
         assertThat(textExists("News")).isTrue()
@@ -83,21 +82,17 @@ class LiveExperienceTest {
         assertThat(textExists("1 Channel")).isTrue()
 
         composeRule.onNodeWithText("Sports").performClick()
-        waitForText("SELECTED CHANNEL")
-        assertThat(textExists("Search in Sports")).isTrue()
+        waitForText("Sports One HD")
+        assertThat(textExists("Search channels or categories")).isTrue()
     }
 
     @Test
-    fun categoryDetailShowsPreviewGridSearchFallbackAndSelection() {
+    fun categoryDetailPlaysEmbeddedUpdatesSelectionAndSearch() {
         launch(screen = "category")
-        waitForText("SELECTED CHANNEL")
-        composeRule.onAllNodesWithText("Sports One HD").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("SO").fetchSemanticsNodes().isNotEmpty()
-        assertThat(textExists("Watch Live")).isTrue()
-        assertThat(textExists("Arena Sports 4K")).isTrue()
-        assertThat(textExists("FHD")).isTrue()
-        assertThat(textExists("Unavailable")).isTrue()
-        composeRule.onNodeWithText("Search in Sports").assertExists()
+        waitForText("Sports One HD")
+        assertThat(textExists("Search channels or categories")).isTrue()
+        composeRule.onNodeWithContentDescription("Add Sports One HD to favorites")
+            .assertExists()
 
         composeRule.onNode(hasSetTextAction()).performTextInput("Two")
         waitForText("Sports Two FHD")
@@ -107,14 +102,13 @@ class LiveExperienceTest {
         waitForText("Arena Sports 4K")
         composeRule.onNodeWithText("Arena Sports 4K").performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("Watch Live").fetchSemanticsNodes().isEmpty()
+            composeRule.onAllNodesWithText("Sports One HD").fetchSemanticsNodes().isEmpty()
         }
         composeRule.onAllNodesWithText("Unavailable").onFirst().assertIsDisplayed()
 
-        composeRule.onAllNodesWithContentDescription("Add Arena Sports 4K to favorites")
-            .onFirst().performClick()
+        composeRule.onNodeWithContentDescription("Add Arena Sports 4K to favorites").performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithContentDescription("Remove Arena Sports 4K from favorites")
+            composeRule.onNodeWithContentDescription("Remove Arena Sports 4K from favorites")
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }

@@ -120,6 +120,7 @@ class PlayerActivity : ComponentActivity() {
                     onSelectText = { choice -> selectText(choice) },
                     onShowControls = { showControls() },
                     onHideControls = { hideControls() },
+                    onRotate = { rotateScreen() },
                 )
             }
         }
@@ -315,6 +316,17 @@ class PlayerActivity : ComponentActivity() {
 
     private fun toggleLock() {
         uiState.update { it.copy(locked = !it.locked, controlsVisible = true) }
+    }
+
+    /** Side rotate control: toggles between the landscape reference layout and portrait. */
+    private fun rotateScreen() {
+        requestedOrientation = if (resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
     }
 
     private fun unlock() {

@@ -23,70 +23,65 @@ identity, backend, DNS, hosting, website or database was changed.
 
 ## What this app is
 
-A Live TV–only CLOUDTV experience. **No Xtream Codes, no M3U import, no playlist management, no
-subscription system, no bundled channels**. Every channel, logo, stream URL, category, hero
-slide and site setting is loaded live from the existing CLOUDTV CMS (`channels`, `hero`,
-`site_settings`, `push-register` endpoints). EPG/Replay shortcuts are not shown because the
-verified CMS contract has no EPG or catch-up endpoints.
+A Live TV–only CLOUDTV experience rebuilt on the four supplied reference screenshots.
+**No Xtream Codes, no M3U import, no playlist management, no subscription system**. The content
+source is the fixed 17-channel CLOUDTV dataset (`data/BuiltInCatalog.kt`) supplied by the owner:
+8 beIN SPORTS channels, 2 LaLiga, 2 Starzplay Sports, 3 Thamanyah, 1 AD SPORT and Al Jazeera,
+each streaming HLS. Every channel count shown is real; no logos or artwork are invented
+(see the asset note below).
 
 ### Screens and behaviour
 
-- **Live Channels (main screen)** — official CLOUDTV mark + wordmark, *Live Channels* heading,
-  real active channel count from the CMS, category search, Favorites shortcut, optional
-  *Featured* hero rail when the CMS publishes active slides, and a responsive 2-column category
-  grid (2 on phones, 3 on tablets, 4 on landscape/TV, 5 on very wide TV screens) with CMS artwork (first channel logo of the
-  category) and real channel counts. Categories keep CMS order (first appearance in sorted CMS
-  order); nothing is alphabetised, merged or duplicated. Error, loading, empty and refresh-error
-  states are handled with bounded retry actions.
-- **Category detail** — selected-channel preview card (channel logo/artwork, channel name,
-  category, real quality badge parsed from the CMS name or *Unavailable* when the channel has no
-  stream URL, favorite control, Watch Live action), actual channel count, in-category search and
-  a 2-column channel grid with real CMS logo (monogram fallback when the logo is missing or
-  fails to load), channel name, quality/Unavailable badge and a clear red active selection.
-  Selecting a playable channel updates the selection/preview and starts authorized playback in
-  the single player activity; selecting an unavailable channel updates the preview without
-  launching a player. Returning from the player keeps the list state and highlights the last
-  watched channel.
-- **Search** — searches all active CMS channels by name or category, shows result count,
-  real logos/quality, and favorite toggles.
-- **Favorites** — resolved live from the current CMS catalog in CMS order; channel card grid
-  with remove-favorite control and empty state.
+- **Category screen (reference 01)** — burgundy wash over black, quick-play button, *Live
+  Channels* heading with the real 17-channel count, the ⋯ menu, the category-name search field,
+  three pill shortcuts (Favorites, Settings, Refresh) and a two-column grid of dark purple
+  category tiles with real counts. The reference's EPG/movie pills are replaced with
+  Live-TV actions (the reference geometry is preserved).
+- **Channel screen (reference 02)** — rounded 16:9 **embedded live player** for the selected
+  channel, favorite heart, channel name, fullscreen button and next-channel chevron, the
+  search field, and a two-column grid of purple channel tiles (logo on one side, name and
+  its "no info available" metadata line on the other; the supplied dataset carries no logos
+  or metadata, so honest placeholders are used). Selecting a tile plays it in the embedded
+  player and keeps the grid visible; the fullscreen button opens the premium player.
+- **Search** — searches the fixed lineup by name or category, shows result count, and
+  favorite toggles.
+- **Favorites** — persisted locally, resolved in dataset order.
 - **Settings** — Appearance (Dark / Light / System, English / العربية with RTL recreate),
-  Playback (quality badges), Notifications (FCM opt-in + Android 13 permission flow, blocked
-  guidance), Content (refresh catalog with outcome), About (version, cloudtv.co, support URL
-  from CMS when present, source/brand/disclaimer notes).
+  Playback (quality badges), Notifications (FCM opt-in + Android 13 permission flow), Content
+  (reload of the fixed lineup), About (version, cloudtv.co, support URL, disclaimer).
 - **Premium player** (`PlayerActivity`, single ExoPlayer session):
-  - Portrait: top black bar with close, actual channel name and `LIVE • <resolution> • <fps>`
-    built only from measured values; centered video letterboxed at its original aspect ratio;
-    center Previous / large Play-Pause / Next; bottom Tracks, Fit, Info and Lock controls.
-  - Landscape: minimal overlays over the video using the same controls.
-  - **Tracks**: real audio/subtitle tracks reported by the stream (selection applies
-    `TrackSelectionOverride`; subtitles can be turned off); honest message when the stream
-    reports none.
-  - **Fit**: Fit (original aspect, letterbox), Fill (crop to fill), Stretch (fill screen).
-  - **Info**: channel, category, position in category queue, resolution, frame rate, bitrate,
-    video codec, audio codec and stream type (HLS/DASH/Direct), taken from ExoPlayer track
+  - Landscape (reference 03): black stage with the video letterboxed at its original aspect
+    ratio; centered channel name with the *measured* technical badge underneath
+    (`LIVE • <resolution> • <fps>` built only from Media3 values, "Not reported" when a stream
+    does not expose them); circular close button; Previous / large white Play-Pause / Next;
+    a wide rounded floating bottom panel with Tracks / Fit / Info / Lock; a side rotate control.
+  - Portrait: top black bar with close, channel name and measured badge; center Previous /
+    Play-Pause / Next; bottom Tracks, Fit, Info and Lock controls.
+  - **Clean playback (reference 04)** — controls hide after 4.5s of inactivity, black
+    background, no decorative frame, one tap recovers the controls.
+  - **Tracks**: real audio/subtitle tracks reported by the stream (`TrackSelectionOverride`);
+    honest message when the stream reports none.
+  - **Fit**: Fit (original aspect, letterbox), Fill (crop), Stretch (fill screen).
+  - **Info**: channel, category, position in the category queue, resolution, frame rate,
+    bitrate, video/audio codec and stream type (HLS/DASH/Direct), taken from Media3 track
     metadata; missing facts show *Not reported* instead of invented values.
-  - **Lock**: hides controls and blocks accidental touches; a visible *Tap to unlock* pill
-    (and hardware Back) unlocks.
-  - **Previous / Next**: switches within the same category's playable CMS-ordered queue;
-    remote channel keys (`CHANNEL_UP/DOWN`, `MEDIA_NEXT/PREVIOUS`) and media play/pause keys
-    work as well.
-  - **Lifecycle**: one ExoPlayer instance; previous stream is stopped and cleared before the next
-    starts; one automatic stream-refresh retry on error from the CMS `channels` endpoint (then
-    manual Retry); the player is released on `onStop` (no hidden playback, no ghost audio) and
-    recreated live on return; no PiP and no background playback service.
-  - Immersive full-screen with transient system bars, D-pad focus rings, RTL-aware layout.
+  - **Lock**: hides controls and blocks accidental touches; *Tap to unlock* (or Back) unlocks.
+  - **Previous / Next**: switches within the same category's playable dataset order; remote
+    channel keys and media play/pause keys work as well.
+  - **Lifecycle**: one ExoPlayer instance; previous stream stopped before the next starts; one
+    automatic retry on error then manual Retry; released on `onStop`; no PiP, no background
+    playback service. Immersive full-screen, D-pad focus rings, RTL-aware layout.
 - **Android TV / Google TV** — leanback launcher entry, 320×180 banner generated from the
   official mark, landscape orientation, 10-foot grid columns, automatic first-item focus,
-  visible D-pad focus ring, focus restoration to the selected channel after the player, Back
-  handling, remote channel switching.
+  visible D-pad focus ring, focus restoration after the player, remote channel switching.
 - **Push notifications** — Firebase client identifiers preserved from the published
-  `co.cloudtv.app` app (overridable with Gradle properties/env); opt-in token registration to
-  `POST functions/v1/push-register`; tapping a notification opens the channel in the player.
-  All Firebase calls are wrapped so builds without Play services/Firebase still work.
+  `co.cloudtv.app` app; opt-in token registration; tapping a notification opens the channel
+  in the player (channel ids are the dataset ids, `ch1`…`ch16`, `aljazeera`).
 - **Arabic / English** — default English; complete Arabic strings with RTL layout applied to
   activity contexts (`LocaleManager`), verified in tests and screenshots.
+
+The previous CLOUDTV CMS integration (`data/CloudTvApi.kt`) is kept only for the push
+registration endpoint; the catalog itself no longer comes from the network.
 
 ## Architecture
 

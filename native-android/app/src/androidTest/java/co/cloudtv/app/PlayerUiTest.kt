@@ -347,6 +347,8 @@ class PlayerUiTest {
                         onRefresh = {},
                         onOpenCategory = {},
                         onOpenFavorites = {},
+                        onOpenSettings = {},
+                        onQuickPlay = {},
                     )
                 }
             }

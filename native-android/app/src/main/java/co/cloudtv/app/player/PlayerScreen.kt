@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.media3.common.Player
@@ -110,6 +112,7 @@ fun PlayerScreen(
     onSelectText: (TrackChoice?) -> Unit = {},
     onShowControls: () -> Unit = {},
     onHideControls: () -> Unit = {},
+    onRotate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var landscape by remember { mutableStateOf(false) }
@@ -218,8 +221,22 @@ fun PlayerScreen(
                     onFit = { panel = PlayerPanel.FIT },
                     onInfo = { panel = PlayerPanel.INFO },
                     onLock = onToggleLock,
+                    landscape = landscape,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+                if (landscape) {
+                    PlayerCircleButton(
+                        icon = Icons.Default.ScreenRotation,
+                        contentDescription = stringResource(R.string.player_rotate),
+                        onClick = onRotate,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 12.dp),
+                        size = 42.dp,
+                        iconSize = 22.dp,
+                        background = Color.Black.copy(alpha = 0.45f),
+                    )
+                }
             }
         }
 
@@ -295,30 +312,73 @@ private fun PlayerTopBar(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerCircleButton(
-            icon = Icons.Default.Close,
-            contentDescription = stringResource(R.string.cd_close_player),
-            onClick = onClose,
-            size = 38.dp,
-            iconSize = 20.dp,
-            background = Color.White.copy(alpha = 0.12f),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = state.channelName,
-                style = if (landscape) AppText.rowTitle.copy(fontWeight = FontWeight.Bold) else AppText.playerTitle,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (landscape) {
+            // Reference layout: centered channel name with the measured technical badge
+            // underneath and the circular close button on the far side.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+            ) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = state.channelName,
+                        style = AppText.rowTitle.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = badgeText,
+                        style = AppText.caption2Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                PlayerCircleButton(
+                    icon = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.cd_close_player),
+                    onClick = onClose,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                    background = Color.Black.copy(alpha = 0.55f),
+                )
+            }
+        } else {
+            PlayerCircleButton(
+                icon = Icons.Default.Close,
+                contentDescription = stringResource(R.string.cd_close_player),
+                onClick = onClose,
+                size = 38.dp,
+                iconSize = 20.dp,
+                background = Color.White.copy(alpha = 0.12f),
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = badgeText,
-                style = AppText.caption2Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = state.channelName,
+                    style = AppText.playerTitle,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = badgeText,
+                    style = AppText.caption2Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -350,9 +410,11 @@ private fun PlayerCenterControls(
             icon = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
             contentDescription = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
             onClick = onPlayPause,
-            size = if (landscape) 64.dp else 78.dp,
-            iconSize = if (landscape) 32.dp else 40.dp,
-            background = CloudTvRed,
+            size = if (landscape) 72.dp else 78.dp,
+            iconSize = if (landscape) 34.dp else 40.dp,
+            // Reference control: large white translucent circle with the dark glyph.
+            background = if (landscape) Color.White.copy(alpha = 0.9f) else CloudTvRed,
+            tint = if (landscape) Color(0xFF15161A) else Color.White,
         )
         PlayerCircleButton(
             icon = Icons.Default.SkipNext,
@@ -376,6 +438,7 @@ private fun PlayerCircleButton(
     size: Dp = 48.dp,
     iconSize: Dp = 24.dp,
     background: Color = Color.Black.copy(alpha = 0.5f),
+    tint: Color = Color.White,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -401,7 +464,7 @@ private fun PlayerCircleButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = Color.White.copy(alpha = if (enabled) 1f else 0.4f),
+            tint = tint.copy(alpha = if (enabled) tint.alpha else 0.4f),
             modifier = Modifier.size(iconSize),
         )
     }
@@ -413,41 +476,81 @@ private fun PlayerBottomBar(
     onFit: () -> Unit,
     onInfo: () -> Unit,
     onLock: () -> Unit,
+    landscape: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Color(0xFF08090B))
-            .navigationBarsPadding()
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PlayerBarAction(
-            icon = Icons.Default.Subtitles,
-            label = stringResource(R.string.player_tracks),
-            onClick = onTracks,
-            modifier = Modifier.weight(1f),
-        )
-        PlayerBarAction(
-            icon = Icons.Default.AspectRatio,
-            label = stringResource(R.string.player_fit),
-            onClick = onFit,
-            modifier = Modifier.weight(1f),
-        )
-        PlayerBarAction(
-            icon = Icons.Default.Info,
-            label = stringResource(R.string.player_info),
-            onClick = onInfo,
-            modifier = Modifier.weight(1f),
-        )
-        PlayerBarAction(
-            icon = Icons.Default.Lock,
-            label = stringResource(R.string.player_lock),
-            onClick = onLock,
-            modifier = Modifier.weight(1f),
-        )
+    if (landscape) {
+        // Reference control panel: a wide rounded translucent bar floating above the video.
+        Row(
+            modifier = modifier
+                .padding(start = 56.dp, end = 56.dp, bottom = 24.dp)
+                .clip(RoundedCornerShape(30.dp))
+                .background(Color.Black.copy(alpha = 0.62f))
+                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(30.dp))
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayerBarAction(
+                icon = Icons.Default.Subtitles,
+                label = stringResource(R.string.player_tracks),
+                onClick = onTracks,
+                modifier = Modifier.weight(1f),
+            )
+            PlayerBarAction(
+                icon = Icons.Default.AspectRatio,
+                label = stringResource(R.string.player_fit),
+                onClick = onFit,
+                modifier = Modifier.weight(1f),
+            )
+            PlayerBarAction(
+                icon = Icons.Default.Info,
+                label = stringResource(R.string.player_info),
+                onClick = onInfo,
+                modifier = Modifier.weight(1f),
+            )
+            PlayerBarAction(
+                icon = Icons.Default.Lock,
+                label = stringResource(R.string.player_lock),
+                onClick = onLock,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(Color(0xFF08090B))
+                .navigationBarsPadding()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayerBarAction(
+                icon = Icons.Default.Subtitles,
+                label = stringResource(R.string.player_tracks),
+                onClick = onTracks,
+                modifier = Modifier.weight(1f),
+            )
+            PlayerBarAction(
+                icon = Icons.Default.AspectRatio,
+                label = stringResource(R.string.player_fit),
+                onClick = onFit,
+                modifier = Modifier.weight(1f),
+            )
+            PlayerBarAction(
+                icon = Icons.Default.Info,
+                label = stringResource(R.string.player_info),
+                onClick = onInfo,
+                modifier = Modifier.weight(1f),
+            )
+            PlayerBarAction(
+                icon = Icons.Default.Lock,
+                label = stringResource(R.string.player_lock),
+                onClick = onLock,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

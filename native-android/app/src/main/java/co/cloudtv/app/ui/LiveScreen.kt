@@ -1,7 +1,6 @@
 package co.cloudtv.app.ui
 
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,27 +13,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,30 +50,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.SubcomposeAsyncImage
-import coil.compose.SubcomposeAsyncImageContent
-import coil.request.ImageRequest
 import co.cloudtv.app.R
-import co.cloudtv.app.data.CatalogError
 import co.cloudtv.app.data.CatalogState
-import co.cloudtv.app.data.HeroSlide
+import co.cloudtv.app.data.Channel
+import co.cloudtv.app.data.Category
 import co.cloudtv.app.ui.theme.AppText
-import co.cloudtv.app.ui.theme.CloudTvOutline
+import co.cloudtv.app.ui.theme.CloudTvBurgundy
+import co.cloudtv.app.ui.theme.CloudTvCardPurple
+import co.cloudtv.app.ui.theme.CloudTvCardPurpleDeep
 import co.cloudtv.app.ui.theme.CloudTvRed
 import co.cloudtv.app.ui.theme.LocalIsTv
-import co.cloudtv.app.util.formatCount
 import co.cloudtv.app.util.gridColumnsForWidthDp
 import kotlinx.coroutines.delay
 
@@ -84,6 +81,8 @@ fun LiveScreen(
     onRefresh: () -> Unit,
     onOpenCategory: (String) -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onQuickPlay: (Channel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -96,18 +95,9 @@ fun LiveScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
             ) {
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BrandMark()
-                    Spacer(Modifier.weight(1f))
-                    RefreshIconButton(refreshing = false, onClick = onRefresh)
-                }
                 ErrorState(error = catalogState.error, onRetry = onRefresh)
             }
             is CatalogState.Ready -> LiveContent(
@@ -118,6 +108,8 @@ fun LiveScreen(
                 onRefresh = onRefresh,
                 onOpenCategory = onOpenCategory,
                 onOpenFavorites = onOpenFavorites,
+                onOpenSettings = onOpenSettings,
+                onQuickPlay = onQuickPlay,
             )
         }
     }
@@ -132,6 +124,8 @@ private fun LiveContent(
     onRefresh: () -> Unit,
     onOpenCategory: (String) -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onQuickPlay: (Channel) -> Unit,
 ) {
     val catalog = catalogState.catalog
     val isTv = LocalIsTv.current
@@ -150,7 +144,7 @@ private fun LiveContent(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val widthDp = maxWidth.value.toInt()
         val landscape = isTv || maxWidth > maxHeight
         val columns = if (landscape) {
@@ -164,79 +158,63 @@ private fun LiveContent(
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to CloudTvBurgundy,
+                            0.42f to Color(0xFF1A0A0E),
+                            1f to Color(0xFF08090B),
+                        )
+                    )
+                ),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            if (landscape) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    // Header: quick-play button, live title + real channel count, more menu.
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        BrandMark(markSize = 28.dp)
+                        QuickPlayButton(
+                            channels = catalog.playableChannels,
+                            lastPlayedChannelId = state.lastPlayedChannelId,
+                            onPlay = onQuickPlay,
+                        )
                         Spacer(Modifier.width(14.dp))
-                        Text(
-                            text = stringResource(R.string.live_title),
-                            style = AppText.screenTitle,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        Column(
                             modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        LiveCountRow(catalog.channels.size)
-                        Spacer(Modifier.width(12.dp))
-                        RefreshIconButton(refreshing = catalogState.refreshing, onClick = onRefresh)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        SearchField(
-                            value = query,
-                            onValueChange = onQueryChange,
-                            placeholder = stringResource(R.string.live_category_search_hint),
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (query.isBlank()) {
-                            ShortcutPill(
-                                icon = Icons.Default.Favorite,
-                                label = stringResource(R.string.live_favorites_shortcut),
-                                count = state.favorites.size,
-                                onClick = onOpenFavorites,
+                            horizontalAlignment = Alignment.Start,
+                        ) {
+                            Text(
+                                text = channelCountLabel(catalog.channels.size),
+                                style = AppText.footnote,
+                                color = Color.White.copy(alpha = 0.75f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.live_title),
+                                style = AppText.screenTitle,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        Spacer(Modifier.width(12.dp))
+                        HeaderCircleButton(
+                            icon = Icons.Default.MoreHoriz,
+                            contentDescription = stringResource(R.string.cd_more),
+                            onClick = onOpenSettings,
+                        )
                     }
-                    if (catalogState.error != null) {
-                        Spacer(Modifier.height(10.dp))
-                        RefreshErrorBanner()
-                    }
-                }
-            } else {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BrandMark()
-                        Spacer(Modifier.weight(1f))
-                        RefreshIconButton(refreshing = catalogState.refreshing, onClick = onRefresh)
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(R.string.live_title),
-                        style = AppText.bigTitle,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    LiveCountRow(catalog.channels.size)
                     Spacer(Modifier.height(14.dp))
                     SearchField(
                         value = query,
@@ -247,95 +225,309 @@ private fun LiveContent(
                         Spacer(Modifier.height(10.dp))
                         RefreshErrorBanner()
                     }
-                }
-            }
-        }
-
-        if (query.isBlank() && catalog.heroSlides.isNotEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column {
-                    SectionHeader(
-                        title = stringResource(R.string.live_featured),
-                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-                    )
-                    HeroRail(slides = catalog.heroSlides)
-                }
-            }
-        }
-
-        if (query.isBlank() && !landscape) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    ShortcutPill(
-                        icon = Icons.Default.Favorite,
-                        label = stringResource(R.string.live_favorites_shortcut),
-                        count = state.favorites.size,
-                        onClick = onOpenFavorites,
-                    )
-                }
-            }
-        }
-
-        if (categories.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                if (query.isNotBlank()) {
-                    EmptyState(
-                        icon = Icons.Default.SearchOff,
-                        title = stringResource(R.string.live_category_search_empty_title),
-                        message = stringResource(R.string.live_category_search_empty_message, query.trim()),
-                    )
-                } else {
-                    EmptyState(
-                        icon = Icons.Default.LiveTv,
-                        title = stringResource(R.string.live_categories_empty_title),
-                        message = stringResource(R.string.live_categories_empty_message),
-                    )
-                }
-            }
-        } else {
-            itemsIndexed(categories, key = { _, category -> category.name }) { index, category ->
-                if (isTv && index == 0) {
-                    LaunchedEffect(Unit) {
-                        repeat(12) {
-                            if (!firstCardFocused) {
-                                runCatching { firstFocus.requestFocus() }
-                            }
-                            delay(120)
-                        }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        HeaderPill(
+                            icon = Icons.Default.Favorite,
+                            label = stringResource(R.string.live_favorites_shortcut),
+                            onClick = onOpenFavorites,
+                            modifier = Modifier.weight(1f),
+                        )
+                        HeaderPill(
+                            icon = Icons.Default.Settings,
+                            label = stringResource(R.string.nav_settings),
+                            onClick = onOpenSettings,
+                            modifier = Modifier.weight(1f),
+                        )
+                        HeaderPill(
+                            icon = Icons.Default.Refresh,
+                            label = stringResource(R.string.action_refresh),
+                            onClick = onRefresh,
+                            refreshing = catalogState.refreshing,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
-                CategoryCard(
-                    category = category,
-                    countText = channelCountLabel(category.channelCount),
-                    onClick = { onOpenCategory(category.name) },
-                    modifier = if (isTv && index == 0) Modifier.focusRequester(firstFocus) else Modifier,
-                    aspectRatio = if (landscape) 1.35f else 1.12f,
-                    onFocusChanged = { focused ->
-                        if (index == 0) firstCardFocused = focused
-                    },
-                )
             }
-        }
+
+            if (categories.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    if (query.isNotBlank()) {
+                        EmptyState(
+                            icon = Icons.Default.SearchOff,
+                            title = stringResource(R.string.live_category_search_empty_title),
+                            message = stringResource(R.string.live_category_search_empty_message, query.trim()),
+                        )
+                    } else {
+                        EmptyState(
+                            icon = Icons.Default.LiveTv,
+                            title = stringResource(R.string.live_categories_empty_title),
+                            message = stringResource(R.string.live_categories_empty_message),
+                        )
+                    }
+                }
+            } else {
+                itemsIndexed(categories, key = { _, category -> category.name }) { index, category ->
+                    if (isTv && index == 0) {
+                        LaunchedEffect(Unit) {
+                            repeat(12) {
+                                if (!firstCardFocused) {
+                                    runCatching { firstFocus.requestFocus() }
+                                }
+                                delay(120)
+                            }
+                        }
+                    }
+                    CategoryTile(
+                        category = category,
+                        countText = channelCountLabel(category.channelCount),
+                        onClick = { onOpenCategory(category.name) },
+                        modifier = if (isTv && index == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                        aspectRatio = if (landscape) 1.75f else 1.55f,
+                        onFocusChanged = { focused ->
+                            if (index == 0) firstCardFocused = focused
+                        },
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun LiveCountRow(count: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun QuickPlayButton(
+    channels: List<Channel>,
+    lastPlayedChannelId: String?,
+    onPlay: (Channel) -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Box(
+        modifier = Modifier
+            .size(46.dp)
+            .clip(CircleShape)
+            .background(CloudTvRed)
+            .border(
+                width = if (focused) 2.dp else 0.dp,
+                color = if (focused) Color.White else Color.Transparent,
+                shape = CircleShape,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    val target = channels.firstOrNull { it.id == lastPlayedChannelId }
+                        ?: channels.firstOrNull()
+                    if (target != null) onPlay(target)
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Default.PlayArrow,
+            contentDescription = stringResource(R.string.cd_quick_play),
+            tint = Color.White,
+            modifier = Modifier.size(26.dp),
+        )
+    }
+}
+
+@Composable
+private fun HeaderCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) CloudTvRed else Color.White.copy(alpha = 0.22f),
+                shape = CircleShape,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun HeaderPill(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    refreshing: Boolean = false,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) CloudTvRed else Color.White.copy(alpha = 0.2f),
+                shape = CircleShape,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (refreshing) {
+            androidx.compose.material3.CircularProgressIndicator(
+                color = Color.White,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(17.dp),
+            )
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        Spacer(Modifier.width(7.dp))
+        Text(
+            text = label,
+            style = AppText.rowTitle,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Reference-screen category tile: dark purple artwork card with a monogram placeholder
+ * when no authorized artwork exists, the category name and the real channel count from
+ * the dataset.
+ */
+@Composable
+private fun CategoryTile(
+    category: Category,
+    countText: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    aspectRatio: Float,
+    onFocusChanged: (Boolean) -> Unit = {},
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.03f else 1f, label = "categoryFocus")
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier = modifier
+            .onFocusChanged { onFocusChanged(it.isFocused) }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .aspectRatio(aspectRatio)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(CloudTvCardPurple, CloudTvCardPurpleDeep),
+                )
+            )
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) CloudTvRed else Color.White.copy(alpha = 0.14f),
+                shape = shape,
+            )
+            .cardClickable(interaction, onClick),
+    ) {
         Box(
             modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(CloudTvRed),
+                .size(120.dp)
+                .align(Alignment.TopEnd)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF6D3FA8).copy(alpha = 0.35f), Color.Transparent),
+                    ),
+                    CircleShape,
+                ),
         )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = channelCountLabel(count),
-            style = AppText.footnote,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(64.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF3A2445))
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = category.initials,
+                style = AppText.title3.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                color = Color.White.copy(alpha = 0.9f),
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            0.45f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.82f),
+                        )
+                    )
+                ),
         )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+        ) {
+            Text(
+                text = category.name,
+                style = AppText.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = countText,
+                style = AppText.caption,
+                color = Color.White.copy(alpha = 0.66f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -361,158 +553,7 @@ private fun RefreshErrorBanner() {
         Text(
             text = stringResource(R.string.live_refresh_failed),
             style = AppText.footnote,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = Color.White,
         )
-    }
-}
-
-@Composable
-private fun ShortcutPill(
-    icon: ImageVector,
-    label: String,
-    count: Int,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) CloudTvRed else CloudTvOutline,
-                shape = CircleShape,
-            )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 16.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = CloudTvRed,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = AppText.rowTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
-        if (count > 0) {
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(CloudTvRed)
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    text = formatCount(count),
-                    style = AppText.badge,
-                    color = Color.White,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroRail(slides: List<HeroSlide>) {
-    val context = LocalContext.current
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(slides, key = { it.id }) { slide ->
-            HeroCard(
-                slide = slide,
-                onOpenUrl = { url ->
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeroCard(slide: HeroSlide, onOpenUrl: (String) -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    val enabled = !slide.buttonUrl.isNullOrBlank()
-    Box(
-        modifier = Modifier
-            .width(280.dp)
-            .height(158.dp)
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF23262E), Color(0xFF0D0F13))))
-            .border(1.dp, CloudTvOutline, shape)
-            .clickable(enabled = enabled, role = Role.Button) {
-                slide.buttonUrl?.let(onOpenUrl)
-            },
-    ) {
-        slide.imageUrl?.let { imageUrl ->
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current).data(imageUrl).crossfade(true).build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                loading = {},
-                error = {},
-                success = { SubcomposeAsyncImageContent() },
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to Color.Transparent,
-                            0.45f to Color.Black.copy(alpha = 0.35f),
-                            1f to Color.Black.copy(alpha = 0.9f),
-                        )
-                    )
-                ),
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(14.dp),
-        ) {
-            if (slide.subtitle.isNotBlank()) {
-                Text(
-                    text = slide.subtitle.uppercase(),
-                    style = AppText.caption2Bold,
-                    color = CloudTvRed,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(3.dp))
-            }
-            Text(
-                text = slide.title,
-                style = AppText.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!slide.buttonText.isNullOrBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = slide.buttonText,
-                    style = AppText.caption,
-                    color = Color.White.copy(alpha = 0.8f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
     }
 }

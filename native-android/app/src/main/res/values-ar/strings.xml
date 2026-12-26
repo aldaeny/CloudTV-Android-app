@@ -40,11 +40,15 @@
     <string name="cd_lock">قفل أدوات التحكم</string>
     <string name="cd_unlock">اضغط لإلغاء القفل</string>
     <string name="cd_channel_quality">الجودة %1$s</string>
+    <string name="cd_more">المزيد</string>
+    <string name="cd_quick_play">تشغيل البث المباشر</string>
+    <string name="cd_open_fullscreen">فتح المشغّل بملء الشاشة</string>
+    <string name="player_rotate">تدوير الشاشة</string>
 
     <string name="live_title">القنوات المباشرة</string>
     <string name="live_channel_count">%1$s قناة</string>
     <string name="live_channel_count_one">%1$s قناة</string>
-    <string name="live_category_search_hint">ابحث في الفئات</string>
+    <string name="live_category_search_hint">اسم القسم</string>
     <string name="live_favorites_shortcut">المفضلة</string>
     <string name="live_featured">مميز</string>
     <string name="live_categories_empty_title">لا توجد قنوات متاحة</string>
@@ -63,6 +67,7 @@
     <string name="state_error_unknown_message">تعذّر على CLOUDTV الوصول إلى خدمة المحتوى. حاول مرة أخرى.</string>
 
     <string name="category_search_hint">ابحث في %1$s</string>
+    <string name="category_search_channels_hint">ابحث عن قنوات أو أقسام</string>
     <string name="category_selected_channel">القناة المحددة</string>
     <string name="category_unavailable">البث غير متاح</string>
     <string name="category_empty_title">لا توجد قنوات في هذه الفئة</string>
@@ -71,6 +76,7 @@
     <string name="category_search_empty_message">لا توجد قناة تطابق «%1$s» في هذه الفئة.</string>
 
     <string name="channel_unavailable">غير متاح</string>
+    <string name="channel_no_info">لا توجد معلومات</string>
     <string name="channel_live_badge">مباشر</string>
     <string name="channel_selected">محدد</string>
 
@@ -120,7 +126,7 @@
     <string name="settings_support_title">الدعم</string>
     <string name="settings_source">المحتوى والبث المباشر مقدّمان من خدمة CLOUDTV.</string>
     <string name="settings_brand">مصمّم للهواتف والأجهزة اللوحية و Android TV و Google TV.</string>
-    <string name="settings_disclaimer">لا يتضمن CLOUDTV قنوات مضمّنة. يتم تحميل كل قناة وشعار وبث مباشرة من نظام إدارة محتوى CLOUDTV.</string>
+    <string name="settings_disclaimer">يتضمن CLOUDTV القنوات الـ17 الثابتة المقدّمة من الخدمة. تُبثّ القنوات عبر HLS دون أي محتوى مضمّن.</string>
 
     <string name="player_live">مباشر</string>
     <string name="player_play">تشغيل</string>

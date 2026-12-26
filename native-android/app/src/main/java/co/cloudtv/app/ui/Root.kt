@@ -154,6 +154,11 @@ fun CloudTvRoot(
                         stack.clear()
                         stack.add(AppScreen.Favorites)
                     },
+                    onOpenSettings = {
+                        stack.clear()
+                        stack.add(AppScreen.Settings)
+                    },
+                    onQuickPlay = { channel -> launchLive(context, channel) },
                 )
                 AppScreen.Search -> SearchScreen(
                     state = state,

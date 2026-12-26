@@ -12,12 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,10 +27,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,14 +48,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,13 +67,19 @@ import co.cloudtv.app.R
 import co.cloudtv.app.data.CatalogState
 import co.cloudtv.app.data.Channel
 import co.cloudtv.app.ui.theme.AppText
-import co.cloudtv.app.ui.theme.CloudTvOutline
+import co.cloudtv.app.ui.theme.CloudTvCardPurple
+import co.cloudtv.app.ui.theme.CloudTvCardPurpleDeep
 import co.cloudtv.app.ui.theme.CloudTvRed
 import co.cloudtv.app.ui.theme.LocalIsTv
-import co.cloudtv.app.util.formatCount
 import co.cloudtv.app.util.gridColumnsForWidthDp
 import kotlinx.coroutines.delay
 
+/**
+ * The channel screen of the reference design: an embedded live player for the selected
+ * channel on top, the current-channel action row, the search field and the two-column
+ * channel grid. Selecting a channel plays it in the embedded player and keeps the grid
+ * visible; the fullscreen button opens the fullscreen player activity.
+ */
 @Composable
 fun CategoryScreen(
     state: AppUiState,
@@ -133,51 +142,71 @@ fun CategoryScreen(
             .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding(),
     ) {
-        Row(
+        // Embedded player for the selected channel.
+        EmbeddedLivePlayer(
+            channel = selectedChannel,
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+
+        // Current-channel row: favorite, name, fullscreen, next channel.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BackButton(onBack)
-            Spacer(Modifier.width(6.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = categoryName,
-                    style = AppText.title3,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val count = category?.channelCount ?: allChannels.size.takeIf { it > 0 }
-                if (count != null) {
-                    Text(
-                        text = channelCountLabel(count),
-                        style = AppText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
+            FavoriteButton(
+                favorite = selectedChannel != null && selectedChannel.id in state.favorites,
+                channelName = selectedChannel?.name ?: "",
+                onToggle = { selectedChannel?.let { onToggleFavorite(it.id) } },
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = selectedChannel?.name ?: categoryName,
+                style = AppText.title3.copy(fontSize = 19.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(10.dp))
+            PlayerCircleAction(
+                icon = Icons.Default.Fullscreen,
+                contentDescription = stringResource(R.string.cd_open_fullscreen),
+                onClick = { selectedChannel?.let(onPlay) },
+                size = 40.dp,
+            )
+            Spacer(Modifier.width(8.dp))
+            PlayerCircleAction(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.cd_next_channel),
+                onClick = {
+                    val playable = allChannels.filter { it.isPlayable }
+                    if (playable.size > 1 && selectedChannel != null) {
+                        val index = playable.indexOfFirst { it.id == selectedChannel.id }
+                        if (index >= 0) {
+                            localSelectedId = playable[(index + 1) % playable.size].id
+                        }
+                    }
+                },
+                size = 40.dp,
+            )
         }
+
+        Spacer(Modifier.height(10.dp))
+        SearchField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = stringResource(R.string.category_search_channels_hint),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
             val widthDp = maxWidth.value.toInt()
-            val heightDp = maxHeight.value.toInt()
-            val landscape = isTv || widthDp > heightDp
-            val paneWidthDp = if (widthDp >= 900) 380 else 280
-            val columns = if (landscape) {
-                gridColumnsForWidthDp((widthDp - 32 - paneWidthDp - 14).coerceAtLeast(200))
-            } else {
-                gridColumnsForWidthDp(widthDp)
-            }
-            val previewHeight = if (landscape) {
-                if (widthDp >= 900) 210.dp else 148.dp
-            } else {
-                minOf((widthDp - 32).coerceAtLeast(200) * 9f / 16f, 230f).dp
-            }
-
+            val columns = gridColumnsForWidthDp(widthDp)
             if (catalog == null) {
                 LoadingState(modifier = Modifier.fillMaxSize())
             } else if (allChannels.isEmpty()) {
@@ -191,111 +220,37 @@ fun CategoryScreen(
                         message = stringResource(R.string.category_empty_message),
                     )
                 }
-            } else if (landscape) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+            } else if (filtered.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(modifier = Modifier.width(paneWidthDp.dp).fillMaxHeight()) {
-                        CategoryPreview(
-                            categoryName = categoryName,
-                            channel = selectedChannel,
-                            favorite = selectedChannel != null && selectedChannel.id in state.favorites,
-                            showQuality = state.settings.showQualityBadges,
-                            unavailableText = stringResource(R.string.channel_unavailable),
-                            compact = true,
-                            onToggleFavorite = { selectedChannel?.let { onToggleFavorite(it.id) } },
-                            onPlay = { selectedChannel?.let(onPlay) },
-                            modifier = Modifier.fillMaxWidth().height(previewHeight),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        SearchField(
-                            value = query,
-                            onValueChange = { query = it },
-                            placeholder = stringResource(R.string.category_search_hint, categoryName),
-                        )
-                    }
-                    if (filtered.isEmpty()) {
-                        Box(
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            EmptyState(
-                                icon = Icons.Default.SearchOff,
-                                title = stringResource(R.string.category_search_empty_title),
-                                message = stringResource(R.string.category_search_empty_message, query.trim()),
-                            )
-                        }
-                    } else {
-                        CategoryChannelGrid(
-                            channels = filtered,
-                            selectedChannel = selectedChannel,
-                            favorites = state.favorites,
-                            showQuality = state.settings.showQualityBadges,
-                            isTv = isTv,
-                            selectedFocus = selectedFocus,
-                            columns = columns,
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-                            onSelect = { channel ->
-                                localSelectedId = channel.id
-                                if (channel.isPlayable) onPlay(channel)
-                            },
-                            onToggleFavorite = onToggleFavorite,
-                            onSelectedFocusChanged = { selectedFocused = it },
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
+                    EmptyState(
+                        icon = Icons.Default.SearchOff,
+                        title = stringResource(R.string.category_search_empty_title),
+                        message = stringResource(R.string.category_search_empty_message, query.trim()),
+                    )
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        CategoryPreview(
-                            categoryName = categoryName,
-                            channel = selectedChannel,
-                            favorite = selectedChannel != null && selectedChannel.id in state.favorites,
-                            showQuality = state.settings.showQualityBadges,
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(filtered, key = { it.id }) { channel ->
+                        val isSelected = selectedChannel?.id == channel.id
+                        ChannelTile(
+                            channel = channel,
+                            selected = isSelected,
                             unavailableText = stringResource(R.string.channel_unavailable),
-                            onToggleFavorite = { selectedChannel?.let { onToggleFavorite(it.id) } },
-                            onPlay = { selectedChannel?.let(onPlay) },
-                            modifier = Modifier.fillMaxWidth().height(previewHeight),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        SearchField(
-                            value = query,
-                            onValueChange = { query = it },
-                            placeholder = stringResource(R.string.category_search_hint, categoryName),
-                        )
-                    }
-                    if (filtered.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().weight(1f),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            EmptyState(
-                                icon = Icons.Default.SearchOff,
-                                title = stringResource(R.string.category_search_empty_title),
-                                message = stringResource(R.string.category_search_empty_message, query.trim()),
-                            )
-                        }
-                    } else {
-                        CategoryChannelGrid(
-                            channels = filtered,
-                            selectedChannel = selectedChannel,
-                            favorites = state.favorites,
-                            showQuality = state.settings.showQualityBadges,
-                            isTv = isTv,
-                            selectedFocus = selectedFocus,
-                            columns = columns,
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
-                            onSelect = { channel ->
-                                localSelectedId = channel.id
-                                if (channel.isPlayable) onPlay(channel)
+                            noInfoText = stringResource(R.string.channel_no_info),
+                            onClick = { localSelectedId = channel.id },
+                            modifier = if (isTv && isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
+                            onFocusChanged = { focused ->
+                                if (isSelected) selectedFocused = focused
                             },
-                            onToggleFavorite = onToggleFavorite,
-                            onSelectedFocusChanged = { selectedFocused = it },
-                            modifier = Modifier.fillMaxSize().weight(1f),
                         )
                     }
                 }
@@ -305,53 +260,16 @@ fun CategoryScreen(
 }
 
 @Composable
-private fun CategoryChannelGrid(
-    channels: List<Channel>,
-    selectedChannel: Channel?,
-    favorites: Set<String>,
-    showQuality: Boolean,
-    isTv: Boolean,
-    selectedFocus: FocusRequester,
-    columns: Int,
-    contentPadding: PaddingValues,
-    onSelect: (Channel) -> Unit,
-    onToggleFavorite: (String) -> Unit,
-    onSelectedFocusChanged: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
+private fun FavoriteButton(
+    favorite: Boolean,
+    channelName: String,
+    onToggle: () -> Unit,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        modifier = modifier,
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(channels, key = { it.id }) { channel ->
-            val isSelected = selectedChannel?.id == channel.id
-            ChannelCard(
-                channel = channel,
-                selected = isSelected,
-                favorite = channel.id in favorites,
-                showQuality = showQuality,
-                unavailableText = stringResource(R.string.channel_unavailable),
-                onClick = { onSelect(channel) },
-                onToggleFavorite = { onToggleFavorite(channel.id) },
-                modifier = if (isTv && isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
-                onFocusChanged = { focused ->
-                    if (isSelected) onSelectedFocusChanged(focused)
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun BackButton(onBack: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(
@@ -363,207 +281,139 @@ private fun BackButton(onBack: () -> Unit) {
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClick = onBack,
+                onClick = onToggle,
             ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.cd_back),
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(22.dp),
+            imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = stringResource(
+                if (favorite) R.string.cd_favorite_remove else R.string.cd_favorite_add,
+                channelName,
+            ),
+            tint = if (favorite) CloudTvRed else MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
 
 @Composable
-private fun CategoryPreview(
-    categoryName: String,
-    channel: Channel?,
-    favorite: Boolean,
-    showQuality: Boolean,
-    unavailableText: String,
-    compact: Boolean = false,
-    onToggleFavorite: () -> Unit,
-    onPlay: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun PlayerCircleAction(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    size: Dp,
 ) {
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF20242C), Color(0xFF0B0D11))))
-            .border(1.dp, CloudTvOutline, shape),
-    ) {
-        if (channel == null) return@Box
-        Box(
-            modifier = Modifier
-                .size(if (compact) 140.dp else 190.dp)
-                .align(Alignment.TopEnd)
-                .background(
-                    Brush.radialGradient(listOf(CloudTvRed.copy(alpha = 0.32f), Color.Transparent)),
-                    CircleShape,
-                ),
-        )
-        ChannelLogo(
-            logoUrl = channel.logoUrl,
-            name = channel.name,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(y = if (compact) (-8).dp else (-16).dp)
-                .size(if (compact) 64.dp else 88.dp),
-            shape = RoundedCornerShape(if (compact) 16.dp else 20.dp),
-            logoPadding = if (compact) 5.dp else 7.dp,
-            fallbackStyle = if (compact) AppText.title2 else AppText.bigTitle,
-            backgroundColor = Color(0xFF0C0E12),
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(12.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (channel.isPlayable) CloudTvRed else Color(0xFF2B2F37))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-        ) {
-            Text(
-                text = stringResource(if (channel.isPlayable) R.string.channel_live_badge else R.string.channel_unavailable),
-                style = AppText.badge,
-                color = if (channel.isPlayable) Color.White else Color.White.copy(alpha = 0.75f),
-                maxLines = 1,
-            )
-        }
-        val heartInteraction = remember { MutableInteractionSource() }
-        val heartFocused by heartInteraction.collectIsFocusedAsState()
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(if (compact) 8.dp else 10.dp)
-                .size(if (compact) 34.dp else 40.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.5f))
-                .border(
-                    width = if (heartFocused) 2.dp else 0.dp,
-                    color = if (heartFocused) CloudTvRed else Color.Transparent,
-                    shape = CircleShape,
-                )
-                .clickable(
-                    interactionSource = heartInteraction,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onToggleFavorite,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                contentDescription = stringResource(
-                    if (favorite) R.string.cd_favorite_remove else R.string.cd_favorite_add,
-                    channel.name,
-                ),
-                tint = if (favorite) CloudTvRed else Color.White,
-                modifier = Modifier.size(if (compact) 17.dp else 20.dp),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to Color.Transparent,
-                            0.42f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.92f),
-                        )
-                    )
-                ),
-        )
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(if (compact) 10.dp else 14.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (!compact) {
-                    Text(
-                        text = stringResource(R.string.category_selected_channel).uppercase(),
-                        style = AppText.caption2Bold,
-                        color = Color.White.copy(alpha = 0.62f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                }
-                Text(
-                    text = channel.name,
-                    style = if (compact) AppText.playerTitle else AppText.title3,
-                    color = Color.White,
-                    maxLines = if (compact) 1 else 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = categoryName,
-                        style = AppText.caption,
-                        color = Color.White.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val quality = if (showQuality) channel.quality?.label else null
-                    if (!channel.isPlayable) {
-                        Spacer(Modifier.width(8.dp))
-                        QualityBadge(unavailableText, unavailable = true)
-                    } else if (quality != null) {
-                        Spacer(Modifier.width(8.dp))
-                        QualityBadge(quality)
-                    }
-                }
-            }
-            if (channel.isPlayable) {
-                Spacer(Modifier.width(10.dp))
-                PreviewWatchButton(onClick = onPlay)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewWatchButton(onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(12.dp)
-    Row(
+    Box(
         modifier = Modifier
-            .clip(shape)
-            .background(if (focused) Color.White else CloudTvRed)
+            .size(size)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(
                 width = if (focused) 2.dp else 0.dp,
                 color = if (focused) CloudTvRed else Color.Transparent,
-                shape = shape,
+                shape = CircleShape,
             )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Default.PlayArrow,
-            contentDescription = null,
-            tint = if (focused) CloudTvRed else Color.White,
-            modifier = Modifier.size(18.dp),
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = stringResource(R.string.action_watch_live),
-            style = AppText.captionMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (focused) CloudTvRed else Color.White,
-            maxLines = 1,
-        )
+    }
+}
+
+/**
+ * Reference-screen channel tile: dark purple card with the channel logo on one side and
+ * the channel name with its metadata line on the other. The selected channel keeps a clear
+ * red highlight.
+ */
+@Composable
+private fun ChannelTile(
+    channel: Channel,
+    selected: Boolean,
+    unavailableText: String,
+    noInfoText: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onFocusChanged: (Boolean) -> Unit = {},
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(16.dp)
+    val borderColor = when {
+        focused -> CloudTvRed
+        selected -> CloudTvRed.copy(alpha = 0.85f)
+        else -> Color.White.copy(alpha = 0.14f)
+    }
+    Box(
+        modifier = modifier
+            .onFocusChanged { onFocusChanged(it.isFocused) }
+            .aspectRatio(1.7f)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        if (selected) Color(0xFF3A1630) else CloudTvCardPurple,
+                        if (selected) Color(0xFF200B1A) else CloudTvCardPurpleDeep,
+                    )
+                )
+            )
+            .border(
+                width = if (focused || selected) 2.dp else 1.dp,
+                color = borderColor,
+                shape = shape,
+            )
+            .semantics { this.selected = selected }
+            .cardClickable(interaction, onClick),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = channel.name,
+                    style = AppText.rowTitle.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(5.dp))
+                if (!channel.isPlayable) {
+                    QualityBadge(unavailableText, unavailable = true)
+                } else {
+                    Text(
+                        text = noInfoText,
+                        style = AppText.caption2,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            ChannelLogo(
+                logoUrl = channel.logoUrl,
+                name = channel.name,
+                modifier = Modifier.size(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                logoPadding = 5.dp,
+                fallbackStyle = AppText.rowTitle,
+                backgroundColor = Color(0xFF231527),
+            )
+        }
     }
 }
