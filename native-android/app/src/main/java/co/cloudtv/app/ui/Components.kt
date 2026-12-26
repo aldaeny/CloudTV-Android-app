@@ -5,6 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -54,11 +56,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -91,6 +101,36 @@ fun channelCountLabel(count: Int): String =
     } else {
         stringResource(R.string.live_channel_count, formatCount(count))
     }
+
+/**
+ * TV/remote-friendly card click handling: one explicit focus target for D-pad/remote navigation,
+ * tap handling for touch, center/enter key activation and an accessibility onClick action.
+ */
+private fun Modifier.cardClickable(
+    interactionSource: MutableInteractionSource,
+    onClickAction: () -> Unit,
+): Modifier = this
+    .pointerInput(onClickAction) {
+        detectTapGestures(onTap = { onClickAction() })
+    }
+    .onKeyEvent { event ->
+        if (event.type == KeyEventType.KeyUp &&
+            (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)
+        ) {
+            onClickAction()
+            true
+        } else {
+            false
+        }
+    }
+    .semantics {
+        role = Role.Button
+        onClick {
+            onClickAction()
+            true
+        }
+    }
+    .focusable(interactionSource = interactionSource, indication = null)
 
 @Composable
 fun BrandMark(
@@ -189,6 +229,7 @@ fun CategoryCard(
     countText: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    aspectRatio: Float = 1.12f,
     onFocusChanged: (Boolean) -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -202,7 +243,7 @@ fun CategoryCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .aspectRatio(1.12f)
+            .aspectRatio(aspectRatio)
             .clip(shape)
             .background(
                 Brush.linearGradient(
@@ -214,12 +255,7 @@ fun CategoryCard(
                 color = if (focused) CloudTvRed else CloudTvOutline,
                 shape = shape,
             )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
+            .cardClickable(interaction, onClick),
     ) {
         Box(
             modifier = Modifier
@@ -338,12 +374,7 @@ fun ChannelCard(
             .background(if (selected) Color(0xFF231015) else MaterialTheme.colorScheme.surface)
             .border(borderWidth, borderColor, shape)
             .semantics { this.selected = selected }
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
+            .cardClickable(interaction, onClick),
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             Box(

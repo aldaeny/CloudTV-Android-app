@@ -309,6 +309,7 @@ private fun LiveContent(
                     countText = channelCountLabel(category.channelCount),
                     onClick = { onOpenCategory(category.name) },
                     modifier = if (isTv && index == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                    aspectRatio = if (landscape) 1.35f else 1.12f,
                     onFocusChanged = { focused ->
                         if (index == 0) firstCardFocused = focused
                     },
