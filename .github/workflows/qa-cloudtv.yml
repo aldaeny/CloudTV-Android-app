@@ -2,10 +2,18 @@ name: Cloudtv rebuild emulator QA screenshots
 
 on:
   workflow_dispatch:
+  push:
+    branches: [premium-cloudtv, main]
+    paths:
+      - "Cloudtv/app/src/main/**"
+      - "Cloudtv/app/src/androidTest/**"
+      - "Cloudtv/app/build.gradle.kts"
+      - ".github/scripts/qa-cloudtv-screens.sh"
+      - ".github/workflows/qa-cloudtv.yml"
   workflow_run:
     workflows: ["Cloudtv rebuild build and tests"]
     types: [completed]
-    branches: [premium-cloudtv]
+    branches: [main, premium-cloudtv]
 
 concurrency:
   group: cloudtv-qa-${{ github.ref }}
