@@ -34,7 +34,7 @@ verified CMS contract has no EPG or catch-up endpoints.
 - **Live Channels (main screen)** — official CLOUDTV mark + wordmark, *Live Channels* heading,
   real active channel count from the CMS, category search, Favorites shortcut, optional
   *Featured* hero rail when the CMS publishes active slides, and a responsive 2-column category
-  grid (2 on phones, 3 on tablets, 4 on TV) with CMS artwork (first channel logo of the
+  grid (2 on phones, 3 on tablets, 4 on landscape/TV, 5 on very wide TV screens) with CMS artwork (first channel logo of the
   category) and real channel counts. Categories keep CMS order (first appearance in sorted CMS
   order); nothing is alphabetised, merged or duplicated. Error, loading, empty and refresh-error
   states are handled with bounded retry actions.
@@ -157,6 +157,11 @@ cd native-android
   `.github/workflows/publish-debug-apk.yml` (stable-signed debug APK + GitHub prerelease).
 - Debug APK release: <https://github.com/aldaeny/CloudTV-Android-app/releases/download/v4.0.0-debug/CLOUDTV-4.0.0-debug.apk>
   (also copied to `/scratchpad/CLOUDTV-4.0.0-debug.apk` in the workspace).
+- Verified CI runs for commit `6915dd4`: build and tests
+  <https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51870654549> (38/38 unit tests,
+  lint, debug/release builds, live API check) and emulator QA
+  <https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51870654470> (24/24 instrumented
+  tests, 10 screenshots).
 - Reports: [`docs/API_INTEGRATION_REPORT.md`](docs/API_INTEGRATION_REPORT.md),
   [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md), [`docs/DESIGN_QA_REPORT.md`](docs/DESIGN_QA_REPORT.md).
 - Screenshots are published in the `qa-screenshots` branch under `screenshots/`:
@@ -183,9 +188,10 @@ notifications).
   exactly one active playback session at a time, as required by the player lifecycle rules.
 - Channel "quality" badges on grids are parsed from CMS channel names (HD/FHD/4K tokens) because
   the CMS channel row has no quality column; the player shows measured decoder facts only.
-- Android TV / Google TV layout was verified in a forced-TV landscape mode on the API 34 phone
-  emulator plus D-pad focus assertions; no physical Android TV or TV emulator image was
-  available in CI.
+- Android TV / Google TV layout was verified in forced-TV landscape mode on the API 34 phone
+  emulator (landscape orientation, compact TV header, measured 4-column grid, red D-pad focus
+  ring on the auto-focused first category) plus a Compose autofocus test; no physical Android TV
+  or TV emulator image was available in CI.
 - Several CLOUDTV CMS stream hosts are only reachable from some networks (documented in the API
   report); playback in the emulator was verified with the public Al Jazeera HLS stream used as
   the QA fixture, while normal launches always use the CMS-provided stream URLs.

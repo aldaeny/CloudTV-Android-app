@@ -33,7 +33,7 @@ emulator.
 
 | Screen | Implemented | Reference match / intentional difference |
 | --- | --- | --- |
-| Live Channels (main) | Official mark + CLOUDTV wordmark, refresh action, **Live Channels** heading, real CMS channel count with red dot, category search field, Favorites shortcut pill with count, optional Featured rail, responsive 2-column category grid (2/3/4 columns by width) with red LiveTv glyph or real CMS artwork, category name and real count, bottom tabs Live/Search/Favorites/Settings | Layout, hierarchy, dark/red palette and card rhythm follow the reference. Category artwork uses the first channel logo supplied by the CMS, or the branded LiveTv glyph when the CMS has no logo/artwork column — no invented images. EPG/Replay tabs are omitted because the CMS exposes no EPG/replay endpoints; Favorites is the only shortcut shown. |
+| Live Channels (main) | Official mark + CLOUDTV wordmark, refresh action, **Live Channels** heading, real CMS channel count with red dot, category search field, Favorites shortcut pill with count, optional Featured rail, responsive 2-column category grid (2/3/4/5 columns by window width and orientation) with red LiveTv glyph or real CMS artwork, category name and real count, bottom tabs Live/Search/Favorites/Settings | Layout, hierarchy, dark/red palette and card rhythm follow the reference. Category artwork uses the first channel logo supplied by the CMS, or the branded LiveTv glyph when the CMS has no logo/artwork column — no invented images. EPG/Replay tabs are omitted because the CMS exposes no EPG/replay endpoints; Favorites is the only shortcut shown. |
 | Category detail | Top bar with back button, category name and real count; preview card with LIVE/Unavailable badge, channel logo tile, favorite heart, selected channel name, category, real quality badge, Watch Live action; in-category search; responsive channel grid with real logo or monogram fallback, channel name, quality/Unavailable badge, red selected border + check, heart button | Matches the reference structure and interactions. The preview is an artwork/logo preview card rather than a second live video decoder so only one playback session exists. Quality badges (HD/FHD/4K) are shown only when the CMS channel name contains that token; unavailable streams are labelled instead of showing invented quality. In landscape/TV the preview and search move to a left pane beside the channel grid. |
 | Portrait player | Black top bar: close, actual channel name, `LIVE • <measured resolution> • <measured fps>`; centered video at original aspect ratio (letterboxed); center Previous / red Play-Pause / Next; bottom black bar with Tracks / Fit / Info / Lock | Matches the reference control layout and typography. Badge values are measured from ExoPlayer (in the emulator QA stream the reported resolution was 240P, not a hardcoded value). Previous/Next are dimmed when no neighbour exists in the category queue. |
 | Landscape player | Minimal gradient top overlay (close, name, badge) and bottom action bar; centered controls; letterboxed video | Matches the reference minimal-overlay approach; no bars or chrome cover the video center. |
@@ -42,7 +42,7 @@ emulator.
 | Info panel | Channel, category, queue position, resolution, frame rate, bitrate, video codec, audio codec, stream kind; missing values show *Not reported* | Reference Info action; nothing fabricated. |
 | Lock | Hides all overlays and blocks taps; shows a visible *Tap to unlock* pill; hardware Back unlocks | Reference Lock action. |
 | Arabic | Full Arabic strings, RTL mirroring (logo right, back arrow mirrored, grid order right-to-left, tabs mirrored) | Verified in `live-ar.png` and `category-ar.png`; Arabic-Indic numerals from the locale formatter are visible (٦ قناة). |
-| Android TV / Google TV layout | Forced landscape, compact header with brand, title, count, search and Favorites in two rows, more grid columns, visible red focus ring, initial D-pad focus | Verified in forced-TV mode on the phone emulator (`live-tv-en.png`); a dedicated Android TV device/emulator was not available in CI (documented limitation). |
+| Android TV / Google TV layout | Forced landscape, compact header with brand, title, count, search and Favorites in rows, measured 4-column grid on TV width, visible red focus ring on the auto-focused first category, shorter landscape cards | Verified in forced-TV mode on the phone emulator (`live-tv-en.png`) and by `tvLiveScreenAutofocusesFirstCategory`; a dedicated Android TV device/emulator was not available in CI (documented limitation). |
 
 ## Visual QA passes
 
@@ -80,6 +80,25 @@ Findings:
 - Added retry-based D-pad focus targeting so the first category/selected channel receives focus
   reliably on TV after layout and after returning from the player.
 
+### Pass 2 (after layout/focus fixes)
+
+- Replaced stale configuration width with measured `BoxWithConstraints` sizing on Live Channels
+  and category detail: TV/landscape now uses 4 columns (5 on very wide screens) and shorter
+  landscape category cards, so all categories fit fully above the bottom bar.
+- Replaced `clickable` on category/channel cards with one explicit focusable interaction (tap,
+  remote center/enter, accessibility onClick) so `FocusRequester` attaches to the card focus
+  node; the final `live-tv-en.png` shows the red focus ring on **Sports**, and the Compose test
+  `tvLiveScreenAutofocusesFirstCategory` passes.
+- Final portrait/landscape player screenshots show real HLS video frames letterboxed at the
+  original aspect ratio with the measured `LIVE • 420P` badge, centered controls and the
+  Tracks/Fit/Info/Lock bar.
+- Final category detail screenshot shows the reduced logo tile clear of the selected-channel
+  text, search field, selected red card border and quality/Unavailable badges.
+- Verified final CI: build run
+  <https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51870654549> and emulator QA run
+  <https://github.com/aldaeny/CloudTV-Android-app/actions/runs/51870654470> (24/24 instrumented
+  tests, 10 screenshots published).
+
 ### Final screenshots
 
 Published on the `qa-screenshots` branch and uploaded as the `cloudtv-native-screenshots` CI
@@ -96,7 +115,7 @@ artifact:
 - <https://raw.githubusercontent.com/aldaeny/CloudTV-Android-app/qa-screenshots/screenshots/player-landscape-en.png> — landscape player
 - <https://raw.githubusercontent.com/aldaeny/CloudTV-Android-app/qa-screenshots/screenshots/live-tv-en.png> — forced TV layout (landscape + focus)
 
-Local copies: `/scratchpad/qa/`.
+Local copies: `/scratchpad/qa-final/` (final pass).
 
 ## Before / after comparison
 

@@ -62,7 +62,7 @@ jobs:
           Signed with the stable debug key stored in the repository so future debug builds install as updates. If an older CLOUDTV debug build signed with a different key is installed, uninstall it once first.
           Package: co.cloudtv.app.debug (versionName 4.0.0-debug; installs alongside the production co.cloudtv.app app).
           Debug QA fixtures (QA_SEED) are debug-only and never used in normal launches.
-          Verified by the 4.0.0 build workflow (unit tests, lint, debug/release assemble, live CLOUDTV API contract check) and the emulator QA workflow (instrumented tests and screenshots).
+          Verified by the 4.0.0 build workflow (38 unit tests, lint, debug/release assemble, live CLOUDTV API contract check — run 51870654549) and the emulator QA workflow (24 instrumented tests and 10 screenshots — run 51870654470).
           Build commit: ${GITHUB_SHA}."
           if gh release view v4.0.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload v4.0.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
