@@ -130,7 +130,7 @@ private fun Modifier.cardClickable(
             true
         }
     }
-    .focusable(interactionSource = interactionSource, indication = null)
+    .focusable(interactionSource = interactionSource)
 
 @Composable
 fun BrandMark(
