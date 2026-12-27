@@ -10,6 +10,8 @@ mkdir -p "$ROOT/qa/cloudtv-screenshots"
 adb shell svc power stayon true >/dev/null 2>&1 || true
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
 cd "$ROOT/Cloudtv" || exit 1
 chmod +x gradlew
@@ -38,13 +40,26 @@ capture() {
   local name="$1"
   local wait_seconds="$2"
   shift 2
+  local target="$ROOT/qa/cloudtv-screenshots/${name}.png"
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   adb shell settings put system user_rotation 0 >/dev/null 2>&1
   adb shell am force-stop co.cloudtv.app.debug >/dev/null 2>&1
   adb shell am start -W -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity "$@" >/dev/null 2>&1
   sleep "$wait_seconds"
-  adb exec-out screencap -p > "$ROOT/qa/cloudtv-screenshots/${name}.png"
-  echo "CAPTURED ${name} $(stat -c%s "$ROOT/qa/cloudtv-screenshots/${name}.png") bytes"
+  adb exec-out screencap -p > "$target"
+  if [ ! -s "$target" ]; then
+    # adb occasionally returns an empty capture (device busy right after a test run);
+    # wake the screen and retry once so a published screenshot is never a 0-byte file.
+    echo "Empty capture for ${name}; waking the device and retrying"
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+    sleep 3
+    adb exec-out screencap -p > "$target"
+  fi
+  if [ ! -s "$target" ]; then
+    echo "WARN: ${name} is still empty"
+  else
+    echo "CAPTURED ${name} $(stat -c%s "$target") bytes"
+  fi
 }
 
 # Lists in Arabic (the reference identity) and English.
