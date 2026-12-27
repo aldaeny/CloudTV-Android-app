@@ -129,21 +129,31 @@ fun CloudCategoryCard(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.42f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = 0.88f),
+                        0f to Color.Transparent,
+                        0.42f to Color.Black.copy(alpha = 0.2f),
+                        0.72f to Color.Black.copy(alpha = 0.72f),
+                        1f to Color.Black.copy(alpha = 0.94f),
                     ),
                 ),
         )
-        // Broadcast marker in the top corner (top-right in the RTL identity).
-        Icon(
-            imageVector = Icons.Rounded.WifiTethering,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.8f),
+        // Broadcast marker in the top corner (top-right in the RTL identity), on a small
+        // dark disc so it stays visible even over light artwork.
+        Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(CloudDimensions.spaceM)
-                .size(20.dp),
-        )
+                .padding(CloudDimensions.spaceS)
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.35f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.WifiTethering,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.92f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
