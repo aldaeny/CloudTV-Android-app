@@ -44,11 +44,10 @@ class CloudUiTest {
             }
         }
         composeRule.onNodeWithTag("category_grid").assertExists()
-        // The catalog ships exactly the user's 17 channels; the sections render from it.
-        assertThat(ChannelsCatalog.channels).hasSize(17)
-        composeRule.onNodeWithText("beIN SPORTS").assertExists()
-        composeRule.onNodeWithText("LaLiga").assertExists()
-        composeRule.onNodeWithText("Starzplay Sports").assertExists()
+        // The grid renders whatever catalog is current (seed or the live CMS catalog,
+        // which may land asynchronously): the first CMS/seed category must be on screen.
+        assertThat(ChannelsCatalog.channels).isNotEmpty()
+        composeRule.onNodeWithText(ChannelsCatalog.categories.first().title).assertExists()
     }
 
     @Test
