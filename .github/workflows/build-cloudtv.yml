@@ -8,6 +8,9 @@ on:
       - "Cloudtv/**"
       - ".github/workflows/build-cloudtv.yml"
 
+permissions:
+  contents: write
+
 concurrency:
   group: cloudtv-rebuild-${{ github.ref }}
   cancel-in-progress: true
@@ -119,7 +122,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Cloudtv-5.0.0-debug-apk
+          name: Cloudtv-5.1.0-debug-apk
           path: Cloudtv/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -128,7 +131,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Cloudtv-5.0.0-release
+          name: Cloudtv-5.1.0-release
           path: |
             Cloudtv/app/build/outputs/apk/release/*.apk
             Cloudtv/app/build/outputs/bundle/release/*.aab
@@ -147,3 +150,36 @@ jobs:
             Cloudtv/app/build/test-results/
           if-no-files-found: warn
           retention-days: 14
+
+  publish-debug-apk:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Cloudtv-5.1.0-debug-apk
+          path: apk
+
+      - name: Publish GitHub prerelease with APK asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK="apk/app-debug.apk"
+          NOTES="CLOUDTV native Android 5.1.0 debug build (Kotlin, Compose, Media3), TV-first.
+          Channels, hero and settings load live from the existing CLOUDTV CMS at every launch — no hardcoded catalog; the verified 17-channel seed is only the offline fallback and seed channel ids are preserved for favorites and push.
+          Category/home screen with the CMS featured banner, real channel count, category search, favorites and settings shortcuts, and the CMS channel logos on every card.
+          Full-screen live player with previous/next, Tracks/Fit/Info/Lock, measured stream facts, bounded auto-recovery, single ExoPlayer session and full release on exit — no background playback.
+          Android TV / Google TV leanback launcher with an official banner, visible D-pad focus on every control, remote media keys, Arabic RTL and English.
+          Signed with the stable debug key in the repository so this debug build installs as an update. Package: co.cloudtv.app.debug (versionName 5.1.0, versionCode 51).
+          Build commit: ${GITHUB_SHA}."
+          if gh release view v5.1.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v5.1.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create v5.1.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "CLOUDTV 5.1.0 - CMS-driven debug APK" --notes "$NOTES" --prerelease
+          fi
+          echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v5.1.0-debug/app-debug.apk"

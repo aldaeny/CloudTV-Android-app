@@ -26,12 +26,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import co.cloudtv.app.R
 import co.cloudtv.app.data.model.Category
 import co.cloudtv.app.data.model.Channel
+import co.cloudtv.app.data.model.HeroSlide
 import co.cloudtv.app.ui.focus.cloudFocus
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
@@ -165,12 +168,22 @@ fun CloudChannelCard(
                 .testTag("logo_${channel.id}"),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Tv,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.size(CloudDimensions.iconLarge),
-            )
+            val logoUrl = channel.logoUrl
+            if (logoUrl != null) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Tv,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.size(CloudDimensions.iconLarge),
+                )
+            }
         }
         Spacer(Modifier.width(CloudDimensions.spaceM))
         Column(Modifier.weight(1f)) {
@@ -187,6 +200,90 @@ fun CloudChannelCard(
                 color = CloudColors.TextTertiary,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/**
+ * Featured banner from the CMS hero slides (the cinematic dynamic hero): the CMS
+ * artwork on brand black with a dark scrim, the slide title and subtitle. Nothing is
+ * drawn when the CMS provides no active slide, and no artwork is invented.
+ */
+@Composable
+fun CloudHeroCard(
+    slide: HeroSlide,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .clip(CloudShapes.categoryCard)
+            .background(CloudColors.CardPurpleDeep)
+            .border(1.dp, CloudColors.BorderSoft, CloudShapes.categoryCard)
+            .cloudFocus(CloudShapes.categoryCard, testTag = "hero_${slide.id}")
+            .clickable(onClick = onClick),
+    ) {
+        val imageUrl = slide.imageUrl
+        if (imageUrl != null) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                CloudColors.CardPurpleHighlight,
+                                CloudColors.CardPurpleBase,
+                                CloudColors.CardPurpleDeep,
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+                        ),
+                    ),
+            )
+        }
+        // Dark scrim so the CMS text stays readable over any artwork.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)),
+                        startY = 220f,
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(CloudDimensions.spaceL),
+        ) {
+            slide.title?.let { title ->
+                Text(
+                    text = title,
+                    style = CloudTypography.displayTitle,
+                    color = CloudColors.TextPrimary,
+                    maxLines = 1,
+                )
+            }
+            slide.subtitle?.let { subtitle ->
+                Spacer(Modifier.height(CloudDimensions.spaceXs))
+                Text(
+                    text = subtitle,
+                    style = CloudTypography.cardSubtitle,
+                    color = CloudColors.TextSecondary,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

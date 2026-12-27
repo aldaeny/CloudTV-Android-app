@@ -29,7 +29,18 @@
 
     <string name="loading_stream">جاري تشغيل القناة…</string>
     <string name="error_playback">تعذر تشغيل القناة حالياً</string>
+    <string name="error_network">تعذر الاتصال بخادم البث</string>
+    <string name="error_timeout">انتهت مهلة الاتصال بالبث</string>
+    <string name="error_unavailable">القناة غير متاحة حالياً</string>
+    <string name="error_bad_stream">تعذر تشغيل المحتوى</string>
+    <string name="error_codec">هذا المحتوى غير مدعوم على هذا الجهاز</string>
+    <string name="error_retrying">جاري استعادة الاتصال…</string>
     <string name="retry">إعادة المحاولة</string>
+
+    <string name="cms_error_offline">تعذر الوصول إلى خدمة CLOUDTV — يتم عرض القنوات المخزنة</string>
+    <string name="cms_error_server">أعادت خدمة CLOUDTV خطأً — يتم عرض القنوات المخزنة</string>
+    <string name="cms_error_invalid">استجابة غير معتادة من خدمة CLOUDTV — يتم عرض القنوات المخزنة</string>
+    <string name="cms_refresh">تحديث القنوات</string>
 
     <string name="lock_label">قفل</string>
     <string name="info_label">معلومات</string>

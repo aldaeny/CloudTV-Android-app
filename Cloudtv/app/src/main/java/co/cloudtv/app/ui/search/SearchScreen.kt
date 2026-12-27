@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.R
 import co.cloudtv.app.data.source.ChannelsCatalog
@@ -44,7 +45,8 @@ fun SearchScreen(
     onOpenChannel: (String) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
-    val results = remember(query) { SearchFilter.filter(ChannelsCatalog.channels, query) }
+    val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
+    val results = SearchFilter.filter(allChannels, query)
     val columns = Layout.gridColumns(LocalConfiguration.current.screenWidthDp)
 
     Column(

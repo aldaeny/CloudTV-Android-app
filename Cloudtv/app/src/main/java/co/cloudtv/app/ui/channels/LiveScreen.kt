@@ -2,7 +2,6 @@ package co.cloudtv.app.ui.channels
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -45,11 +43,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.R
+import co.cloudtv.app.data.CatalogLoad
 import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.data.source.SearchFilter
 import co.cloudtv.app.player.FullscreenPlayerActivity
 import co.cloudtv.app.player.PlaybackStatus
+import co.cloudtv.app.ui.components.CloudCatalogErrorBanner
 import co.cloudtv.app.ui.components.CloudChannelCard
 import co.cloudtv.app.ui.components.CloudEmptyState
 import co.cloudtv.app.ui.components.CloudErrorState
@@ -67,7 +67,8 @@ import co.cloudtv.app.util.Layout
 /**
  * Reference image 3: the Live screen with the embedded player on top, the current channel
  * row (favorite, fullscreen, next), the channel search field and the two-column adaptive
- * channel grid.
+ * channel grid. Channels come from the CLOUDTV CMS (collected from ChannelsCatalog), and
+ * a CMS failure is reported inline while the working catalog stays visible.
  */
 @Composable
 fun LiveScreen(
@@ -80,19 +81,25 @@ fun LiveScreen(
     val manager = container.playerManager
     val playerState by manager.state.collectAsStateWithLifecycle()
     val favorites by container.favorites.ids.collectAsStateWithLifecycle()
+    val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
+    val catalogLoad by container.catalog.load.collectAsStateWithLifecycle()
 
     var query by remember { mutableStateOf("") }
-    var selectedCategory by remember(seed) {
-        mutableStateOf(initialCategoryId?.let { ChannelsCatalog.categoryById(it) })
-    }
-    var selectedChannel by remember(seed) {
+    var selectedCategoryId by remember(seed) { mutableStateOf(initialCategoryId) }
+    var selectedChannelId by remember(seed) {
         mutableStateOf(
-            initialChannelId?.let { ChannelsCatalog.channelById(it) }
-                ?: selectedCategory?.channels?.firstOrNull()
-                ?: ChannelsCatalog.channelById(container.lastWatched.channelId.value.orEmpty())
-                ?: ChannelsCatalog.channels.firstOrNull(),
+            initialChannelId
+                ?: ChannelsCatalog.categoryById(initialCategoryId)?.channels?.firstOrNull()?.id
+                ?: ChannelsCatalog.channelById(container.lastWatched.channelId.value.orEmpty())?.id
+                ?: ChannelsCatalog.channels.firstOrNull()?.id,
         )
     }
+
+    val selectedCategory = selectedCategoryId?.let { ChannelsCatalog.categoryById(it) }
+    val selectedChannel: Channel? =
+        selectedChannelId?.let { ChannelsCatalog.channelById(it) }
+            ?: selectedCategory?.channels?.firstOrNull()
+            ?: allChannels.firstOrNull()
 
     LaunchedEffect(selectedChannel?.id) {
         selectedChannel?.let { channel ->
@@ -101,10 +108,8 @@ fun LiveScreen(
         }
     }
 
-    val channelsInCategory = selectedCategory?.channels ?: ChannelsCatalog.channels
-    val visibleChannels = remember(channelsInCategory, query) {
-        SearchFilter.filter(channelsInCategory, query)
-    }
+    val channelsInCategory = selectedCategory?.channels ?: allChannels
+    val visibleChannels = SearchFilter.filter(channelsInCategory, query)
     val columns = Layout.gridColumns(LocalConfiguration.current.screenWidthDp)
 
     Column(
@@ -139,6 +144,11 @@ fun LiveScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(CloudColors.PlayerOverlayTop),
+                    text = if (playerState.autoRetrying) {
+                        stringResource(R.string.error_retrying)
+                    } else {
+                        stringResource(R.string.loading_stream)
+                    },
                 )
                 PlaybackStatus.BUFFERING -> Box(
                     Modifier
@@ -224,7 +234,7 @@ fun LiveScreen(
                 contentDescription = stringResource(R.string.a11y_next),
                 onClick = {
                     selectedChannel?.let {
-                        selectedChannel = ChannelsCatalog.nextChannel(it.id)
+                        selectedChannelId = ChannelsCatalog.nextChannel(it.id).id
                     }
                 },
                 size = 44.dp,
@@ -262,11 +272,20 @@ fun LiveScreen(
             horizontalArrangement = Arrangement.spacedBy(CloudDimensions.gridGap),
             verticalArrangement = Arrangement.spacedBy(CloudDimensions.gridGap),
         ) {
+            val load = catalogLoad
+            if (load is CatalogLoad.Error) {
+                item(key = "catalog_error", span = { GridItemSpan(maxLineSpan) }) {
+                    CloudCatalogErrorBanner(
+                        kind = load.kind,
+                        onRetry = { container.catalog.refresh() },
+                    )
+                }
+            }
             items(visibleChannels, key = { it.id }) { channel ->
                 CloudChannelCard(
                     channel = channel,
                     selected = channel.id == selectedChannel?.id,
-                    onClick = { selectedChannel = channel },
+                    onClick = { selectedChannelId = channel.id },
                 )
             }
             if (visibleChannels.isEmpty()) {
@@ -277,4 +296,3 @@ fun LiveScreen(
         }
     }
 }
-

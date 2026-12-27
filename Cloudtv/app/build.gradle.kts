@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 fun propOrEnv(name: String, env: String): String? =
@@ -20,9 +21,24 @@ android {
         // The published co.cloudtv.app app ships versionCode 41 (versionName 4.1.0, see the
         // previous native-android build config). Never lower versionCode on an update of the
         // same applicationId, so the clean rebuild resumes above the released build.
-        versionCode = 50
-        versionName = "5.0.0"
+        versionCode = 51
+        versionName = "5.1.0"
         resourceConfigurations += listOf("en", "ar")
+
+        // The existing CLOUDTV CMS gateway and its public publishable key (the same values
+        // the CMS web client ships); overridable per environment without touching code.
+        buildConfigField(
+            "String",
+            "CLOUDTV_API_BASE_URL",
+            "\"${propOrEnv("cloudtv.apiBaseUrl", "CLOUDTV_API_BASE_URL")
+                ?: "https://c--a01aed30-0b20-4beb-b95d-a872f9a32a0b-prod.lovable.cloud/"}\"",
+        )
+        buildConfigField(
+            "String",
+            "CLOUDTV_PUBLISHABLE_KEY",
+            "\"${propOrEnv("cloudtv.publishableKey", "CLOUDTV_PUBLISHABLE_KEY")
+                ?: "sb_publishable_nwuH7oRgN__lqTNehBeiZQ_3ZuF2atT"}\"",
+        )
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
@@ -132,6 +148,8 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

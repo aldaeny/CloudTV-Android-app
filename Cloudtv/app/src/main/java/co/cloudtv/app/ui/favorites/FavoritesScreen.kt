@@ -38,7 +38,8 @@ fun FavoritesScreen(
     onOpenChannel: (String) -> Unit,
 ) {
     val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle()
-    val favoriteChannels = ChannelsCatalog.channels.filter { favoriteIds.contains(it.id) }
+    val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
+    val favoriteChannels = allChannels.filter { favoriteIds.contains(it.id) }
     val columns = Layout.gridColumns(LocalConfiguration.current.screenWidthDp)
 
     LazyVerticalGrid(

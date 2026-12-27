@@ -1,7 +1,10 @@
 package co.cloudtv.app
 
 import android.content.Context
+import co.cloudtv.app.BuildConfig
+import co.cloudtv.app.data.CatalogRepository
 import co.cloudtv.app.data.local.PreferencesRepository
+import co.cloudtv.app.data.remote.CmsApi
 import co.cloudtv.app.data.source.FavoritesLogic
 import co.cloudtv.app.player.DisplayMode
 import co.cloudtv.app.player.PlayerManager
@@ -77,6 +80,8 @@ class AppContainer(
     val playerManager = PlayerManager(context, scope)
     val favorites = FavoritesState(prefs, scope)
     val lastWatched = LastWatchedState(prefs, scope)
+    val cms = CmsApi(BuildConfig.CLOUDTV_API_BASE_URL, BuildConfig.CLOUDTV_PUBLISHABLE_KEY)
+    val catalog = CatalogRepository(cms, scope)
 
     init {
         scope.launch {
@@ -84,6 +89,8 @@ class AppContainer(
                 persisted?.let { playerManager.setDisplayMode(it) }
             }
         }
+        // Channels, hero and settings come from the existing CLOUDTV CMS at launch.
+        scope.launch { catalog.refresh() }
     }
 
     suspend fun resetPreferences() {

@@ -5,8 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.cloudtv.app.R
+import co.cloudtv.app.data.CatalogErrorKind
 import co.cloudtv.app.ui.focus.cloudFocus
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
@@ -107,5 +110,50 @@ fun CloudEmptyState(
         )
         Spacer(Modifier.height(CloudDimensions.spaceM))
         Text(text, style = CloudTypography.cardSubtitle, color = CloudColors.TextTertiary)
+    }
+}
+
+/**
+ * Inline banner shown when the CLOUDTV CMS cannot be reached: the working catalog
+ * stays visible, and the reason plus a D-pad focusable retry control are shown
+ * honestly instead of pretending everything is live.
+ */
+@Composable
+fun CloudCatalogErrorBanner(
+    kind: CatalogErrorKind,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CloudShapes.pill)
+            .background(CloudColors.CardPurpleDeep)
+            .border(1.dp, CloudColors.BorderSoft, CloudShapes.pill)
+            .padding(horizontal = CloudDimensions.spaceM, vertical = CloudDimensions.spaceS),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(
+                when (kind) {
+                    CatalogErrorKind.OFFLINE -> R.string.cms_error_offline
+                    CatalogErrorKind.SERVER -> R.string.cms_error_server
+                    CatalogErrorKind.INVALID_RESPONSE -> R.string.cms_error_invalid
+                },
+            ),
+            style = CloudTypography.cardSubtitle,
+            color = CloudColors.TextSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = stringResource(R.string.retry),
+            style = CloudTypography.pillLabel,
+            color = CloudColors.ActiveRed,
+            modifier = Modifier
+                .clip(CloudShapes.pill)
+                .cloudFocus(CloudShapes.pill, testTag = "catalog_retry")
+                .clickable(onClick = onRetry)
+                .padding(horizontal = CloudDimensions.spaceM, vertical = CloudDimensions.spaceXs),
+        )
     }
 }

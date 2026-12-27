@@ -1,8 +1,9 @@
 package co.cloudtv.app.data.model
 
 /**
- * Core Live TV model. The catalog ships exactly the user-supplied channels; nothing is
- * invented, and there is no VOD or EPG data anywhere in the app.
+ * Core Live TV model. Channel content comes from the CLOUDTV CMS at runtime
+ * (data/CatalogRepository); nothing is invented, and there is no VOD or EPG data
+ * anywhere in the app. [logoAsset] is only set by the built-in seed catalog.
  */
 data class Channel(
     val id: String,
@@ -10,6 +11,8 @@ data class Channel(
     val category: String,
     val streamUrl: String,
     val logoAsset: String? = null,
+    /** Remote logo from the CMS; loaded with Coil, monogram placeholder when absent. */
+    val logoUrl: String? = null,
 )
 
 data class Category(
@@ -19,3 +22,19 @@ data class Category(
 ) {
     val channelCount: Int get() = channels.size
 }
+
+/** One CMS hero slide for the featured banner. Only fields the CMS actually provides. */
+data class HeroSlide(
+    val id: String,
+    val title: String? = null,
+    val subtitle: String? = null,
+    val imageUrl: String? = null,
+    val buttonText: String? = null,
+)
+
+/** Site-wide settings returned by the CMS settings table. */
+data class SiteSettings(
+    val siteName: String? = null,
+    val siteDescription: String? = null,
+    val supportUrl: String? = null,
+)

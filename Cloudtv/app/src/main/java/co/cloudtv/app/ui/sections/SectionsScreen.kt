@@ -21,11 +21,14 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.R
 import co.cloudtv.app.data.source.ChannelsCatalog
@@ -44,6 +47,9 @@ fun SectionsScreen(
     onOpenCategory: (String) -> Unit,
     onOpenChannel: (String) -> Unit,
 ) {
+    val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
+    val categories = remember(allChannels) { ChannelsCatalog.categories }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -65,7 +71,7 @@ fun SectionsScreen(
                 color = CloudColors.TextPrimary,
             )
         }
-        items(ChannelsCatalog.categories, key = { it.id }) { category ->
+        items(categories, key = { it.id }) { category ->
             Column {
                 Row(
                     modifier = Modifier

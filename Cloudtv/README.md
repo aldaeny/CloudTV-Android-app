@@ -1,15 +1,23 @@
-# Cloudtv — Android native rebuild (Live TV only)
+# Cloudtv — Android native rebuild (Live TV, TV-first)
 
-Clean Kotlin + Jetpack Compose + Media3 ExoPlayer rebuild with a visual identity taken
-exclusively from the four reference screenshots (docs/visual-reference-analysis.md).
-The previous website identity is fully discarded; there is no VOD, no EPG, no
+Clean Kotlin + Jetpack Compose + Media3 ExoPlayer rebuild with the CLOUDTV visual identity
+(red/charcoal, embedded player, reference-driven cards). Live TV only: no VOD, no EPG, no
 sign-in, no billing in this app.
 
 - Package: `co.cloudtv.app` (debug builds: `co.cloudtv.app.debug`)
-- versionCode 50 / versionName 5.0.0 — must stay above the published build (the
+- versionCode 51 / versionName 5.1.0 — must stay above the published build (the
   previous shipped configuration was versionCode 41 / 4.1.0); never lower versionCode
-- Channels: exactly the user-supplied 17 Live TV channels (data/source/ChannelsCatalog)
+- Channels: fetched at launch from the existing CLOUDTV CMS (`/functions/v1/channels`,
+  `/functions/v1/hero`, `/rest/v1/site_settings`; base URL and public publishable key are
+  BuildConfig fields overridable by `cloudtv.apiBaseUrl` / `CLOUDTV_API_BASE_URL` and
+  `cloudtv.publishableKey` / `CLOUDTV_PUBLISHABLE_KEY`). Nothing is hardcoded in
+  production: the verified 17-channel seed (data/source/ChannelsCatalog) exists only as
+  the never-empty fallback while the CMS is unreachable, and CMS channels whose stream
+  URL matches a seed channel keep the seed id (`ch1`…`ch17`) so persisted favorites,
+  push intents and QA hooks keep working.
 - Arabic RTL first (forced RTL layout, Arabic + English strings)
+- Android TV / Google TV: leanback launcher entry with an official banner generated
+  from the owner mark, D-pad focus treatment on every control, remote media keys.
 
 ## Build
 

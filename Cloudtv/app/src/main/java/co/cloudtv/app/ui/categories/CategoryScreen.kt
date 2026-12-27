@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -38,12 +37,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.R
+import co.cloudtv.app.data.CatalogLoad
+import co.cloudtv.app.data.model.HeroSlide
 import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.data.source.SearchFilter
 import co.cloudtv.app.ui.components.CloudActionPill
 import co.cloudtv.app.ui.components.CloudBackground
+import co.cloudtv.app.ui.components.CloudCatalogErrorBanner
 import co.cloudtv.app.ui.components.CloudCategoryCard
 import co.cloudtv.app.ui.components.CloudEmptyState
+import co.cloudtv.app.ui.components.CloudHeroCard
 import co.cloudtv.app.ui.components.CloudIconButton
 import co.cloudtv.app.ui.components.CloudSearchField
 import co.cloudtv.app.ui.theme.CloudColors
@@ -55,6 +58,7 @@ import co.cloudtv.app.util.Layout
  * Reference image 4: the categories screen. Burgundy-to-black background, red circular
  * play button with the real live channel count, search pill, three shortcut pills, a
  * two-column (adaptive) grid of rounded category cards and the floating bottom bar.
+ * The CMS hero slide, when the CMS provides one, is shown as the featured banner.
  */
 @Composable
 fun CategoryScreen(
@@ -66,9 +70,15 @@ fun CategoryScreen(
 ) {
     val columns = Layout.gridColumns(LocalConfiguration.current.screenWidthDp)
     var query by remember { mutableStateOf("") }
-    val categories = remember(query) { SearchFilter.filterCategories(ChannelsCatalog.categories, query) }
+    val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
+    val catalogLoad by container.catalog.load.collectAsStateWithLifecycle()
+    val heroSlides by container.catalog.hero.collectAsStateWithLifecycle()
+    val categories = remember(allChannels, query) {
+        SearchFilter.filterCategories(ChannelsCatalog.categories, query)
+    }
     val lastWatchedId by container.lastWatched.channelId.collectAsStateWithLifecycle()
-    val totalCount = ChannelsCatalog.channels.size
+    val totalCount = allChannels.size
+    val hero: HeroSlide? = heroSlides.firstOrNull()
 
     Box(Modifier.fillMaxSize()) {
         CloudBackground()
@@ -93,7 +103,9 @@ fun CategoryScreen(
                         CloudIconButton(
                             icon = Icons.Rounded.PlayArrow,
                             contentDescription = stringResource(R.string.a11y_play),
-                            onClick = { onOpenLastWatched(lastWatchedId ?: ChannelsCatalog.channels.first().id) },
+                            onClick = {
+                                allChannels.firstOrNull()?.let { onOpenLastWatched(it.id) }
+                            },
                             size = CloudDimensions.playCircleSize,
                             iconSize = CloudDimensions.iconPlayer,
                             background = CloudColors.ActiveRed,
@@ -151,6 +163,25 @@ fun CategoryScreen(
                         )
                     }
                     Spacer(Modifier.height(CloudDimensions.spaceS))
+                }
+            }
+            val load = catalogLoad
+            if (load is CatalogLoad.Error) {
+                item(key = "catalog_error", span = { GridItemSpan(maxLineSpan) }) {
+                    CloudCatalogErrorBanner(
+                        kind = load.kind,
+                        onRetry = { container.catalog.refresh() },
+                    )
+                }
+            }
+            if (hero != null) {
+                item(key = "hero_${hero.id}", span = { GridItemSpan(maxLineSpan) }) {
+                    CloudHeroCard(
+                        slide = hero,
+                        onClick = {
+                            allChannels.firstOrNull()?.let(onOpenLastWatched)
+                        },
+                    )
                 }
             }
             items(categories, key = { it.id }) { category ->
