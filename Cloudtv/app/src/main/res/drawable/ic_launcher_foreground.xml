@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive launcher foreground: the owner's own maskable icon artwork
-     (cloudtv.co/icon-maskable-512.png) at its published geometry — pure black
-     square with the red CLOUDTV ribbon centred inside the safe zone. It fills the
-     108dp canvas 1:1, so the launcher mask never crops the ribbon and nothing is
-     rescaled or recomposited here. -->
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/ic_launcher_maskable"
-    android:gravity="fill"
-    android:antialias="true"
-    android:dither="true"
-    android:filter="true" />
+<!-- Adaptive launcher foreground (API 26+): the owner's icon artwork itself
+     (ic_launcher_square, the unmodified 1254x1254 PNG added by the owner) shown as a
+     72dp square centred in the 108dp adaptive canvas. The launcher's visible window is
+     the central 72dp, so the artwork appears exactly as attached — same ribbon size,
+     position and edges — and the pure-black canvas around it continues the artwork's
+     own black background, so the mask only rounds the icon corners. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="72dp"
+        android:height="72dp"
+        android:drawable="@drawable/ic_launcher_square"
+        android:gravity="center" />
+</layer-list>
