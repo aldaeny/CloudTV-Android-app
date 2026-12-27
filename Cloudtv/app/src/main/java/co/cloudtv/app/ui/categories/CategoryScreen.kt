@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,8 +43,9 @@ import co.cloudtv.app.ui.components.CloudBrandHeader
 import co.cloudtv.app.ui.components.CloudCatalogErrorBanner
 import co.cloudtv.app.ui.components.CloudCategoryCard
 import co.cloudtv.app.ui.components.CloudEmptyState
-import co.cloudtv.app.ui.components.CloudHero
+import co.cloudtv.app.ui.components.CloudHeroCarousel
 import co.cloudtv.app.ui.components.CloudIconButton
+import co.cloudtv.app.ui.components.HeroPage
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
 import co.cloudtv.app.ui.theme.CloudTypography
@@ -73,6 +75,26 @@ fun CategoryScreen(
     }
     val totalCount = allChannels.size
     val hero: HeroSlide? = heroSlides.firstOrNull()
+
+    // Owner-supplied posters under assets/hero/ join the CMS hero slide in the quiet
+    // carousel; the folder is optional, so an empty or missing folder is not an error.
+    val context = LocalContext.current
+    val posterAssets = remember {
+        runCatching {
+            context.assets.list("hero")
+                .orEmpty()
+                .filter { it.endsWith(".jpg") || it.endsWith(".jpeg") || it.endsWith(".png") || it.endsWith(".webp") }
+                .sorted()
+        }.getOrDefault(emptyList())
+    }
+    val heroPages = remember(hero, posterAssets) {
+        buildList {
+            hero?.let { add(HeroPage(model = it.imageUrl, title = it.title, subtitle = it.subtitle)) }
+            posterAssets.forEach { asset ->
+                add(HeroPage(model = "file:///android_asset/hero/$asset"))
+            }
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         CloudBackground()
@@ -140,10 +162,10 @@ fun CategoryScreen(
                     }
                 }
             }
-            if (hero != null) {
-                item(key = "hero_${hero.id}", span = { GridItemSpan(maxLineSpan) }) {
-                    CloudHero(
-                        slide = hero,
+            if (heroPages.isNotEmpty()) {
+                item(key = "hero_carousel", span = { GridItemSpan(maxLineSpan) }) {
+                    CloudHeroCarousel(
+                        pages = heroPages,
                         watchLabel = stringResource(R.string.home_watch_now),
                         onWatch = {
                             allChannels.firstOrNull()?.let { onOpenLastWatched(it.id) }

@@ -1,5 +1,8 @@
 package co.cloudtv.app.ui.components
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -23,6 +27,11 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +54,7 @@ import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
 import co.cloudtv.app.ui.theme.CloudShapes
 import co.cloudtv.app.ui.theme.CloudTypography
+import kotlinx.coroutines.delay
 
 /**
  * Category card from reference image 4: wide rounded tile, dark purple gradient with a
@@ -232,52 +242,80 @@ fun CloudBrandHeader(modifier: Modifier = Modifier) {
     }
 }
 
+/** One carousel page: an image model (CMS URL or `file:///android_asset/…`) plus text. */
+data class HeroPage(
+    val model: Any? = null,
+    val title: String? = null,
+    val subtitle: String? = null,
+)
+
+/** The hero rotates its artwork every 10 seconds with a slow, quiet crossfade. */
+private const val HERO_ROTATE_MS = 10_000L
+private const val HERO_FADE_MS = 1500
+
 /**
- * TOD-style featured hero: full-bleed CMS artwork on the brand black with a dark bottom
- * scrim, the slide eyebrow (subtitle) and title, a full-width primary action and a
- * circular options button. The artwork, eyebrow and title come from the CMS only.
+ * TOD-style featured hero as a quiet carousel: full-bleed artwork pages (the CMS hero
+ * slide first, then any owner-supplied posters under assets/hero/) that crossfade every
+ * 10 seconds, under a persistent dark scrim with the page eyebrow/title, a full-width
+ * primary action and a circular options button, plus small dots. Nothing is invented:
+ * pages without text simply show the artwork.
  */
 @Composable
-fun CloudHero(
-    slide: HeroSlide,
+fun CloudHeroCarousel(
+    pages: List<HeroPage>,
     watchLabel: String,
     onWatch: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (pages.isEmpty()) return
+    var index by remember(pages) { mutableStateOf(0) }
+    LaunchedEffect(pages) {
+        while (pages.size > 1) {
+            delay(HERO_ROTATE_MS)
+            index = (index + 1) % pages.size
+        }
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(400.dp)
             .background(CloudColors.CardPurpleDeep)
-            .testTag("hero_${slide.id}"),
+            .testTag("hero_carousel"),
     ) {
-        val imageUrl = slide.imageUrl
-        if (imageUrl != null) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                CloudColors.CardPurpleHighlight,
-                                CloudColors.CardPurpleBase,
-                                CloudColors.CardPurpleDeep,
+        // Only the artwork crossfades, slowly, so the rotation stays quiet.
+        Crossfade(
+            targetState = index.coerceIn(0, pages.lastIndex),
+            animationSpec = tween(durationMillis = HERO_FADE_MS, easing = LinearEasing),
+            label = "hero_carousel_artwork",
+        ) { current ->
+            val page = pages[current]
+            if (page.model != null) {
+                AsyncImage(
+                    model = page.model,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    CloudColors.CardPurpleHighlight,
+                                    CloudColors.CardPurpleBase,
+                                    CloudColors.CardPurpleDeep,
+                                ),
+                                start = Offset(0f, 0f),
+                                end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
                             ),
-                            start = Offset(0f, 0f),
-                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
                         ),
-                    ),
-            )
+                )
+            }
         }
-        // Dark scrim so the CMS text and the action stay readable over any artwork.
+        // Dark scrim so the text and the action stay readable over any artwork.
         Box(
             Modifier
                 .fillMaxSize()
@@ -294,21 +332,29 @@ fun CloudHero(
                 .fillMaxWidth()
                 .padding(CloudDimensions.screenPaddingH),
         ) {
-            slide.subtitle?.let { eyebrow ->
-                Text(
-                    text = eyebrow,
-                    style = CloudTypography.count,
-                    color = CloudColors.TextSecondary,
-                    maxLines = 1,
-                )
-            }
-            slide.title?.let { title ->
-                Text(
-                    text = title,
-                    style = CloudTypography.displayTitle,
-                    color = CloudColors.TextPrimary,
-                    maxLines = 1,
-                )
+            Crossfade(
+                targetState = index.coerceIn(0, pages.lastIndex),
+                animationSpec = tween(durationMillis = HERO_FADE_MS, easing = LinearEasing),
+                label = "hero_carousel_text",
+            ) { current ->
+                Column {
+                    pages[current].subtitle?.let { eyebrow ->
+                        Text(
+                            text = eyebrow,
+                            style = CloudTypography.count,
+                            color = CloudColors.TextSecondary,
+                            maxLines = 1,
+                        )
+                    }
+                    pages[current].title?.let { title ->
+                        Text(
+                            text = title,
+                            style = CloudTypography.displayTitle,
+                            color = CloudColors.TextPrimary,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(CloudDimensions.spaceM))
             Row(
@@ -340,89 +386,21 @@ fun CloudHero(
                     testTag = "hero_more",
                 )
             }
-        }
-    }
-}
-
-/**
- * Featured banner from the CMS hero slides (the cinematic dynamic hero): the CMS
- * artwork on brand black with a dark scrim, the slide title and subtitle. Nothing is
- * drawn when the CMS provides no active slide, and no artwork is invented.
- */
-@Composable
-fun CloudHeroCard(
-    slide: HeroSlide,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(16f / 9f)
-            .clip(CloudShapes.categoryCard)
-            .background(CloudColors.CardPurpleDeep)
-            .border(1.dp, CloudColors.BorderSoft, CloudShapes.categoryCard)
-            .cloudFocus(CloudShapes.categoryCard, testTag = "hero_${slide.id}")
-            .clickable(onClick = onClick),
-    ) {
-        val imageUrl = slide.imageUrl
-        if (imageUrl != null) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                CloudColors.CardPurpleHighlight,
-                                CloudColors.CardPurpleBase,
-                                CloudColors.CardPurpleDeep,
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
-                        ),
-                    ),
-            )
-        }
-        // Dark scrim so the CMS text stays readable over any artwork.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)),
-                        startY = 220f,
-                    ),
-                ),
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(CloudDimensions.spaceL),
-        ) {
-            slide.title?.let { title ->
-                Text(
-                    text = title,
-                    style = CloudTypography.displayTitle,
-                    color = CloudColors.TextPrimary,
-                    maxLines = 1,
-                )
-            }
-            slide.subtitle?.let { subtitle ->
-                Spacer(Modifier.height(CloudDimensions.spaceXs))
-                Text(
-                    text = subtitle,
-                    style = CloudTypography.cardSubtitle,
-                    color = CloudColors.TextSecondary,
-                    maxLines = 1,
-                )
+            if (pages.size > 1) {
+                Spacer(Modifier.height(CloudDimensions.spaceS))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    repeat(pages.size) { dot ->
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (dot == index) CloudColors.ActiveRed else CloudColors.TextTertiary),
+                        )
+                    }
+                }
             }
         }
     }
