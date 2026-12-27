@@ -9,8 +9,9 @@
     <string name="tab_search">البحث</string>
 
     <string name="live_title">القنوات المباشرة</string>
-    <string name="channel_count">%1$d قناة</string>
-    <string name="section_channel_count">%1$s • %2$d قناة</string>
+    <string name="channel_count">%1$s قناة</string>
+    <string name="channel_count_one">قناة واحدة</string>
+    <string name="section_channel_count">%1$s • %2$s قناة</string>
 
     <string name="search_hint_section">اسم القسم</string>
     <string name="search_hint_channel">ابحث عن قناة…</string>

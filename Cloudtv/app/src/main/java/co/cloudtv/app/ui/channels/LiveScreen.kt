@@ -201,7 +201,7 @@ fun LiveScreen(
                     text = stringResource(
                         R.string.section_channel_count,
                         selectedChannel?.category.orEmpty(),
-                        channelsInCategory.size,
+                        channelsInCategory.size.toString(),
                     ),
                     style = CloudTypography.count,
                     color = CloudColors.TextTertiary,

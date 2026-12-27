@@ -43,6 +43,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -58,10 +60,12 @@ import co.cloudtv.app.ui.theme.CloudTypography
 import kotlinx.coroutines.delay
 
 /**
- * Category card from reference image 4: wide rounded tile, dark purple gradient with a
- * soft diagonal sweep, condensed white title with a small play glyph, channel count below
- * and a very faint border. No artwork is drawn: the original per-category artwork is not
- * available as an asset (see docs/assets-manifest.md), so only the gradient sweep is used.
+ * Section card from the owner's home reference: a wide rounded tile backed by the
+ * section's real CMS artwork (the media artwork of the first channel in the section that
+ * has one), a dark scrim at the bottom for legibility, the broadcast marker in the top
+ * corner, and the section name with a small play glyph above its real channel count.
+ * Sections without any CMS artwork keep the dark gradient tile with a soft diagonal
+ * sweep. Nothing is invented: artwork, name and count all come from the CMS catalog.
  */
 @Composable
 fun CloudCategoryCard(
@@ -74,70 +78,98 @@ fun CloudCategoryCard(
             .fillMaxWidth()
             .aspectRatio(16f / 10f)
             .clip(CloudShapes.categoryCard)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        CloudColors.CardPurpleHighlight,
-                        CloudColors.CardPurpleBase,
-                        CloudColors.CardPurpleDeep,
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
-                ),
-            )
+            .background(CloudColors.CardPurpleDeep)
             .border(1.dp, CloudColors.BorderSoft, CloudShapes.categoryCard)
             .cloudFocus(CloudShapes.categoryCard, testTag = "category_${category.id}")
             .clickable(onClick = onClick),
     ) {
-        // Broadcast marker in the top corner, as in the reference sections grid.
-        Icon(
-            imageVector = Icons.Rounded.WifiTethering,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.75f),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(CloudDimensions.spaceM)
-                .size(20.dp),
-        )
-        // Soft diagonal light sweep, standing in for the missing artwork.
+        val artwork = category.artworkUrl
+        if (artwork != null) {
+            AsyncImage(
+                model = artwork,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            // No CMS artwork for this section: dark gradient tile with a soft sweep.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                CloudColors.CardPurpleHighlight,
+                                CloudColors.CardPurpleBase,
+                                CloudColors.CardPurpleDeep,
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+                        ),
+                    ),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0x2BFFFFFF),
+                                Color.Transparent,
+                            ),
+                            start = Offset(0.9f, 0f),
+                            end = Offset(0f, 1.1f),
+                        ),
+                    ),
+            )
+        }
+        // Bottom scrim so the section name and count stay readable over any artwork.
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0x2BFFFFFF),
-                            Color.Transparent,
-                        ),
-                        start = Offset(0.9f, 0f),
-                        end = Offset(0f, 1.1f),
+                    Brush.verticalGradient(
+                        0.42f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.88f),
                     ),
                 ),
+        )
+        // Broadcast marker in the top corner (top-right in the RTL identity).
+        Icon(
+            imageVector = Icons.Rounded.WifiTethering,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.8f),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(CloudDimensions.spaceM)
+                .size(20.dp),
         )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(CloudDimensions.spaceL),
+                .padding(CloudDimensions.spaceM),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = category.title,
-                    style = CloudTypography.cardTitle,
-                    color = CloudColors.TextPrimary,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.width(CloudDimensions.spaceS))
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = null,
                     tint = CloudColors.TextPrimary,
                     modifier = Modifier.size(CloudDimensions.iconSmall),
                 )
+                Spacer(Modifier.width(CloudDimensions.spaceXs))
+                Text(
+                    text = category.title,
+                    style = CloudTypography.cardTitle,
+                    fontWeight = FontWeight.Black,
+                    color = CloudColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Spacer(Modifier.height(CloudDimensions.spaceXs))
             Text(
-                text = stringResource(R.string.channel_count, category.channelCount),
+                text = channelCountLabel(category.channelCount),
                 style = CloudTypography.count,
                 color = CloudColors.TextSecondary,
             )

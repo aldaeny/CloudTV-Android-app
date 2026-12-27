@@ -88,6 +88,38 @@ class ChannelsCatalogTest {
     }
 
     @Test
+    fun `section artwork is the first channel logo of the section, null when none`() {
+        try {
+            ChannelsCatalog.replaceAll(
+                listOf(
+                    Channel("a", "Alpha 1", "Sports", "https://example.com/a.m3u8", logoUrl = null),
+                    Channel(
+                        "b",
+                        "Alpha 2",
+                        "Sports",
+                        "https://example.com/b.m3u8",
+                        logoUrl = "https://example.com/b.png",
+                    ),
+                    Channel(
+                        "c",
+                        "Alpha 3",
+                        "Sports",
+                        "https://example.com/c.m3u8",
+                        logoUrl = "https://example.com/c.png",
+                    ),
+                    Channel("d", "Beta 1", "News", "https://example.com/d.m3u8", logoUrl = null),
+                ),
+            )
+            val sports = ChannelsCatalog.categories.first { it.title == "Sports" }
+            val news = ChannelsCatalog.categories.first { it.title == "News" }
+            assertThat(sports.artworkUrl).isEqualTo("https://example.com/b.png")
+            assertThat(news.artworkUrl).isNull()
+        } finally {
+            ChannelsCatalog.reset()
+        }
+    }
+
+    @Test
     fun `favorites logic toggles and keeps insertion order`() {
         val favorites = FavoritesLogic()
         assertThat(favorites.toggle("ch1")).isTrue()

@@ -135,6 +135,7 @@ object CmsParsers {
                     category = dto.category?.trim().takeUnless { it.isNullOrEmpty() } ?: "General",
                     streamUrl = dto.streamUrl?.trim().orEmpty(),
                     logoUrl = dto.logoUrl?.trim()?.takeUnless { it.isEmpty() },
+                    sortOrder = dto.sortOrder,
                 )
             }
     }

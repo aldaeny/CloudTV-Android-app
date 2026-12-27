@@ -13,12 +13,21 @@ data class Channel(
     val logoAsset: String? = null,
     /** Remote logo from the CMS; loaded with Coil, monogram placeholder when absent. */
     val logoUrl: String? = null,
+    /** CMS `sort_order`; only used to pick a section's featured artwork, never for display. */
+    val sortOrder: Int = Int.MAX_VALUE,
 )
 
 data class Category(
     val id: String,
     val title: String,
     val channels: List<Channel>,
+    /**
+     * CMS media artwork of the section's earliest channel in CMS `sort_order` that has
+     * one (the CMS logo media are 16:9 channel art tiles). Null when the section has no
+     * artwork at all; the card then paints the dark gradient tile. Never bundled or
+     * invented.
+     */
+    val artworkUrl: String? = null,
 ) {
     val channelCount: Int get() = channels.size
 }

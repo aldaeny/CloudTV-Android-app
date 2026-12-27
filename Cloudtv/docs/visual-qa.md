@@ -6,6 +6,22 @@ published to the `qa-screenshots` branch, also uploaded as artifact
 shows) are excluded from layout comparison by design. No mockups and no
 AI-generated images are used.
 
+## Home reference pass (owner mockup, current branch)
+
+The owner supplied a home mockup and asked for it to be applied literally. What the
+current Home implements against it (all data still from the CMS — no invented sections):
+
+- Header (search — centred CLOUDTV mark — menu), real channel count line, full-bleed
+  hero carousel with the red Watch Now pill, the options button and the page dots.
+- "الأقسام الأكثر زيارة" header (red bar + title) above a two-column grid.
+- Section cards now carry real artwork: the CMS channel media of the first channel in
+  the section that has one (`Category.artworkUrl`), cropped to the card, under a dark
+  bottom scrim — sections with no CMS artwork keep the dark gradient tile. The broadcast
+  marker sits in the top corner (top-right in the RTL identity), the play glyph leads the
+  section name, and counts use Latin digits with the singular "قناة واحدة" / "1 channel".
+- Grid rows have the 12 dp vertical gap shown in the mockup; section card radius is
+  16 dp (revised from the first reference pass).
+
 ## Results table
 
 | Element | Reference | Implemented (screenshot) | Difference | Action |

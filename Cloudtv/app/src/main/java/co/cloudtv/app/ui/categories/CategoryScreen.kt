@@ -1,7 +1,6 @@
 package co.cloudtv.app.ui.categories
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,17 +40,18 @@ import co.cloudtv.app.ui.components.CloudEmptyState
 import co.cloudtv.app.ui.components.CloudHeroCarousel
 import co.cloudtv.app.ui.components.CloudIconButton
 import co.cloudtv.app.ui.components.HeroPage
+import co.cloudtv.app.ui.components.channelCountLabel
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
 import co.cloudtv.app.ui.theme.CloudTypography
 
 /**
- * Home, in the reference layout applied literally: a header bar (menu, centred CLOUDTV
- * brand, search), the full-bleed hero carousel (CMS slide first, then the owner posters
- * under assets/hero/, rotating quietly every 10 s and anchored to the top edge), and
- * then the "الأقسام الأكثر زيارة" section — a two-column grid of category cards with the
- * broadcast marker, ordered by how often each category was actually opened locally
- * (never-opened categories keep their CMS order after the visited ones).
+ * Home, rebuilt to the owner's reference: the header bar (menu, centred CLOUDTV brand,
+ * search), the full-bleed hero carousel (CMS slide first, then the owner posters under
+ * assets/hero/, rotating quietly every 10 s), and the "الأقسام الأكثر زيارة" section — a
+ * two-column grid of section cards backed by the section's real CMS artwork, ordered by
+ * how often each section was actually opened locally (never-opened sections keep their
+ * CMS order after the visited ones).
  */
 @Composable
 fun CategoryScreen(
@@ -136,7 +135,7 @@ fun CategoryScreen(
                         )
                     }
                     Text(
-                        text = stringResource(R.string.channel_count, allChannels.size),
+                        text = channelCountLabel(allChannels.size),
                         style = CloudTypography.count,
                         color = CloudColors.TextSecondary,
                         modifier = Modifier
@@ -194,7 +193,9 @@ fun CategoryScreen(
                 item(key = "category_row_$rowIndex", contentType = "category_row") {
                     Row(
                         modifier = Modifier.padding(
-                            horizontal = CloudDimensions.screenPaddingH,
+                            start = CloudDimensions.screenPaddingH,
+                            end = CloudDimensions.screenPaddingH,
+                            bottom = CloudDimensions.gridGap,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(CloudDimensions.gridGap),
                     ) {

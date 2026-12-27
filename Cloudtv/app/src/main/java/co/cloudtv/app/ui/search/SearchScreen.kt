@@ -33,6 +33,7 @@ import co.cloudtv.app.data.source.SearchFilter
 import co.cloudtv.app.ui.components.CloudChannelCard
 import co.cloudtv.app.ui.components.CloudEmptyState
 import co.cloudtv.app.ui.components.CloudSearchField
+import co.cloudtv.app.ui.components.channelCountLabel
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
 import co.cloudtv.app.ui.theme.CloudTypography
@@ -70,7 +71,7 @@ fun SearchScreen(
         }
         Spacer(Modifier.height(CloudDimensions.spaceM))
         Text(
-            text = stringResource(R.string.channel_count, results.size),
+            text = channelCountLabel(results.size),
             style = CloudTypography.count,
             color = CloudColors.TextTertiary,
             modifier = Modifier

@@ -117,7 +117,9 @@ backgrounds (stroke-like filled style, visually matching the reference):
 
 - Category card: 16:10, radius 24 dp, dark purple gradient with a soft diagonal light
   sweep, faint ~1 dp border at ~18% white, content anchored bottom-start, white
-  condensed title with a small play glyph, gray count line under it.
+  condensed title with a small play glyph, gray count line under it. (Home reference
+  pass on the owner's newer mockup: radius revised to 16 dp and the card is backed by
+  the section's real CMS channel artwork — see docs/visual-qa.md.)
 - Channel card: ~92 dp tall row, radius 22 dp, purple gradient, logo slot on the
   start side (RTL right) as a rounded tile, heavy channel title, gray secondary line
   ("لا توجد معلومات" when nothing real is known).

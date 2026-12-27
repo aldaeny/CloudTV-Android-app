@@ -140,7 +140,16 @@ object ChannelsCatalog {
                 .add(channel)
         }
         return grouped.map { (title, group) ->
-            Category(id = categoryIdByTitle[title] ?: slug(title), title = title, channels = group)
+            Category(
+                id = categoryIdByTitle[title] ?: slug(title),
+                title = title,
+                channels = group,
+                // Featured artwork: the section's earliest CMS channel that has a logo.
+                artworkUrl = group
+                    .filter { it.logoUrl != null }
+                    .minByOrNull { it.sortOrder }
+                    ?.logoUrl,
+            )
         }
     }
 

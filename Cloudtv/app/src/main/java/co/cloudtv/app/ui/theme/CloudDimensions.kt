@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
  */
 object CloudDimensions {
     // Corner radii.
-    val cornerCategoryCard = 24.dp
+    val cornerCategoryCard = 16.dp
     val cornerChannelCard = 22.dp
     val cornerPlayer = 20.dp
     val cornerPill = 100.dp
