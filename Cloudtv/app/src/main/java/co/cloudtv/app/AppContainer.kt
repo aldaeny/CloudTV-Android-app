@@ -47,6 +47,30 @@ class FavoritesState(
     }
 }
 
+/** Category visit counts, persisted so Home can order "الأقسام الأكثر زيارة" honestly. */
+class CategoryVisitsState(
+    private val prefs: PreferencesRepository,
+    private val scope: CoroutineScope,
+) {
+    private val _visits = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val visits: StateFlow<Map<String, Int>> = _visits.asStateFlow()
+
+    init {
+        scope.launch {
+            prefs.categoryVisitsFlow.collect { persisted -> _visits.value = persisted }
+        }
+    }
+
+    fun recordVisit(id: String) {
+        scope.launch { prefs.recordCategoryVisit(id) }
+    }
+
+    /** In-memory reset only; the persisted value arrives again through the flow. */
+    fun clearLocal() {
+        _visits.value = emptyMap()
+    }
+}
+
 /** Last watched channel id, persisted so "recently watched" and the default selection work. */
 class LastWatchedState(
     private val prefs: PreferencesRepository,
@@ -80,6 +104,7 @@ class AppContainer(
     val playerManager = PlayerManager(context, scope)
     val favorites = FavoritesState(prefs, scope)
     val lastWatched = LastWatchedState(prefs, scope)
+    val categoryVisits = CategoryVisitsState(prefs, scope)
     val cms = CmsApi(BuildConfig.CLOUDTV_API_BASE_URL, BuildConfig.CLOUDTV_PUBLISHABLE_KEY)
     val catalog = CatalogRepository(cms, scope)
 
@@ -97,6 +122,7 @@ class AppContainer(
         prefs.reset()
         favorites.clearLocal()
         lastWatched.clearLocal()
+        categoryVisits.clearLocal()
         playerManager.setDisplayMode(DisplayMode.FIT)
     }
 }

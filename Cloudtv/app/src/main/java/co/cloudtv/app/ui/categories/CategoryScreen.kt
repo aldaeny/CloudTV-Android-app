@@ -12,17 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,27 +33,26 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.R
 import co.cloudtv.app.data.CatalogLoad
-import co.cloudtv.app.data.model.Category
 import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.ui.components.CloudBackground
 import co.cloudtv.app.ui.components.CloudBrandHeader
 import co.cloudtv.app.ui.components.CloudCatalogErrorBanner
-import co.cloudtv.app.ui.components.CloudChannelCard
+import co.cloudtv.app.ui.components.CloudCategoryCard
 import co.cloudtv.app.ui.components.CloudEmptyState
 import co.cloudtv.app.ui.components.CloudHeroCarousel
 import co.cloudtv.app.ui.components.CloudIconButton
 import co.cloudtv.app.ui.components.HeroPage
-import co.cloudtv.app.ui.focus.cloudFocus
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
-import co.cloudtv.app.ui.theme.CloudShapes
 import co.cloudtv.app.ui.theme.CloudTypography
 
 /**
- * Home, redesigned end to end in the TOD style: a header bar (menu, centred CLOUDTV
+ * Home, in the reference layout applied literally: a header bar (menu, centred CLOUDTV
  * brand, search), the full-bleed hero carousel (CMS slide first, then the owner posters
- * under assets/hero/, rotating quietly every 10 s), and then one horizontally scrolling
- * channel rail per CMS category — the catalog itself, not a grid of category tiles.
+ * under assets/hero/, rotating quietly every 10 s and anchored to the top edge), and
+ * then the "الأقسام الأكثر زيارة" section — a two-column grid of category cards with the
+ * broadcast marker, ordered by how often each category was actually opened locally
+ * (never-opened categories keep their CMS order after the visited ones).
  */
 @Composable
 fun CategoryScreen(
@@ -70,6 +65,7 @@ fun CategoryScreen(
     val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
     val catalogLoad by container.catalog.load.collectAsStateWithLifecycle()
     val heroSlides by container.catalog.hero.collectAsStateWithLifecycle()
+    val visits by container.categoryVisits.visits.collectAsStateWithLifecycle()
 
     // Owner-supplied posters under assets/hero/ join the CMS hero slide in the quiet
     // carousel; the folder is optional, so an empty or missing folder is not an error.
@@ -93,6 +89,9 @@ fun CategoryScreen(
         }
     }
     val categories = remember(allChannels) { ChannelsCatalog.categories }
+    val sortedCategories = categories
+        .sortedByDescending { visits[it.id] ?: 0 }
+        .chunked(2)
 
     Box(Modifier.fillMaxSize()) {
         CloudBackground()
@@ -110,7 +109,7 @@ fun CategoryScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = CloudDimensions.spaceS, bottom = CloudDimensions.spaceM),
+                            .padding(top = CloudDimensions.spaceS, bottom = CloudDimensions.spaceS),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CloudIconButton(
@@ -142,7 +141,7 @@ fun CategoryScreen(
                         color = CloudColors.TextSecondary,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = CloudDimensions.spaceM),
+                            .padding(bottom = CloudDimensions.spaceS),
                     )
                 }
             }
@@ -167,12 +166,53 @@ fun CategoryScreen(
                     )
                 }
             }
-            items(categories, key = { "rail_${it.id}" }) { category ->
-                CategoryRail(
-                    category = category,
-                    onOpenCategory = { onOpenCategory(category.id) },
-                    onOpenChannel = onOpenChannel,
-                )
+            item(key = "most_visited_header", contentType = "section") {
+                Row(
+                    modifier = Modifier
+                        .padding(
+                            horizontal = CloudDimensions.screenPaddingH,
+                            vertical = CloudDimensions.spaceM,
+                        )
+                        .testTag("section_most_visited"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .width(4.dp)
+                            .height(18.dp)
+                            .background(CloudColors.ActiveRed),
+                    )
+                    Spacer(Modifier.width(CloudDimensions.spaceS))
+                    Text(
+                        text = stringResource(R.string.section_most_visited),
+                        style = CloudTypography.title,
+                        color = CloudColors.TextPrimary,
+                    )
+                }
+            }
+            sortedCategories.forEachIndexed { rowIndex, rowCategories ->
+                item(key = "category_row_$rowIndex", contentType = "category_row") {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = CloudDimensions.screenPaddingH,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(CloudDimensions.gridGap),
+                    ) {
+                        rowCategories.forEach { category ->
+                            CloudCategoryCard(
+                                category = category,
+                                onClick = {
+                                    container.categoryVisits.recordVisit(category.id)
+                                    onOpenCategory(category.id)
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (rowCategories.size == 1) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
             }
             if (categories.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
@@ -180,61 +220,6 @@ fun CategoryScreen(
                         CloudEmptyState(text = stringResource(R.string.search_no_results))
                     }
                 }
-            }
-        }
-    }
-}
-
-/** One TOD-style rail: the category header row, then its channels in a horizontal row. */
-@Composable
-private fun CategoryRail(
-    category: Category,
-    onOpenCategory: () -> Unit,
-    onOpenChannel: (String) -> Unit,
-) {
-    Column(Modifier.padding(top = CloudDimensions.spaceM)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("rail_${category.id}")
-                .cloudFocus(RoundedCornerShape(14.dp))
-                .clickable(onClick = onOpenCategory)
-                .padding(
-                    horizontal = CloudDimensions.screenPaddingH,
-                    vertical = CloudDimensions.spaceS,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = category.title,
-                    style = CloudTypography.title,
-                    color = CloudColors.TextPrimary,
-                )
-                Text(
-                    text = stringResource(R.string.channel_count, category.channelCount),
-                    style = CloudTypography.count,
-                    color = CloudColors.TextSecondary,
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = null,
-                tint = CloudColors.TextSecondary,
-            )
-        }
-        Spacer(Modifier.height(CloudDimensions.spaceS))
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = CloudDimensions.screenPaddingH),
-            horizontalArrangement = Arrangement.spacedBy(CloudDimensions.gridGap),
-        ) {
-            items(category.channels, key = { it.id }) { channel ->
-                CloudChannelCard(
-                    channel = channel,
-                    selected = false,
-                    onClick = { onOpenChannel(channel.id) },
-                    modifier = Modifier.width(280.dp),
-                )
             }
         }
     }

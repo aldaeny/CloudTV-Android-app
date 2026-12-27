@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,6 +89,16 @@ fun CloudCategoryCard(
             .cloudFocus(CloudShapes.categoryCard, testTag = "category_${category.id}")
             .clickable(onClick = onClick),
     ) {
+        // Broadcast marker in the top corner, as in the reference sections grid.
+        Icon(
+            imageVector = Icons.Rounded.WifiTethering,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.75f),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(CloudDimensions.spaceM)
+                .size(20.dp),
+        )
         // Soft diagonal light sweep, standing in for the missing artwork.
         Box(
             Modifier
@@ -295,6 +306,9 @@ fun CloudHeroCarousel(
                     model = page.model,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    // Anchor to the top so portrait posters show their artwork from the
+                    // top edge — no dead space above the displayed image.
+                    alignment = Alignment.TopCenter,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {

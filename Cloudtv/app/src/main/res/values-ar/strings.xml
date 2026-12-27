@@ -42,6 +42,7 @@
     <string name="cms_error_invalid">استجابة غير معتادة من خدمة CLOUDTV — يتم عرض القنوات المخزنة</string>
     <string name="cms_refresh">تحديث القنوات</string>
     <string name="home_watch_now">شاهد الآن</string>
+    <string name="section_most_visited">الأقسام الأكثر زيارة</string>
     <string name="a11y_menu">القائمة</string>
 
     <string name="lock_label">قفل</string>

@@ -26,7 +26,26 @@ class PreferencesRepository(private val context: Context) {
         val FAVORITES = stringSetPreferencesKey("favorites")
         val LAST_CHANNEL = stringPreferencesKey("last_channel")
         val DISPLAY_MODE = stringPreferencesKey("display_mode")
+        val CATEGORY_VISITS = stringPreferencesKey("category_visits")
     }
+
+    /**
+     * How many times each category was opened, stored as `id:count|id:count`. Drives the
+     * "most visited sections" ordering on Home; categories never opened keep their CMS
+     * order after the visited ones.
+     */
+    val categoryVisitsFlow: Flow<Map<String, Int>> = context.cloudtvDataStore.data
+        .catch { throwable -> if (throwable is IOException) emit(emptyPreferences()) else throw throwable }
+        .map { prefs ->
+            (prefs[Keys.CATEGORY_VISITS] ?: "").split('|')
+                .filter { it.contains(':') }
+                .mapNotNull { entry ->
+                    val parts = entry.split(':', limit = 2)
+                    val count = parts[1].toIntOrNull() ?: return@mapNotNull null
+                    if (parts[0].isBlank()) null else parts[0] to count
+                }
+                .toMap()
+        }
 
     val favoritesFlow: Flow<Set<String>> = context.cloudtvDataStore.data
         .catch { throwable -> if (throwable is IOException) emit(emptyPreferences()) else throw throwable }
@@ -57,6 +76,23 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setDisplayMode(mode: DisplayMode) {
         context.cloudtvDataStore.edit { prefs -> prefs[Keys.DISPLAY_MODE] = mode.name }
+    }
+
+    suspend fun recordCategoryVisit(id: String) {
+        context.cloudtvDataStore.edit { prefs ->
+            val current = (prefs[Keys.CATEGORY_VISITS] ?: "")
+                .split('|')
+                .filter { it.contains(':') }
+                .mapNotNull { entry ->
+                    val parts = entry.split(':', limit = 2)
+                    val count = parts[1].toIntOrNull() ?: return@mapNotNull null
+                    parts[0] to count
+                }
+                .toMap()
+            val updated = (current[id] ?: 0) + 1
+            prefs[Keys.CATEGORY_VISITS] =
+                (current + (id to updated)).entries.joinToString("|") { "${it.key}:${it.value}" }
+        }
     }
 
     suspend fun reset() {
