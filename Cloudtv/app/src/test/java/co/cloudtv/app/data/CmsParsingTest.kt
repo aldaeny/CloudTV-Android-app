@@ -2,6 +2,7 @@ package co.cloudtv.app.data
 
 import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.remote.CmsParsers
+import co.cloudtv.app.data.source.ChannelsCatalog
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.SerializationException
 import org.junit.Test
