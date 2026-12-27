@@ -146,7 +146,7 @@ fun CategoryScreen(
                         slide = hero,
                         watchLabel = stringResource(R.string.home_watch_now),
                         onWatch = {
-                            allChannels.firstOrNull()?.let(onOpenLastWatched)
+                            allChannels.firstOrNull()?.let { onOpenLastWatched(it.id) }
                         },
                         onMore = onOpenSettings,
                     )
