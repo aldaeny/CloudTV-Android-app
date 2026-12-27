@@ -22,7 +22,6 @@ import co.cloudtv.app.ui.navigation.CloudDestination
 import co.cloudtv.app.ui.categories.CategoryScreen
 import co.cloudtv.app.ui.channels.LiveScreen
 import co.cloudtv.app.ui.search.SearchScreen
-import co.cloudtv.app.ui.sections.SectionsScreen
 import co.cloudtv.app.ui.settings.SettingsScreen
 import co.cloudtv.app.util.Qa
 
@@ -63,7 +62,6 @@ fun CloudRoot(
         if (qaScreen == null) return@LaunchedEffect
         when (qaScreen) {
             Qa.SCREEN_LIVE -> openLiveWithChannel(qaChannelId)
-            Qa.SCREEN_SECTIONS -> selectedTab = CloudDestination.SECTIONS
             Qa.SCREEN_FAVORITES -> selectedTab = CloudDestination.FAVORITES
             Qa.SCREEN_SEARCH -> selectedTab = CloudDestination.SEARCH
             Qa.SCREEN_SETTINGS -> selectedTab = CloudDestination.SETTINGS
@@ -92,7 +90,7 @@ fun CloudRoot(
                 CloudDestination.HOME -> CategoryScreen(
                     container = container,
                     onOpenCategory = ::openLiveWithCategory,
-                    onOpenLastWatched = ::openLiveWithChannel,
+                    onOpenChannel = ::openLiveWithChannel,
                     onOpenSettings = { selectedTab = CloudDestination.SETTINGS },
                     onOpenSearch = { selectedTab = CloudDestination.SEARCH },
                 )
@@ -101,11 +99,6 @@ fun CloudRoot(
                     initialCategoryId = liveCategoryArg,
                     initialChannelId = liveChannelArg,
                     seed = liveSeed,
-                )
-                CloudDestination.SECTIONS -> SectionsScreen(
-                    container = container,
-                    onOpenCategory = ::openLiveWithCategory,
-                    onOpenChannel = ::openLiveWithChannel,
                 )
                 CloudDestination.FAVORITES -> FavoritesScreen(
                     container = container,

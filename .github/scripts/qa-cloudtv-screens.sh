@@ -50,7 +50,6 @@ capture() {
 # Lists in Arabic (the reference identity) and English.
 capture home-ar 12 --es "$P.screen" home --es "$P.locale" ar
 capture live-ar 20 --es "$P.screen" live --es "$P.locale" ar --es "$P.channel" ch17
-capture sections-ar 10 --es "$P.screen" sections --es "$P.locale" ar
 capture favorites-ar 8 --es "$P.screen" favorites --es "$P.locale" ar
 capture search-ar 8 --es "$P.screen" search --es "$P.locale" ar
 capture settings-ar 8 --es "$P.screen" settings --es "$P.locale" ar

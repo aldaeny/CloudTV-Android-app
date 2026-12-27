@@ -37,13 +37,13 @@ class CloudUiTest {
                 CategoryScreen(
                     container = container,
                     onOpenCategory = {},
-                    onOpenLastWatched = {},
+                    onOpenChannel = {},
                     onOpenSettings = {},
                     onOpenSearch = {},
                 )
             }
         }
-        composeRule.onNodeWithTag("category_grid").assertExists()
+        composeRule.onNodeWithTag("home_list").assertExists()
         // The grid renders whatever catalog is current (seed or the live CMS catalog,
         // which may land asynchronously): the first CMS/seed category must be on screen.
         assertThat(ChannelsCatalog.channels).isNotEmpty()
@@ -57,7 +57,7 @@ class CloudUiTest {
                 CategoryScreen(
                     container = container,
                     onOpenCategory = {},
-                    onOpenLastWatched = {},
+                    onOpenChannel = {},
                     onOpenSettings = {},
                     onOpenSearch = {},
                 )
@@ -66,7 +66,7 @@ class CloudUiTest {
         composeRule.onNodeWithTag("brand_header").assertExists()
         composeRule.onNodeWithTag("header_menu").assertExists()
         composeRule.onNodeWithTag("header_search").assertExists()
-        composeRule.onNodeWithTag("category_grid").assertExists()
+        composeRule.onNodeWithTag("home_list").assertExists()
     }
 
     @Test

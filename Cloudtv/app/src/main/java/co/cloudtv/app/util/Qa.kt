@@ -13,7 +13,6 @@ object Qa {
 
     const val SCREEN_HOME = "home"
     const val SCREEN_LIVE = "live"
-    const val SCREEN_SECTIONS = "sections"
     const val SCREEN_FAVORITES = "favorites"
     const val SCREEN_SEARCH = "search"
     const val SCREEN_SETTINGS = "settings"
