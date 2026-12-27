@@ -43,6 +43,7 @@ import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.data.source.SearchFilter
 import co.cloudtv.app.ui.components.CloudActionPill
 import co.cloudtv.app.ui.components.CloudBackground
+import co.cloudtv.app.ui.components.CloudBrandHeader
 import co.cloudtv.app.ui.components.CloudCatalogErrorBanner
 import co.cloudtv.app.ui.components.CloudCategoryCard
 import co.cloudtv.app.ui.components.CloudEmptyState
@@ -99,6 +100,8 @@ fun CategoryScreen(
         ) {
             item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Column {
+                    CloudBrandHeader(modifier = Modifier.testTag("brand_header"))
+                    Spacer(Modifier.height(CloudDimensions.spaceM))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CloudIconButton(
                             icon = Icons.Rounded.PlayArrow,

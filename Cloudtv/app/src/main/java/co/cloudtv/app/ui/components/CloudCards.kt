@@ -1,5 +1,6 @@
 package co.cloudtv.app.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,8 +29,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import co.cloudtv.app.R
 import co.cloudtv.app.data.model.Category
@@ -201,6 +204,29 @@ fun CloudChannelCard(
                 maxLines = 1,
             )
         }
+    }
+}
+
+/**
+ * Official in-app header: the CLOUDTV mark (owner asset from cloudtv.co, drawn as-is)
+ * beside the CLOUDTV wordmark. Shown at the top of the main screens; nothing is redrawn.
+ */
+@Composable
+fun CloudBrandHeader(modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painter = painterResource(R.drawable.cloudtv_mark),
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+        )
+        Spacer(Modifier.width(CloudDimensions.spaceS))
+        Text(
+            text = "CLOUDTV",
+            style = CloudTypography.displayTitle,
+            color = CloudColors.TextPrimary,
+            letterSpacing = 2.sp,
+            maxLines = 1,
+        )
     }
 }
 

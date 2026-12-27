@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android TV launcher banner (320x180 area): the official CLOUDTV mark centered on
-     the brand black. Generated from the owner mark; never recoloured or redrawn. -->
+     the brand black. The mark is the official asset from cloudtv.co; never recoloured. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/black" />
     <item
-        android:drawable="@drawable/ic_cloudtv_mark"
+        android:drawable="@drawable/cloudtv_mark"
         android:gravity="center" />
 </layer-list>
