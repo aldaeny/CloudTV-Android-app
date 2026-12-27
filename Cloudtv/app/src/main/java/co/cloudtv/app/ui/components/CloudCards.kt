@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
@@ -227,6 +229,118 @@ fun CloudBrandHeader(modifier: Modifier = Modifier) {
             letterSpacing = 2.sp,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * TOD-style featured hero: full-bleed CMS artwork on the brand black with a dark bottom
+ * scrim, the slide eyebrow (subtitle) and title, a full-width primary action and a
+ * circular options button. The artwork, eyebrow and title come from the CMS only.
+ */
+@Composable
+fun CloudHero(
+    slide: HeroSlide,
+    watchLabel: String,
+    onWatch: () -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(400.dp)
+            .background(CloudColors.CardPurpleDeep)
+            .testTag("hero_${slide.id}"),
+    ) {
+        val imageUrl = slide.imageUrl
+        if (imageUrl != null) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                CloudColors.CardPurpleHighlight,
+                                CloudColors.CardPurpleBase,
+                                CloudColors.CardPurpleDeep,
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+                        ),
+                    ),
+            )
+        }
+        // Dark scrim so the CMS text and the action stay readable over any artwork.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
+                        startY = 220f,
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(CloudDimensions.screenPaddingH),
+        ) {
+            slide.subtitle?.let { eyebrow ->
+                Text(
+                    text = eyebrow,
+                    style = CloudTypography.count,
+                    color = CloudColors.TextSecondary,
+                    maxLines = 1,
+                )
+            }
+            slide.title?.let { title ->
+                Text(
+                    text = title,
+                    style = CloudTypography.displayTitle,
+                    color = CloudColors.TextPrimary,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.height(CloudDimensions.spaceM))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clip(CloudShapes.pill)
+                        .background(CloudColors.ActiveRed)
+                        .cloudFocus(CloudShapes.pill, testTag = "hero_watch")
+                        .clickable(onClick = onWatch),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = watchLabel,
+                        style = CloudTypography.pillLabel,
+                        color = CloudColors.TextPrimary,
+                        maxLines = 1,
+                    )
+                }
+                CloudIconButton(
+                    icon = Icons.Rounded.MoreHoriz,
+                    contentDescription = stringResource(R.string.a11y_more),
+                    onClick = onMore,
+                    size = 52.dp,
+                    testTag = "hero_more",
+                )
+            }
+        }
     }
 }
 

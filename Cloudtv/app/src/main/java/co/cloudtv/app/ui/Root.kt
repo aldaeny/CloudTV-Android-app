@@ -93,8 +93,8 @@ fun CloudRoot(
                     container = container,
                     onOpenCategory = ::openLiveWithCategory,
                     onOpenLastWatched = ::openLiveWithChannel,
-                    onOpenFavorites = { selectedTab = CloudDestination.FAVORITES },
                     onOpenSettings = { selectedTab = CloudDestination.SETTINGS },
+                    onOpenSearch = { selectedTab = CloudDestination.SEARCH },
                 )
                 CloudDestination.LIVE -> LiveScreen(
                     container = container,

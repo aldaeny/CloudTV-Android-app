@@ -41,6 +41,8 @@
     <string name="cms_error_server">The CLOUDTV service returned an error — showing the stored channels</string>
     <string name="cms_error_invalid">Unexpected reply from the CLOUDTV service — showing the stored channels</string>
     <string name="cms_refresh">Refresh channels</string>
+    <string name="home_watch_now">Watch Now</string>
+    <string name="a11y_menu">Menu</string>
 
     <string name="lock_label">Lock</string>
     <string name="info_label">Info</string>

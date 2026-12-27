@@ -38,8 +38,8 @@ class CloudUiTest {
                     container = container,
                     onOpenCategory = {},
                     onOpenLastWatched = {},
-                    onOpenFavorites = {},
                     onOpenSettings = {},
+                    onOpenSearch = {},
                 )
             }
         }
@@ -52,20 +52,22 @@ class CloudUiTest {
     }
 
     @Test
-    fun categoryScreenSearchFiltersSections() {
+    fun categoryScreenShowsTodHeaderWithBrandMenuAndSearch() {
         composeRule.setContent {
             CloudTheme {
                 CategoryScreen(
                     container = container,
                     onOpenCategory = {},
                     onOpenLastWatched = {},
-                    onOpenFavorites = {},
                     onOpenSettings = {},
+                    onOpenSearch = {},
                 )
             }
         }
-        composeRule.onNodeWithTag("category_search").performTextInput("zzzz")
-        composeRule.onNodeWithTag("channel_grid").assertDoesNotExist()
+        composeRule.onNodeWithTag("brand_header").assertExists()
+        composeRule.onNodeWithTag("header_menu").assertExists()
+        composeRule.onNodeWithTag("header_search").assertExists()
+        composeRule.onNodeWithTag("category_grid").assertExists()
     }
 
     @Test
