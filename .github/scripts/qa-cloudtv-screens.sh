@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
+# Runs inside the emulator started by reactivecircus/android-emulator-runner.
 # Captures the Cloudtv rebuild screenshots (home in dark and light themes, channels +
 # embedded player, fullscreen player with controls, clean playback) in Arabic and English.
+#
+# The APKs are built in the previous workflow step and installed with adb; the Compose
+# instrumentation suite runs through `am instrument` directly, so no Gradle JVM competes
+# with the emulator for the runner's memory (the emulator had been dying mid-run).
 set +e
 
 ROOT="$(pwd)"
@@ -12,25 +17,28 @@ adb shell settings put global hide_error_dialogs 1
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
-cd "$ROOT/Cloudtv" || exit 1
-chmod +x gradlew
-bash ./gradlew --no-daemon --console=plain :app:connectedDebugAndroidTest > /tmp/cloudtv-instrumented.log 2>&1
-TEST_STATUS=$?
-echo "===== INSTRUMENTED TEST LOG (tail) ====="
-tail -80 /tmp/cloudtv-instrumented.log
-cd "$ROOT" || exit 1
+APP_APK="$ROOT/Cloudtv/app/build/outputs/apk/debug/app-debug.apk"
+TEST_APK="$(ls "$ROOT"/Cloudtv/app/build/outputs/apk/androidTest/debug/*.apk 2>/dev/null | head -1)"
 
-echo "===== INSTRUMENTED TEST SUMMARY ====="
-grep -E "Tests? on .* (passed|failed)|FAILED|BUILD (SUCCESSFUL|FAILED)" /tmp/cloudtv-instrumented.log | tail -20
-
-if [ "$TEST_STATUS" -ne 0 ]; then
-  echo "===== INSTRUMENTED FAILURE DETAILS ====="
-  grep -R -h -A 16 "<failure" "$ROOT/Cloudtv/app/build/outputs/androidTest-results" 2>/dev/null | head -120
+echo "===== INSTALL APKS ====="
+adb install -r "$APP_APK" || echo "WARN: app APK install failed"
+if [ -n "$TEST_APK" ]; then
+  adb install -r "$TEST_APK" || echo "WARN: test APK install failed"
+else
+  echo "WARN: no androidTest APK found"
 fi
 
-if ! adb shell pm list packages | grep -q co.cloudtv.app.debug; then
-  echo "App not installed by connected tests; installing debug APK."
-  adb install -r "$ROOT/Cloudtv/app/build/outputs/apk/debug/app-debug.apk"
+echo "===== INSTRUMENTED TESTS (am instrument) ====="
+INSTR_LOG=/tmp/cloudtv-instrumented.log
+adb shell am instrument -w -r \
+  co.cloudtv.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$INSTR_LOG" 2>&1
+tail -40 "$INSTR_LOG"
+if grep -q "^OK (" "$INSTR_LOG"; then
+  TEST_STATUS=0
+  echo "Instrumented tests: OK"
+else
+  TEST_STATUS=1
+  echo "Instrumented tests: FAILED (see log above)"
 fi
 
 P="co.cloudtv.app.qa"
@@ -47,8 +55,6 @@ capture() {
   sleep "$wait_seconds"
   adb exec-out screencap -p > "$target"
   if [ ! -s "$target" ]; then
-    # adb occasionally returns an empty capture (device busy right after a test run);
-    # wake the screen and retry once so a published screenshot is never a 0-byte file.
     echo "Empty capture for ${name}; waking the device and retrying"
     adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     sleep 3
@@ -61,13 +67,14 @@ capture() {
   fi
 }
 
-# Lists in Arabic (the reference identity) and English.
+# Home in Arabic, dark and light themes (the reference identity + the new light palette).
 capture home-ar 12 --es "$P.screen" home --es "$P.locale" ar
 capture home-ar-light 12 --es "$P.screen" home --es "$P.locale" ar --es "$P.theme" light
 capture live-ar 20 --es "$P.screen" live --es "$P.locale" ar --es "$P.channel" ch17
 capture favorites-ar 8 --es "$P.screen" favorites --es "$P.locale" ar
 capture search-ar 8 --es "$P.screen" search --es "$P.locale" ar
 capture settings-ar 8 --es "$P.screen" settings --es "$P.locale" ar
+# English (LTR) in the dark theme.
 capture home-en 12 --es "$P.screen" home --es "$P.locale" en
 capture live-en 20 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17
 

@@ -74,6 +74,9 @@ jobs:
         run: |
           chmod +x gradlew
           bash ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+          # Release build daemons before the emulator starts so they do not compete for RAM.
+          bash ./gradlew --stop || true
+          pkill -f KotlinCompileDaemon || true
 
       - name: Run instrumented tests and capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
