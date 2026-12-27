@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,7 @@ import co.cloudtv.app.ui.categories.CategoryScreen
 import co.cloudtv.app.ui.channels.LiveScreen
 import co.cloudtv.app.ui.search.SearchScreen
 import co.cloudtv.app.ui.settings.SettingsScreen
+import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.util.Qa
 
 /**
@@ -90,7 +92,12 @@ fun CloudRoot(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().testTag("root")) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CloudColors.ScreenBackground)
+            .testTag("root"),
+    ) {
         AnimatedContent(
             targetState = selectedTab,
             transitionSpec = {

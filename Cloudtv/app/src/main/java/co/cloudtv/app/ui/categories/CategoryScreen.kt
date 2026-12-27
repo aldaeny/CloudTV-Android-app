@@ -115,7 +115,6 @@ fun CategoryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("home_list"),
-            contentPadding = PaddingValues(bottom = CloudDimensions.spaceL),
         ) {
             if (heroPages.isNotEmpty()) {
                 item(key = "hero_carousel", contentType = "hero") {

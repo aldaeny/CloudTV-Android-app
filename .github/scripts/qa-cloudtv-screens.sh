@@ -52,14 +52,15 @@ capture() {
 
 echo "===== CAPTURE SCREENSHOTS ====="
 # Home in Arabic, dark and light themes (the reference identity + the new light palette).
-capture home-ar 22 --es "$P.screen" home --es "$P.locale" ar
-capture home-ar-light 22 --es "$P.screen" home --es "$P.locale" ar --es "$P.theme" light
+# Captured before the 10 s carousel rotation so the first poster (players) is on screen.
+capture home-ar 8 --es "$P.screen" home --es "$P.locale" ar
+capture home-ar-light 8 --es "$P.screen" home --es "$P.locale" ar --es "$P.theme" light
 capture live-ar 30 --es "$P.screen" live --es "$P.locale" ar --es "$P.channel" ch17
 capture favorites-ar 14 --es "$P.screen" favorites --es "$P.locale" ar
 capture search-ar 14 --es "$P.screen" search --es "$P.locale" ar
 capture settings-ar 14 --es "$P.screen" settings --es "$P.locale" ar
 # English (LTR) in the dark theme.
-capture home-en 22 --es "$P.screen" home --es "$P.locale" en
+capture home-en 8 --es "$P.screen" home --es "$P.locale" en
 capture live-en 30 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17
 # Fullscreen player with controls frozen (QA freeze is debug-only).
 capture player-controls-en 30 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
