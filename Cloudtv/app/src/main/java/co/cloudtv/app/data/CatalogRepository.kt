@@ -4,6 +4,7 @@ import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.model.HeroSlide
 import co.cloudtv.app.data.model.SiteSettings
 import co.cloudtv.app.data.remote.CmsException
+import co.cloudtv.app.data.source.ChannelsCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

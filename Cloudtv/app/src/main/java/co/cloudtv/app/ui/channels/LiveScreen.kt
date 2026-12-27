@@ -89,7 +89,8 @@ fun LiveScreen(
     var selectedChannelId by remember(seed) {
         mutableStateOf(
             initialChannelId
-                ?: ChannelsCatalog.categoryById(initialCategoryId)?.channels?.firstOrNull()?.id
+                ?: initialCategoryId?.let { ChannelsCatalog.categoryById(it) }
+                    ?.channels?.firstOrNull()?.id
                 ?: ChannelsCatalog.channelById(container.lastWatched.channelId.value.orEmpty())?.id
                 ?: ChannelsCatalog.channels.firstOrNull()?.id,
         )

@@ -179,7 +179,7 @@ fun CategoryScreen(
                     CloudHeroCard(
                         slide = hero,
                         onClick = {
-                            allChannels.firstOrNull()?.let(onOpenLastWatched)
+                            allChannels.firstOrNull()?.let { onOpenLastWatched(it.id) }
                         },
                     )
                 }
