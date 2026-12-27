@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +109,12 @@ fun LiveScreen(
             manager.play(channel)
             container.lastWatched.set(channel.id)
         }
+    }
+
+    // Leaving the Live screen (tab change, Back, any navigation away) stops the stream at
+    // once — no audio or video may keep playing in the background.
+    DisposableEffect(Unit) {
+        onDispose { manager.stop() }
     }
 
     val channelsInCategory = selectedCategory?.channels ?: allChannels

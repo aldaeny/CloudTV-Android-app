@@ -96,6 +96,10 @@ object ChannelsCatalog {
         return list
             .mapIndexed { index, channel -> Triple(channel, categoryRank.getValue(channel.category.ifBlank { "General" }), index) }
             .sortedWith { x, y ->
+                // beIN Sports channels lead the list; every other channel follows.
+                val xBein = isBeinChannel(x.first.name)
+                val yBein = isBeinChannel(y.first.name)
+                if (xBein != yBein) return@sortedWith if (xBein) -1 else 1
                 val byCategory = x.second.compareTo(y.second)
                 if (byCategory != 0) return@sortedWith byCategory
                 val byName = ChannelOrder.compareNatural(x.first.name, y.first.name)
@@ -104,6 +108,10 @@ object ChannelsCatalog {
             }
             .map { it.first }
     }
+
+    /** True for the beIN Sports channels ("beIN SPORTS 1", "beIN SPORTS 8 HD", ...). */
+    fun isBeinChannel(name: String): Boolean =
+        name.trim().lowercase().startsWith("bein")
 
     /** Restores the seed catalog (unit tests and debug QA fixtures). */
     fun reset() {

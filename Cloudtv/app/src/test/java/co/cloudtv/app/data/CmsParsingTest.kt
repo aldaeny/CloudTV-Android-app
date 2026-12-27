@@ -178,6 +178,28 @@ class ChannelsCatalogMergeTest {
     }
 
     @Test
+    fun `bein sports channels lead the ordered cms list`() {
+        try {
+            ChannelsCatalog.replaceAll(
+                listOf(
+                    cmsChannel("u1", "AD SPORT 1 HD", "https://x/ad.m3u8"),
+                    cmsChannel("u2", "beIN SPORTS 2", "https://x/2.m3u8"),
+                    cmsChannel("u3", "beIN SPORTS 1", "https://x/1.m3u8"),
+                    cmsChannel("u4", "Al Jazeera", "https://x/aj.m3u8", category = "News"),
+                ),
+            )
+            assertThat(ChannelsCatalog.channels.map { it.name }).containsExactly(
+                "beIN SPORTS 1",
+                "beIN SPORTS 2",
+                "AD SPORT 1 HD",
+                "Al Jazeera",
+            ).inOrder()
+        } finally {
+            ChannelsCatalog.reset()
+        }
+    }
+
+    @Test
     fun `natural comparison orders numbers numerically and groups variants`() {
         assertThat(ChannelOrder.compareNatural("beIN SPORTS 2", "beIN SPORTS 10")).isLessThan(0)
         assertThat(ChannelOrder.compareNatural("beIN SPORTS 1 G - HEVC", "beIN SPORTS 1 N - HEVC")).isLessThan(0)

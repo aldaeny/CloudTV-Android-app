@@ -140,6 +140,24 @@ class PlayerManager(
         player?.pause()
     }
 
+    /**
+     * Stops playback at once and clears the media item: audio and video end, buffered
+     * network requests are dropped and the surface goes black. Used whenever the user
+     * leaves the Live screen (tab change, Back), so nothing ever keeps streaming in the
+     * background. The shared player instance stays alive for a fast restart.
+     */
+    fun stop() {
+        cancelAutoRetry()
+        autoRetryAttempts = 0
+        val p = player ?: run {
+            _state.value = PlayerUiState(displayMode = _state.value.displayMode)
+            return
+        }
+        p.stop()
+        p.clearMediaItems()
+        _state.value = PlayerUiState(displayMode = _state.value.displayMode)
+    }
+
     /** Manual retry after an error. There is no unbounded automatic retry loop. */
     fun retry() {
         cancelAutoRetry()

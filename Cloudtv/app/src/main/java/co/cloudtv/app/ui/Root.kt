@@ -134,7 +134,14 @@ fun CloudRoot(
         }
         CloudFloatingBottomBar(
             currentRoute = selectedTab.route,
-            onSelect = { selectedTab = it },
+            onSelect = { destination ->
+                // Switching away from Live stops the stream immediately, before the
+                // animated transition even finishes.
+                if (selectedTab == CloudDestination.LIVE && destination != CloudDestination.LIVE) {
+                    container.playerManager.stop()
+                }
+                selectedTab = destination
+            },
         )
     }
 }
