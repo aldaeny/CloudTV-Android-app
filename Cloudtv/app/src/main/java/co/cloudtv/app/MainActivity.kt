@@ -16,10 +16,6 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var container: AppContainer
 
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(newBase)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         container = (application as CloudtvApplication).container

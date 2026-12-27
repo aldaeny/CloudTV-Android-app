@@ -16,6 +16,8 @@ import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.model.StreamInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +46,11 @@ class PlayerManager(
 
     private var player: ExoPlayer? = null
 
+    /** Bounded automatic recovery for transient failures (see RetryPolicy). */
+    private val retryPolicy = RetryPolicy()
+    private var autoRetryAttempts = 0
+    private var autoRetryJob: Job? = null
+
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             _state.update { state ->
@@ -53,6 +60,7 @@ class PlayerManager(
                         status = PlaybackStatus.READY,
                         errorKind = null,
                         streamInfo = currentStreamInfo(),
+                        autoRetrying = false,
                     )
                     Player.STATE_ENDED -> state.copy(status = PlaybackStatus.IDLE, isPlaying = false)
                     // STATE_IDLE alone is not an error: onPlayerError reports failures.
@@ -63,9 +71,11 @@ class PlayerManager(
 
         override fun onPlayerError(error: PlaybackException) {
             val kind = PlayerErrorKind.from(error.errorCode)
+            cancelAutoRetry()
             _state.update {
                 it.copy(status = PlaybackStatus.ERROR, errorKind = kind, isPlaying = false)
             }
+            scheduleAutoRetry(kind)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -88,6 +98,8 @@ class PlayerManager(
     }
 
     fun play(channel: Channel) {
+        cancelAutoRetry()
+        autoRetryAttempts = 0
         val p = ensurePlayer()
         val current = _state.value
         if (current.channel?.id == channel.id &&
@@ -101,6 +113,7 @@ class PlayerManager(
                 status = PlaybackStatus.LOADING,
                 errorKind = null,
                 streamInfo = null,
+                autoRetrying = false,
             )
         }
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
@@ -129,8 +142,49 @@ class PlayerManager(
 
     /** Manual retry after an error. There is no unbounded automatic retry loop. */
     fun retry() {
+        cancelAutoRetry()
+        autoRetryAttempts = 0
         val channel = _state.value.channel ?: return
-        _state.update { it.copy(status = PlaybackStatus.LOADING, errorKind = null, streamInfo = null) }
+        _state.update { it.copy(status = PlaybackStatus.LOADING, errorKind = null, streamInfo = null, autoRetrying = false) }
+        prepare(channel)
+    }
+
+    /**
+     * Automatic bounded recovery: transient failures are retried at most
+     * [RetryPolicy.maxAutoRetries] times with exponential backoff. Cancelled by
+     * [play]/[retry]/[release], and the counter resets on success.
+     */
+    private fun scheduleAutoRetry(kind: PlayerErrorKind) {
+        if (!retryPolicy.shouldAutoRetry(kind, autoRetryAttempts)) return
+        autoRetryAttempts++
+        val delayMs = retryPolicy.delayMs(autoRetryAttempts - 1)
+        val scheduledChannelId = _state.value.channel?.id
+        autoRetryJob = scope.launch {
+            delay(delayMs)
+            // Re-check at fire time: the user may have switched channels or left.
+            val state = _state.value
+            if (state.status != PlaybackStatus.ERROR) return@launch
+            if (state.channel?.id != scheduledChannelId) return@launch
+            if (player == null) return@launch
+            _state.update {
+                it.copy(
+                    status = PlaybackStatus.LOADING,
+                    errorKind = null,
+                    streamInfo = null,
+                    autoRetrying = true,
+                )
+            }
+            state.channel?.let { prepare(it) }
+        }
+    }
+
+    private fun cancelAutoRetry() {
+        autoRetryJob?.cancel()
+        autoRetryJob = null
+        _state.update { if (it.autoRetrying) it.copy(autoRetrying = false) else it }
+    }
+
+    private fun prepare(channel: Channel) {
         val p = ensurePlayer()
         p.setMediaItem(
             MediaItem.Builder()
@@ -209,6 +263,7 @@ class PlayerManager(
 
     /** Release everything. Called when the app is finishing or the memory is reclaimed. */
     fun release() {
+        cancelAutoRetry()
         scope.launch {
             withContext(Dispatchers.Main) {
                 player?.release()

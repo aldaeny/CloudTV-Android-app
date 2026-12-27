@@ -6,6 +6,7 @@ import androidx.media3.common.PlaybackException
 import co.cloudtv.app.R
 import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.model.StreamInfo
+import kotlin.math.pow
 
 enum class PlaybackStatus { IDLE, LOADING, BUFFERING, READY, ERROR }
 
@@ -17,15 +18,18 @@ enum class DisplayMode(@StringRes val labelRes: Int) {
 
 /** Mapped, user-facing playback errors. Raw stack traces are never shown to the user. */
 enum class PlayerErrorKind(@StringRes val messageRes: Int) {
-    NETWORK(R.string.error_playback),
-    TIMEOUT(R.string.error_playback),
-    BAD_PLAYLIST(R.string.error_playback),
-    HTTP(R.string.error_playback),
-    UNSUPPORTED_CODEC(R.string.error_playback),
-    UNAVAILABLE(R.string.error_playback),
+    NETWORK(R.string.error_network),
+    TIMEOUT(R.string.error_timeout),
+    BAD_PLAYLIST(R.string.error_bad_stream),
+    HTTP(R.string.error_unavailable),
+    UNSUPPORTED_CODEC(R.string.error_codec),
+    UNAVAILABLE(R.string.error_unavailable),
     UNKNOWN(R.string.error_playback);
 
     companion object {
+        /** Kinds worth an automatic, bounded recovery attempt. */
+        val TRANSIENT: Set<PlayerErrorKind> = setOf(NETWORK, TIMEOUT)
+
         fun from(errorCode: Int): PlayerErrorKind = when (errorCode) {
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
             -> NETWORK
@@ -68,7 +72,34 @@ data class PlayerUiState(
     val streamInfo: StreamInfo? = null,
     val displayMode: DisplayMode = DisplayMode.FIT,
     val isPlaying: Boolean = false,
+    val autoRetrying: Boolean = false,
 )
+
+/**
+ * Bounded, lifecycle-aware recovery policy (pure logic, unit-tested).
+ *
+ * Rationale for the values: live TV users wait, so the first automatic attempt
+ * comes after 2 s and backs off by ×2.5 per attempt (2 s → 5 s → 12.5 s, capped
+ * at 8 s so a stuck UI never waits longer than that between attempts). Only
+ * transient error kinds are retried; permanent kinds (bad playlist, unsupported
+ * codec, unavailable source) surface immediately with their own message. The
+ * counter resets after successful playback, and leaving the player cancels
+ * everything.
+ */
+data class RetryPolicy(
+    val maxAutoRetries: Int = 2,
+    val baseDelayMs: Long = 2_000,
+    val backoffFactor: Double = 2.5,
+    val maxDelayMs: Long = 8_000,
+) {
+    fun shouldAutoRetry(kind: PlayerErrorKind, attempt: Int): Boolean =
+        kind in PlayerErrorKind.TRANSIENT && attempt < maxAutoRetries
+
+    fun delayMs(attempt: Int): Long {
+        val raw = baseDelayMs * backoffFactor.pow(attempt.coerceAtLeast(0))
+        return raw.toLong().coerceIn(0, maxDelayMs)
+    }
+}
 
 /**
  * A selectable track shown in the track selector. [group] is null only for the
