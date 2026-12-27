@@ -297,7 +297,7 @@ fun CloudChannelCard(
 fun CloudBrandHeader(modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Image(
-            painter = painterResource(R.drawable.cloudtv_mark),
+            painter = painterResource(R.drawable.ic_launcher_square),
             contentDescription = null,
             // Fit keeps the official mark's square aspect intact — never stretched.
             contentScale = ContentScale.Fit,

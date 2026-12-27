@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive launcher foreground: the official CLOUDTV mark (cloudtv.co) centred in the
-     108dp adaptive canvas at 56dp. The launcher shows the central 72dp, so the ribbon
-     occupies ~78% of the visible icon height and ~72% of its width — the same
-     proportions as the owner's square icon artwork (mark ~70% x 77% on black). -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="56dp"
-        android:height="56dp"
-        android:drawable="@drawable/cloudtv_mark"
-        android:gravity="center" />
-</layer-list>
+<!-- Adaptive launcher foreground: the owner's own maskable icon artwork
+     (cloudtv.co/icon-maskable-512.png) at its published geometry — pure black
+     square with the red CLOUDTV ribbon centred inside the safe zone. It fills the
+     108dp canvas 1:1, so the launcher mask never crops the ribbon and nothing is
+     rescaled or recomposited here. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_launcher_maskable"
+    android:gravity="fill"
+    android:antialias="true"
+    android:dither="true"
+    android:filter="true" />
