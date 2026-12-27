@@ -52,19 +52,19 @@ capture() {
 
 echo "===== CAPTURE SCREENSHOTS ====="
 # Home in Arabic, dark and light themes (the reference identity + the new light palette).
-capture home-ar 14 --es "$P.screen" home --es "$P.locale" ar
-capture home-ar-light 14 --es "$P.screen" home --es "$P.locale" ar --es "$P.theme" light
-capture live-ar 20 --es "$P.screen" live --es "$P.locale" ar --es "$P.channel" ch17
-capture favorites-ar 8 --es "$P.screen" favorites --es "$P.locale" ar
-capture search-ar 8 --es "$P.screen" search --es "$P.locale" ar
-capture settings-ar 8 --es "$P.screen" settings --es "$P.locale" ar
+capture home-ar 22 --es "$P.screen" home --es "$P.locale" ar
+capture home-ar-light 22 --es "$P.screen" home --es "$P.locale" ar --es "$P.theme" light
+capture live-ar 30 --es "$P.screen" live --es "$P.locale" ar --es "$P.channel" ch17
+capture favorites-ar 14 --es "$P.screen" favorites --es "$P.locale" ar
+capture search-ar 14 --es "$P.screen" search --es "$P.locale" ar
+capture settings-ar 14 --es "$P.screen" settings --es "$P.locale" ar
 # English (LTR) in the dark theme.
-capture home-en 14 --es "$P.screen" home --es "$P.locale" en
-capture live-en 20 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17
+capture home-en 22 --es "$P.screen" home --es "$P.locale" en
+capture live-en 30 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17
 # Fullscreen player with controls frozen (QA freeze is debug-only).
-capture player-controls-en 24 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
+capture player-controls-en 30 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
 # Clean playback: controls auto-hide after 4s, then only the video remains.
-capture player-clean-en 14 --es "$P.screen" player-clean --es "$P.locale" en --es "$P.channel" ch17
+capture player-clean-en 22 --es "$P.screen" player-clean --es "$P.locale" en --es "$P.channel" ch17
 
 echo "===== SCREENSHOT FILES ====="
 ls -lh "$ROOT/qa/cloudtv-screenshots/"
