@@ -75,8 +75,34 @@ object ChannelsCatalog {
             val seedMatch = if (normalized.isEmpty()) null else byNormalizedUrl[normalized]
             if (seedMatch != null) channel.copy(id = seedMatch.id) else channel
         }
-        _channels.value = merged
+        _channels.value = applyDisplayOrder(merged)
         isCmsDriven = true
+    }
+
+    /**
+     * Display order applied on top of the CMS data: channels stay grouped under their
+     * CMS categories (first-appearance order), and inside each category they are
+     * sorted naturally by name — numbers compare numerically and feed variants
+     * (N/F/G …) group under the same channel — so line-ups read like the reference
+     * app (beIN SPORTS 1 … 8) instead of the raw CMS row order (which can hold
+     * provider-entry artefacts such as 8 before 7). Ties keep the CMS order.
+     */
+    private fun applyDisplayOrder(list: List<Channel>): List<Channel> {
+        val categoryRank = LinkedHashMap<String, Int>()
+        list.forEach { channel ->
+            val category = channel.category.ifBlank { "General" }
+            if (!categoryRank.containsKey(category)) categoryRank[category] = categoryRank.size
+        }
+        return list
+            .mapIndexed { index, channel -> Triple(channel, categoryRank.getValue(channel.category.ifBlank { "General" }), index) }
+            .sortedWith { x, y ->
+                val byCategory = x.second.compareTo(y.second)
+                if (byCategory != 0) return@sortedWith byCategory
+                val byName = ChannelOrder.compareNatural(x.first.name, y.first.name)
+                if (byName != 0) return@sortedWith byName
+                x.third.compareTo(y.third)
+            }
+            .map { it.first }
     }
 
     /** Restores the seed catalog (unit tests and debug QA fixtures). */
@@ -120,6 +146,36 @@ object ChannelsCatalog {
 
     private fun slug(title: String): String =
         title.trim().lowercase().replace(Regex("[^a-z0-9\\p{L}]+"), "-").trim('-')
+}
+
+/**
+ * Natural channel-name ordering: digit runs compare numerically ("beIN SPORTS 2" before
+ * "beIN SPORTS 10"), text runs compare case-insensitively, so feed variants group under
+ * the same channel ("beIN SPORTS 1 G" / "beIN SPORTS 1 N"). A channel whose name does
+ * not parse keeps its relative position through stable sorting upstream.
+ */
+object ChannelOrder {
+
+    /** Key chunks: numbers as [Long], text as lowercase [String]. */
+    fun naturalKey(name: String): List<Any> =
+        Regex("""\d+|\D+""").findAll(name.lowercase())
+            .map { it.value.toLongOrNull() ?: it.value }
+            .toList()
+
+    fun compareNatural(a: String, b: String): Int {
+        val at = naturalKey(a)
+        val bt = naturalKey(b)
+        for (i in 0 until minOf(at.size, bt.size)) {
+            val av = at[i]
+            val bv = bt[i]
+            val result = when {
+                av is Long && bv is Long -> av.compareTo(bv)
+                else -> av.toString().compareTo(bv.toString())
+            }
+            if (result != 0) return result
+        }
+        return at.size.compareTo(bt.size)
+    }
 }
 
 /**

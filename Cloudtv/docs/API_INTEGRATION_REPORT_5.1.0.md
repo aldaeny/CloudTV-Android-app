@@ -40,9 +40,12 @@ URL, categories `Sports` / `News` / `General`, logos on 17 channels.
 - **CMS as single source of truth** — `CatalogRepository` fetches channels, hero and
   settings at launch and on manual retry; `ChannelsCatalog.replaceAll` applies the catalog
   in memory, so content updates in the CMS appear without rebuilding the APK.
-- **Ordering** — channels keep the CMS order (`sort_order`, stable for equal values);
-  categories are ordered by first appearance in that same list and are never re-shuffled
-  locally; previous/next playback walks the full catalog in CMS order.
+- **Ordering** — at load the catalog keeps the CMS categories in first-appearance order,
+  and inside each category channels are sorted naturally by name (`ChannelOrder`):
+  numbers compare numerically ("beIN SPORTS 2" before "beIN SPORTS 10") and feed
+  variants (N/F/G …) group under the same channel, so the line-up reads like the
+  reference app rather than the raw CMS row order; equal names keep the CMS
+  `sort_order` order. Previous/next playback walks this same displayed order.
 - **No invented content** — names, logos, categories, hero slides, counts and settings are
   shown exactly as provided (trimmed). Inactive rows are filtered out. Channels with an
   empty `stream_url` are not playable and the player reports an error honestly if one is

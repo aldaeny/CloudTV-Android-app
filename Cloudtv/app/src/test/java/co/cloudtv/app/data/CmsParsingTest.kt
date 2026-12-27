@@ -2,6 +2,7 @@ package co.cloudtv.app.data
 
 import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.remote.CmsParsers
+import co.cloudtv.app.data.source.ChannelOrder
 import co.cloudtv.app.data.source.ChannelsCatalog
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.SerializationException
@@ -150,5 +151,37 @@ class ChannelsCatalogMergeTest {
         } finally {
             ChannelsCatalog.reset()
         }
+    }
+
+    @Test
+    fun `cms channels are ordered naturally within their categories`() {
+        try {
+            ChannelsCatalog.replaceAll(
+                listOf(
+                    cmsChannel("u1", "beIN SPORTS 2", "https://x/2.m3u8"),
+                    cmsChannel("u2", "beIN SPORTS 10", "https://x/10.m3u8"),
+                    cmsChannel("u3", "beIN SPORTS 1 N - HEVC", "https://x/1n.m3u8"),
+                    cmsChannel("u4", "beIN SPORTS 1 G - HEVC", "https://x/1g.m3u8"),
+                    cmsChannel("u5", "Al Jazeera", "https://x/aj.m3u8", category = "News"),
+                ),
+            )
+            assertThat(ChannelsCatalog.channels.map { it.name }).containsExactly(
+                "beIN SPORTS 1 G - HEVC",
+                "beIN SPORTS 1 N - HEVC",
+                "beIN SPORTS 2",
+                "beIN SPORTS 10",
+                "Al Jazeera",
+            ).inOrder()
+        } finally {
+            ChannelsCatalog.reset()
+        }
+    }
+
+    @Test
+    fun `natural comparison orders numbers numerically and groups variants`() {
+        assertThat(ChannelOrder.compareNatural("beIN SPORTS 2", "beIN SPORTS 10")).isLessThan(0)
+        assertThat(ChannelOrder.compareNatural("beIN SPORTS 1 G - HEVC", "beIN SPORTS 1 N - HEVC")).isLessThan(0)
+        assertThat(ChannelOrder.compareNatural("beIN SPORTS 1", "beIN SPORTS 1 N - HEVC")).isLessThan(0)
+        assertThat(ChannelOrder.compareNatural("beIN SPORTS 1", "beIN SPORTS 1")).isEqualTo(0)
     }
 }
