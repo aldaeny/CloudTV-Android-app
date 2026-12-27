@@ -6,11 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
@@ -32,6 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.BuildConfig
 import co.cloudtv.app.R
+import co.cloudtv.app.data.local.AppLanguage
+import co.cloudtv.app.data.local.ThemeMode
 import co.cloudtv.app.ui.components.CloudActionPill
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
@@ -39,11 +41,17 @@ import co.cloudtv.app.ui.theme.CloudShapes
 import co.cloudtv.app.ui.theme.CloudTypography
 import kotlinx.coroutines.launch
 
-/** Minimal settings in the same identity: display mode, about, reset local preferences. */
+/**
+ * Settings in the same identity: language (Arabic / English), appearance (dark / light),
+ * display mode, about and reset local preferences. Language and theme changes apply
+ * immediately and are persisted.
+ */
 @Composable
 fun SettingsScreen(container: AppContainer) {
     val scope = rememberCoroutineScope()
     val playerState by container.playerManager.state.collectAsStateWithLifecycle()
+    val language by container.appearance.language.collectAsStateWithLifecycle()
+    val themeMode by container.appearance.themeMode.collectAsStateWithLifecycle()
     var showResetDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -51,6 +59,7 @@ fun SettingsScreen(container: AppContainer) {
             .fillMaxSize()
             .background(CloudColors.ScreenBackground)
             .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(CloudDimensions.screenPaddingH)
             .testTag("settings_screen"),
         verticalArrangement = Arrangement.spacedBy(CloudDimensions.spaceL),
@@ -61,16 +70,50 @@ fun SettingsScreen(container: AppContainer) {
             color = CloudColors.TextPrimary,
         )
 
+        // Language: Arabic (RTL) or English (LTR).
+        SettingsCard(testTag = "language_card") {
+            Text(
+                text = stringResource(R.string.settings_language),
+                style = CloudTypography.title,
+                color = CloudColors.TextPrimary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS)) {
+                AppLanguage.entries.forEach { option ->
+                    SettingsPill(
+                        label = stringResource(
+                            if (option == AppLanguage.ARABIC) R.string.language_arabic else R.string.language_english,
+                        ),
+                        selected = language == option,
+                        onClick = { container.appearance.setLanguage(option) },
+                        testTag = "language_${option.tag}",
+                    )
+                }
+            }
+        }
+
+        // Appearance: dark identity or the light counterpart.
+        SettingsCard(testTag = "theme_card") {
+            Text(
+                text = stringResource(R.string.settings_theme),
+                style = CloudTypography.title,
+                color = CloudColors.TextPrimary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS)) {
+                ThemeMode.entries.forEach { option ->
+                    SettingsPill(
+                        label = stringResource(
+                            if (option == ThemeMode.DARK) R.string.theme_dark else R.string.theme_light,
+                        ),
+                        selected = themeMode == option,
+                        onClick = { container.appearance.setThemeMode(option) },
+                        testTag = "theme_${option.name.lowercase()}",
+                    )
+                }
+            }
+        }
+
         // Display mode preference
-        Column(
-            Modifier
-                .clip(CloudShapes.channelCard)
-                .background(CloudColors.SearchFieldFill)
-                .border(1.dp, CloudColors.BorderSoft, CloudShapes.channelCard)
-                .padding(CloudDimensions.spaceL)
-                .testTag("display_mode_card"),
-            verticalArrangement = Arrangement.spacedBy(CloudDimensions.spaceM),
-        ) {
+        SettingsCard(testTag = "display_mode_card") {
             Text(
                 text = stringResource(R.string.settings_display),
                 style = CloudTypography.title,
@@ -79,44 +122,21 @@ fun SettingsScreen(container: AppContainer) {
             Row(horizontalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS)) {
                 co.cloudtv.app.player.DisplayMode.entries.forEach { mode ->
                     val selected = playerState.displayMode == mode
-                    Column(
-                        modifier = Modifier
-                            .clip(CloudShapes.pill)
-                            .background(
-                                if (selected) CloudColors.ActiveRed.copy(alpha = 0.25f)
-                                else CloudColors.SearchFieldFill,
-                            )
-                            .border(
-                                1.dp,
-                                if (selected) CloudColors.BorderFocus else CloudColors.BorderSoft,
-                                CloudShapes.pill,
-                            )
-                            .clickable {
-                                container.playerManager.setDisplayMode(mode)
-                                scope.launch { container.prefs.setDisplayMode(mode) }
-                            }
-                            .padding(horizontal = CloudDimensions.spaceL, vertical = CloudDimensions.spaceS)
-                            .testTag("mode_${mode.name.lowercase()}"),
-                    ) {
-                        Text(
-                            text = stringResource(mode.labelRes),
-                            style = CloudTypography.pillLabel,
-                            color = if (selected) CloudColors.TextPrimary else CloudColors.TextSecondary,
-                        )
-                    }
+                    SettingsPill(
+                        label = stringResource(mode.labelRes),
+                        selected = selected,
+                        onClick = {
+                            container.playerManager.setDisplayMode(mode)
+                            scope.launch { container.prefs.setDisplayMode(mode) }
+                        },
+                        testTag = "mode_${mode.name.lowercase()}",
+                    )
                 }
             }
         }
 
         // About
-        Column(
-            Modifier
-                .clip(CloudShapes.channelCard)
-                .background(CloudColors.SearchFieldFill)
-                .border(1.dp, CloudColors.BorderSoft, CloudShapes.channelCard)
-                .padding(CloudDimensions.spaceL),
-            verticalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS),
-        ) {
+        SettingsCard {
             Text(
                 text = stringResource(R.string.settings_about),
                 style = CloudTypography.title,
@@ -153,9 +173,58 @@ fun SettingsScreen(container: AppContainer) {
                     Text(stringResource(R.string.settings_cancel))
                 }
             },
-            containerColor = Color(0xFF14141A),
+            containerColor = CloudColors.DialogSurface,
             titleContentColor = CloudColors.TextPrimary,
             textContentColor = CloudColors.TextSecondary,
+        )
+    }
+}
+
+@Composable
+private fun SettingsCard(
+    testTag: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        Modifier
+            .clip(CloudShapes.channelCard)
+            .background(CloudColors.SearchFieldFill)
+            .border(1.dp, CloudColors.BorderSoft, CloudShapes.channelCard)
+            .padding(CloudDimensions.spaceL)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(CloudDimensions.spaceM),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun SettingsPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Column(
+        modifier = Modifier
+            .clip(CloudShapes.pill)
+            .background(
+                if (selected) CloudColors.ActiveRed.copy(alpha = 0.25f)
+                else CloudColors.SearchFieldFill,
+            )
+            .border(
+                1.dp,
+                if (selected) CloudColors.BorderFocus else CloudColors.BorderSoft,
+                CloudShapes.pill,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = CloudDimensions.spaceL, vertical = CloudDimensions.spaceS)
+            .testTag(testTag),
+    ) {
+        Text(
+            text = label,
+            style = CloudTypography.pillLabel,
+            color = if (selected) CloudColors.TextPrimary else CloudColors.TextSecondary,
         )
     }
 }

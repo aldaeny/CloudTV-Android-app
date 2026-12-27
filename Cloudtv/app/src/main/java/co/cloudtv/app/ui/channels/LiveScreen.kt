@@ -62,6 +62,7 @@ import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
 import co.cloudtv.app.ui.theme.CloudShapes
 import co.cloudtv.app.ui.theme.CloudTypography
+import co.cloudtv.app.ui.theme.OnCloudDark
 import co.cloudtv.app.util.Layout
 
 /**
@@ -140,40 +141,44 @@ fun LiveScreen(
                     .matchParentSize()
                     .pointerInput(Unit) { detectTapGestures { manager.togglePlayPause() } },
             )
-            when (playerState.status) {
-                PlaybackStatus.LOADING -> CloudLoadingState(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(CloudColors.PlayerOverlayTop),
-                    text = if (playerState.autoRetrying) {
-                        stringResource(R.string.error_retrying)
-                    } else {
-                        stringResource(R.string.loading_stream)
-                    },
-                )
-                PlaybackStatus.BUFFERING -> Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(CloudColors.PlayerOverlayTop),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(
-                        color = CloudColors.ActiveRed,
-                        modifier = Modifier.height(CloudDimensions.iconLarge),
+            // Loading, buffering and error overlays sit on the black player, so they use
+            // the dark palette in both app themes (white text on the dark scrim).
+            OnCloudDark {
+                when (playerState.status) {
+                    PlaybackStatus.LOADING -> CloudLoadingState(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(CloudColors.PlayerOverlayTop),
+                        text = if (playerState.autoRetrying) {
+                            stringResource(R.string.error_retrying)
+                        } else {
+                            stringResource(R.string.loading_stream)
+                        },
                     )
+                    PlaybackStatus.BUFFERING -> Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(CloudColors.PlayerOverlayTop),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            color = CloudColors.ActiveRed,
+                            modifier = Modifier.height(CloudDimensions.iconLarge),
+                        )
+                    }
+                    PlaybackStatus.ERROR -> Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(CloudColors.PlayerOverlayTop)
+                            .testTag("embedded_error"),
+                    ) {
+                        CloudErrorState(
+                            message = stringResource(R.string.error_playback),
+                            onRetry = { manager.retry() },
+                        )
+                    }
+                    else -> Unit
                 }
-                PlaybackStatus.ERROR -> Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(CloudColors.PlayerOverlayTop)
-                        .testTag("embedded_error"),
-                ) {
-                    CloudErrorState(
-                        message = stringResource(R.string.error_playback),
-                        onRetry = { manager.retry() },
-                    )
-                }
-                else -> Unit
             }
         }
 

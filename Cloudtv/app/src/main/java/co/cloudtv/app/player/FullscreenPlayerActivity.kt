@@ -6,9 +6,11 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.BuildConfig
 import co.cloudtv.app.CloudtvApplication
@@ -47,7 +49,9 @@ class FullscreenPlayerActivity : ComponentActivity() {
         }
 
         setContent {
-            CloudTheme {
+            val language by container.appearance.language.collectAsStateWithLifecycle()
+            // The player chrome is always dark (it sits over video), in both app themes.
+            CloudTheme(language = language, dark = true) {
                 FullscreenPlayerContent(
                     manager = container.playerManager,
                     onExit = { finish() },

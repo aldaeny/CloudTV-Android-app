@@ -1,16 +1,17 @@
 package co.cloudtv.app
 
-import android.content.Context
-import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.cloudtv.app.data.local.AppLanguage
+import co.cloudtv.app.data.local.ThemeMode
 import co.cloudtv.app.player.FullscreenPlayerActivity
 import co.cloudtv.app.ui.CloudRoot
 import co.cloudtv.app.ui.theme.CloudTheme
 import co.cloudtv.app.util.Qa
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
@@ -20,22 +21,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         container = (application as CloudtvApplication).container
 
-        // Debug-only QA locale override for the screenshot pipeline.
-        if (BuildConfig.DEBUG) {
-            intent.getStringExtra(Qa.EXTRA_LOCALE)?.let { language ->
-                val locale = if (language == "ar") Locale("ar") else Locale("en")
-                Locale.setDefault(locale)
-                val config = Configuration(resources.configuration)
-                config.setLocale(locale)
-                val context = createConfigurationContext(config)
-                resources.updateConfiguration(context.resources.configuration, resources.displayMetrics)
-            }
-        }
-
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        // Debug-only QA language override for the screenshot pipeline.
+        val qaLanguage = if (BuildConfig.DEBUG) {
+            AppLanguage.fromTag(intent.getStringExtra(Qa.EXTRA_LOCALE))
+        } else {
+            null
+        }
+
         setContent {
-            CloudTheme {
+            val language by container.appearance.language.collectAsStateWithLifecycle()
+            val themeMode by container.appearance.themeMode.collectAsStateWithLifecycle()
+            CloudTheme(
+                language = qaLanguage ?: language,
+                dark = themeMode == ThemeMode.DARK,
+            ) {
                 CloudRoot(
                     container = container,
                     qaScreen = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_SCREEN) else null,

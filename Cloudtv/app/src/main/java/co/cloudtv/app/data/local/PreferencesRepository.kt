@@ -27,6 +27,26 @@ class PreferencesRepository(private val context: Context) {
         val LAST_CHANNEL = stringPreferencesKey("last_channel")
         val DISPLAY_MODE = stringPreferencesKey("display_mode")
         val CATEGORY_VISITS = stringPreferencesKey("category_visits")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+    }
+
+    /** Chosen UI language; Arabic (the identity default) until the user picks English. */
+    val languageFlow: Flow<AppLanguage> = context.cloudtvDataStore.data
+        .catch { throwable -> if (throwable is IOException) emit(emptyPreferences()) else throw throwable }
+        .map { prefs -> AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE]) ?: AppLanguage.ARABIC }
+
+    /** Chosen appearance; dark (the identity default) until the user picks light. */
+    val themeModeFlow: Flow<ThemeMode> = context.cloudtvDataStore.data
+        .catch { throwable -> if (throwable is IOException) emit(emptyPreferences()) else throw throwable }
+        .map { prefs -> ThemeMode.fromName(prefs[Keys.THEME_MODE]) ?: ThemeMode.DARK }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        context.cloudtvDataStore.edit { prefs -> prefs[Keys.APP_LANGUAGE] = language.tag }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.cloudtvDataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
     }
 
     /**

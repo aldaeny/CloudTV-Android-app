@@ -3,7 +3,9 @@ package co.cloudtv.app
 import android.content.Context
 import co.cloudtv.app.BuildConfig
 import co.cloudtv.app.data.CatalogRepository
+import co.cloudtv.app.data.local.AppLanguage
 import co.cloudtv.app.data.local.PreferencesRepository
+import co.cloudtv.app.data.local.ThemeMode
 import co.cloudtv.app.data.remote.CmsApi
 import co.cloudtv.app.data.source.FavoritesLogic
 import co.cloudtv.app.player.DisplayMode
@@ -72,8 +74,7 @@ class CategoryVisitsState(
 }
 
 /** Last watched channel id, persisted so "recently watched" and the default selection work. */
-class LastWatchedState(
-    private val prefs: PreferencesRepository,
+class LastWatchedState(    private val prefs: PreferencesRepository,
     private val scope: CoroutineScope,
 ) {
     private val _channelId = MutableStateFlow<String?>(null)
@@ -95,6 +96,46 @@ class LastWatchedState(
     }
 }
 
+/**
+ * App-wide appearance preferences (language and light/dark theme), persisted through
+ * DataStore so both survive a restart and apply immediately without rebuilding screens.
+ */
+class AppearanceState(
+    private val prefs: PreferencesRepository,
+    private val scope: CoroutineScope,
+) {
+    private val _language = MutableStateFlow(AppLanguage.ARABIC)
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(ThemeMode.DARK)
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    init {
+        scope.launch {
+            prefs.languageFlow.collect { persisted -> _language.value = persisted }
+        }
+        scope.launch {
+            prefs.themeModeFlow.collect { persisted -> _themeMode.value = persisted }
+        }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        _language.value = language
+        scope.launch { prefs.setLanguage(language) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        _themeMode.value = mode
+        scope.launch { prefs.setThemeMode(mode) }
+    }
+
+    /** In-memory defaults; persisted values arrive again through the flows. */
+    fun clearLocal() {
+        _language.value = AppLanguage.ARABIC
+        _themeMode.value = ThemeMode.DARK
+    }
+}
+
 /** Hand-rolled dependency container; the app is small enough not to need a DI framework. */
 class AppContainer(
     context: Context,
@@ -105,6 +146,7 @@ class AppContainer(
     val favorites = FavoritesState(prefs, scope)
     val lastWatched = LastWatchedState(prefs, scope)
     val categoryVisits = CategoryVisitsState(prefs, scope)
+    val appearance = AppearanceState(prefs, scope)
     val cms = CmsApi(BuildConfig.CLOUDTV_API_BASE_URL, BuildConfig.CLOUDTV_PUBLISHABLE_KEY)
     val catalog = CatalogRepository(cms, scope)
 
@@ -123,6 +165,7 @@ class AppContainer(
         favorites.clearLocal()
         lastWatched.clearLocal()
         categoryVisits.clearLocal()
+        appearance.clearLocal()
         playerManager.setDisplayMode(DisplayMode.FIT)
     }
 }

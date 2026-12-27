@@ -1,5 +1,11 @@
 package co.cloudtv.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,8 +91,16 @@ fun CloudRoot(
     }
 
     Column(modifier = Modifier.fillMaxSize().testTag("root")) {
-        Box(Modifier.weight(1f)) {
-            when (selectedTab) {
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = {
+                (fadeIn(tween(durationMillis = 260)) + slideInHorizontally(tween(durationMillis = 320)) { it / 16 }) togetherWith
+                    fadeOut(tween(durationMillis = 160))
+            },
+            modifier = Modifier.weight(1f),
+            label = "tab_content",
+        ) { tab ->
+            when (tab) {
                 CloudDestination.HOME -> CategoryScreen(
                     container = container,
                     onOpenCategory = ::openLiveWithCategory,

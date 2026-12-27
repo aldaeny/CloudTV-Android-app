@@ -79,6 +79,12 @@
     <string name="tracks_empty">No selectable tracks available</string>
 
     <string name="settings_display">Display mode</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
     <string name="settings_about">About the app</string>
     <string name="settings_version">Version</string>
     <string name="settings_reset">Reset local preferences</string>

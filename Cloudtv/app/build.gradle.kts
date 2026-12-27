@@ -21,8 +21,8 @@ android {
         // The published co.cloudtv.app app ships versionCode 41 (versionName 4.1.0, see the
         // previous native-android build config). Never lower versionCode on an update of the
         // same applicationId, so the clean rebuild resumes above the released build.
-        versionCode = 51
-        versionName = "5.1.0"
+        versionCode = 52
+        versionName = "5.2.0"
         resourceConfigurations += listOf("en", "ar")
 
         // The existing CLOUDTV CMS gateway and its public publishable key (the same values

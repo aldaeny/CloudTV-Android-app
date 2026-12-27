@@ -1,12 +1,18 @@
 package co.cloudtv.app.ui.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,9 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -53,10 +61,13 @@ import co.cloudtv.app.data.model.Category
 import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.model.HeroSlide
 import co.cloudtv.app.ui.focus.cloudFocus
+import co.cloudtv.app.ui.focus.cloudPressClickable
 import co.cloudtv.app.ui.theme.CloudColors
 import co.cloudtv.app.ui.theme.CloudDimensions
+import co.cloudtv.app.ui.theme.CloudMotion
 import co.cloudtv.app.ui.theme.CloudShapes
 import co.cloudtv.app.ui.theme.CloudTypography
+import co.cloudtv.app.ui.theme.OnCloudDark
 import kotlinx.coroutines.delay
 
 /**
@@ -73,116 +84,120 @@ fun CloudCategoryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(16f / 10f)
-            .clip(CloudShapes.categoryCard)
-            .background(CloudColors.CardPurpleDeep)
-            .border(1.dp, CloudColors.BorderSoft, CloudShapes.categoryCard)
-            .cloudFocus(CloudShapes.categoryCard, testTag = "category_${category.id}")
-            .clickable(onClick = onClick),
-    ) {
-        val artwork = category.artworkUrl
-        if (artwork != null) {
-            AsyncImage(
-                model = artwork,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            // No CMS artwork for this section: dark gradient tile with a soft sweep.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                CloudColors.CardPurpleHighlight,
-                                CloudColors.CardPurpleBase,
-                                CloudColors.CardPurpleDeep,
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
-                        ),
-                    ),
-            )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0x2BFFFFFF),
-                                Color.Transparent,
-                            ),
-                            start = Offset(0.9f, 0f),
-                            end = Offset(0f, 1.1f),
-                        ),
-                    ),
-            )
-        }
-        // Bottom scrim so the section name and count stay readable over any artwork.
+    // Section cards keep the dark brand palette in both themes: their artwork and bottom
+    // scrim are always dark, so the overlay text stays white and readable.
+    OnCloudDark {
         Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.42f to Color.Black.copy(alpha = 0.2f),
-                        0.72f to Color.Black.copy(alpha = 0.72f),
-                        1f to Color.Black.copy(alpha = 0.94f),
-                    ),
-                ),
-        )
-        // Broadcast marker in the top corner (top-right in the RTL identity), on a small
-        // dark disc so it stays visible even over light artwork.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(CloudDimensions.spaceS)
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.35f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.WifiTethering,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.92f),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
+            modifier = modifier
                 .fillMaxWidth()
-                .padding(CloudDimensions.spaceM),
+                .aspectRatio(16f / 10f)
+                .clip(CloudShapes.categoryCard)
+                .background(CloudColors.CardPurpleDeep)
+                .border(1.dp, CloudColors.BorderSoft, CloudShapes.categoryCard)
+                .cloudFocus(CloudShapes.categoryCard, testTag = "category_${category.id}")
+                .cloudPressClickable(onClick = onClick),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
+            val artwork = category.artworkUrl
+            if (artwork != null) {
+                AsyncImage(
+                    model = artwork,
                     contentDescription = null,
-                    tint = CloudColors.TextPrimary,
-                    modifier = Modifier.size(CloudDimensions.iconSmall),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
-                Spacer(Modifier.width(CloudDimensions.spaceXs))
-                Text(
-                    text = category.title,
-                    style = CloudTypography.cardTitle,
-                    fontWeight = FontWeight.Black,
-                    color = CloudColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            } else {
+                // No CMS artwork for this section: dark gradient tile with a soft sweep.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    CloudColors.CardPurpleHighlight,
+                                    CloudColors.CardPurpleBase,
+                                    CloudColors.CardPurpleDeep,
+                                ),
+                                start = Offset(0f, 0f),
+                                end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+                            ),
+                        ),
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    CloudColors.Sheen,
+                                    Color.Transparent,
+                                ),
+                                start = Offset(0.9f, 0f),
+                                end = Offset(0f, 1.1f),
+                            ),
+                        ),
                 )
             }
-            Spacer(Modifier.height(CloudDimensions.spaceXs))
-            Text(
-                text = channelCountLabel(category.channelCount),
-                style = CloudTypography.count,
-                color = CloudColors.TextSecondary,
+            // Bottom scrim so the section name and count stay readable over any artwork.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.42f to Color.Black.copy(alpha = 0.2f),
+                            0.72f to Color.Black.copy(alpha = 0.72f),
+                            1f to Color.Black.copy(alpha = 0.94f),
+                        ),
+                    ),
             )
+            // Broadcast marker in the top corner (top-right in the RTL identity), on a
+            // small dark disc so it stays visible even over light artwork.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(CloudDimensions.spaceS)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.35f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.WifiTethering,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(CloudDimensions.spaceM),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = CloudColors.TextPrimary,
+                        modifier = Modifier.size(CloudDimensions.iconSmall),
+                    )
+                    Spacer(Modifier.width(CloudDimensions.spaceXs))
+                    Text(
+                        text = category.title,
+                        style = CloudTypography.cardTitle,
+                        fontWeight = FontWeight.Black,
+                        color = CloudColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(CloudDimensions.spaceXs))
+                Text(
+                    text = channelCountLabel(category.channelCount),
+                    style = CloudTypography.count,
+                    color = CloudColors.TextSecondary,
+                )
+            }
         }
     }
 }
@@ -221,7 +236,7 @@ fun CloudChannelCard(
                 shape = CloudShapes.channelCard,
             )
             .cloudFocus(CloudShapes.channelCard, testTag = "channel_${channel.id}")
-            .clickable(onClick = onClick)
+            .cloudPressClickable(onClick = onClick)
             .padding(
                 horizontal = CloudDimensions.spaceM,
                 vertical = CloudDimensions.spaceM,
@@ -248,7 +263,7 @@ fun CloudChannelCard(
                 Icon(
                     imageVector = Icons.Rounded.Tv,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.55f),
+                    tint = CloudColors.TextSecondary,
                     modifier = Modifier.size(CloudDimensions.iconLarge),
                 )
             }
@@ -307,11 +322,12 @@ private const val HERO_ROTATE_MS = 10_000L
 private const val HERO_FADE_MS = 1500
 
 /**
- * TOD-style featured hero as a quiet carousel: full-bleed artwork pages (the CMS hero
+ * Featured hero as a quiet cinematic carousel: full-bleed artwork pages (the CMS hero
  * slide first, then any owner-supplied posters under assets/hero/) that crossfade every
- * 10 seconds, under a persistent dark scrim with the page eyebrow/title, a full-width
- * primary action and a circular options button, plus small dots. Nothing is invented:
- * pages without text simply show the artwork.
+ * 10 seconds. Every page gets a slow Ken Burns push, the dots morph to mark the current
+ * page and the primary action squashes on press with a coloured glow. The text and
+ * controls sit on the dark palette so they stay readable over the artwork in the light
+ * theme too. Nothing is invented: pages without text simply show the artwork.
  */
 @Composable
 fun CloudHeroCarousel(
@@ -329,6 +345,16 @@ fun CloudHeroCarousel(
             index = (index + 1) % pages.size
         }
     }
+    // Slow Ken Burns push on the current artwork: restarts for each page and settles.
+    val push = remember { Animatable(1f) }
+    LaunchedEffect(index, pages) {
+        push.snapTo(1f)
+        push.animateTo(
+            targetValue = CloudMotion.HERO_PUSH_SCALE,
+            animationSpec = tween(durationMillis = CloudMotion.HERO_PUSH_MS, easing = LinearEasing),
+        )
+    }
+    val pageIndex = index.coerceIn(0, pages.lastIndex)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -338,37 +364,46 @@ fun CloudHeroCarousel(
     ) {
         // Only the artwork crossfades, slowly, so the rotation stays quiet.
         Crossfade(
-            targetState = index.coerceIn(0, pages.lastIndex),
+            targetState = pageIndex,
             animationSpec = tween(durationMillis = HERO_FADE_MS, easing = LinearEasing),
             label = "hero_carousel_artwork",
         ) { current ->
             val page = pages[current]
-            if (page.model != null) {
-                AsyncImage(
-                    model = page.model,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    // Anchor to the top so portrait posters show their artwork from the
-                    // top edge — no dead space above the displayed image.
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    CloudColors.CardPurpleHighlight,
-                                    CloudColors.CardPurpleBase,
-                                    CloudColors.CardPurpleDeep,
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = push.value
+                        scaleY = push.value
+                    },
+            ) {
+                if (page.model != null) {
+                    AsyncImage(
+                        model = page.model,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        // Anchor to the top so portrait posters show their artwork from the
+                        // top edge — no dead space above the displayed image.
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        CloudColors.CardPurpleHighlight,
+                                        CloudColors.CardPurpleBase,
+                                        CloudColors.CardPurpleDeep,
+                                    ),
+                                    start = Offset(0f, 0f),
+                                    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
                                 ),
-                                start = Offset(0f, 0f),
-                                end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
                             ),
-                        ),
-                )
+                    )
+                }
             }
         }
         // Dark scrim so the text and the action stay readable over any artwork.
@@ -382,82 +417,135 @@ fun CloudHeroCarousel(
                     ),
                 ),
         )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(CloudDimensions.screenPaddingH),
-        ) {
-            Crossfade(
-                targetState = index.coerceIn(0, pages.lastIndex),
-                animationSpec = tween(durationMillis = HERO_FADE_MS, easing = LinearEasing),
-                label = "hero_carousel_text",
-            ) { current ->
-                Column {
-                    pages[current].subtitle?.let { eyebrow ->
-                        Text(
-                            text = eyebrow,
-                            style = CloudTypography.count,
-                            color = CloudColors.TextSecondary,
-                            maxLines = 1,
-                        )
-                    }
-                    pages[current].title?.let { title ->
-                        Text(
-                            text = title,
-                            style = CloudTypography.displayTitle,
-                            color = CloudColors.TextPrimary,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(CloudDimensions.spaceM))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS),
-            ) {
-                Box(
+        OnCloudDark {
+            Box(Modifier.fillMaxSize()) {
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                        .clip(CloudShapes.pill)
-                        .background(CloudColors.ActiveRed)
-                        .cloudFocus(CloudShapes.pill, testTag = "hero_watch")
-                        .clickable(onClick = onWatch),
-                    contentAlignment = Alignment.Center,
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(CloudDimensions.screenPaddingH),
                 ) {
-                    Text(
-                        text = watchLabel,
-                        style = CloudTypography.pillLabel,
-                        color = CloudColors.TextPrimary,
-                        maxLines = 1,
-                    )
-                }
-                CloudIconButton(
-                    icon = Icons.Rounded.MoreHoriz,
-                    contentDescription = stringResource(R.string.a11y_more),
-                    onClick = onMore,
-                    size = 52.dp,
-                    testTag = "hero_more",
-                )
-            }
-            if (pages.size > 1) {
-                Spacer(Modifier.height(CloudDimensions.spaceS))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) {
-                    repeat(pages.size) { dot ->
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(if (dot == index) CloudColors.ActiveRed else CloudColors.TextTertiary),
+                    Crossfade(
+                        targetState = pageIndex,
+                        animationSpec = tween(durationMillis = HERO_FADE_MS, easing = LinearEasing),
+                        label = "hero_carousel_text",
+                    ) { current ->
+                        Column {
+                            pages[current].subtitle?.let { eyebrow ->
+                                Text(
+                                    text = eyebrow,
+                                    style = CloudTypography.count,
+                                    color = CloudColors.TextSecondary,
+                                    maxLines = 1,
+                                )
+                            }
+                            pages[current].title?.let { title ->
+                                Text(
+                                    text = title,
+                                    style = CloudTypography.displayTitle,
+                                    color = CloudColors.TextPrimary,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(CloudDimensions.spaceM))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS),
+                    ) {
+                        HeroWatchButton(
+                            label = watchLabel,
+                            onClick = onWatch,
+                            modifier = Modifier.weight(1f),
                         )
+                        CloudIconButton(
+                            icon = Icons.Rounded.MoreHoriz,
+                            contentDescription = stringResource(R.string.a11y_more),
+                            onClick = onMore,
+                            size = 52.dp,
+                            testTag = "hero_more",
+                        )
+                    }
+                    if (pages.size > 1) {
+                        Spacer(Modifier.height(CloudDimensions.spaceS))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        ) {
+                            repeat(pages.size) { dot ->
+                                val active = dot == pageIndex
+                                val dotWidth by animateDpAsState(
+                                    targetValue = if (active) 20.dp else 6.dp,
+                                    animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f),
+                                    label = "heroDotWidth",
+                                )
+                                val dotAlpha by animateFloatAsState(
+                                    targetValue = if (active) 1f else 0.55f,
+                                    animationSpec = tween(durationMillis = 240),
+                                    label = "heroDotAlpha",
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .height(6.dp)
+                                        .width(dotWidth)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (active) {
+                                                CloudColors.ActiveRed
+                                            } else {
+                                                CloudColors.TextTertiary.copy(alpha = 0.55f * dotAlpha)
+                                            },
+                                        ),
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** Primary hero action: spring press scale, a soft red glow and a white label. */
+@Composable
+private fun HeroWatchButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = CloudMotion.pressSpring,
+        label = "heroWatchScale",
+    )
+    Box(
+        modifier = modifier
+            .height(52.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(
+                elevation = 14.dp,
+                shape = CloudShapes.pill,
+                ambientColor = CloudColors.ActiveRed,
+                spotColor = CloudColors.ActiveRed,
+            )
+            .clip(CloudShapes.pill)
+            .background(CloudColors.ActiveRed)
+            .cloudFocus(CloudShapes.pill, testTag = "hero_watch")
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = CloudTypography.pillLabel,
+            color = Color.White,
+            maxLines = 1,
+        )
     }
 }

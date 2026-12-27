@@ -622,7 +622,7 @@ private fun CloudDialogCard(
                 .widthIn(max = 480.dp)
                 .fillMaxWidth(0.86f)
                 .clip(CloudShapes.dialog)
-                .background(Color(0xFF14141A).copy(alpha = 0.97f))
+                .background(CloudColors.DialogSurface.copy(alpha = 0.97f))
                 .border(1.dp, CloudColors.BorderSoft, CloudShapes.dialog)
                 .verticalScroll(rememberScrollState())
                 .pointerInput(Unit) { detectTapGestures { /* swallow taps inside the card */ } }
