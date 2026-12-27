@@ -1,14 +1,14 @@
 # CLOUDTV app icon (owner artwork)
 
-Source: the PNG the owner added to the project (`ic_launcher_square.png`, 1254x1254).
-It is used unmodified — the original is also kept at
+Source: the glossy PNG the owner added to the project (`ic_launcher_square.png`,
+1254x1254). It is used unmodified — the original is also kept at
 `docs/assets/cloudtv-icon-original-1254.png`.
 
 ## Where the icon is wired
 
 | Slot | Resource | Notes |
 | --- | --- | --- |
-| Launcher, Android 8+ | `mipmap-anydpi-v26/ic_launcher.xml` (adaptive) | background `@color/cloud_launcher_bg` = `#000000`; foreground `drawable/ic_launcher_foreground.xml` = the artwork as a 72dp square centred in the 108dp canvas, so the launcher's visible window is the artwork itself (mask only rounds the corners). No monochrome layer (full-colour artwork). |
+| Launcher, Android 8+ | `mipmap-anydpi-v26/ic_launcher.xml` (adaptive) | background `@color/cloud_launcher_bg` = `#000000`; foreground `drawable/ic_launcher_foreground.xml` = the artwork as a 66dp square centred in the 108dp canvas — inside the 66dp safe zone, so every mask shape shows the whole tile, glow and ribbon with no cropping. No monochrome layer (full-colour artwork). |
 | Launcher, Android 7.x | `mipmap-anydpi/ic_launcher.xml` | `<bitmap>` of the artwork, fill, antialias/dither/filter on. |
 | Round icon | manifest `android:roundIcon="@mipmap/ic_launcher"` | same adaptive icon; no separate round asset is needed. |
 | Android TV banner | `drawable/tv_banner.xml` | artwork centred at 180dp on black inside the 320x180 banner. |

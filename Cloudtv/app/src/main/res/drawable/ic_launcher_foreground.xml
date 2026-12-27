@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive launcher foreground (API 26+): the owner's icon artwork itself
-     (ic_launcher_square, the unmodified 1254x1254 PNG added by the owner) shown as a
-     72dp square centred in the 108dp adaptive canvas. The launcher's visible window is
-     the central 72dp, so the artwork appears exactly as attached — same ribbon size,
-     position and edges — and the pure-black canvas around it continues the artwork's
-     own black background, so the mask only rounds the icon corners. -->
+<!-- Adaptive launcher foreground (API 26+): the owner's glossy CLOUDTV icon artwork
+     (ic_launcher_square, the unmodified 1254x1254 PNG) placed as a 66dp square centred
+     in the 108dp adaptive canvas — inside the 66dp safe zone, so no launcher mask
+     (circle, squircle or rounded square) crops any part of the tile, glow or ribbon.
+     The surrounding canvas is the same pure black as the artwork. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:width="72dp"
-        android:height="72dp"
+        android:width="66dp"
+        android:height="66dp"
         android:drawable="@drawable/ic_launcher_square"
         android:gravity="center" />
 </layer-list>
