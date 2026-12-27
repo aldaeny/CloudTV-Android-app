@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Legacy launcher icon (API 24-25): the official CLOUDTV mark centred on pure black,
-     the same artwork as ic_launcher.png used to be — now with the black background. -->
+<!-- Legacy launcher icon (API 24-25): the official CLOUDTV mark centred on pure black.
+     The 12% inset mirrors the owner's square icon artwork (mark ~76% of the icon),
+     scaled with the icon bounds. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/cloud_launcher_bg" />
-    <item
-        android:width="76dp"
-        android:height="76dp"
-        android:drawable="@drawable/cloudtv_mark"
-        android:gravity="center" />
+    <item>
+        <inset
+            android:drawable="@drawable/cloudtv_mark"
+            android:inset="12%" />
+    </item>
 </layer-list>
