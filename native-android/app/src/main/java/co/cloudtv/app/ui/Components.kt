@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -297,7 +299,12 @@ fun ChannelCompactCard(
     }
 }
 
-/** Category card used on Home and the Live TV category grid. */
+/**
+ * Category card used on Home and the Live TV category grid — the dark
+ * 112dp card from the reference design: tinted gradient, huge faint
+ * watermark of the category name, a broadcast badge in the top corner and
+ * the name + "▶ N channels" at the bottom.
+ */
 @Composable
 fun CategoryTile(
     category: Category,
@@ -310,36 +317,80 @@ fun CategoryTile(
     } else {
         stringResource(R.string.channel_count, channelCount)
     }
-    Row(
+    val (paletteStart, paletteEnd) = co.cloudtv.app.ui.theme.categoryPalette(category.id)
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 92.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable { onClick() }
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(112.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(paletteStart, paletteEnd),
+                )
+            )
+            .clickable { onClick() },
     ) {
+        // Huge faint watermark of the category name behind the content.
+        Text(
+            text = category.name.uppercase(),
+            style = androidx.compose.ui.text.TextStyle(
+                fontSize = 40.sp,
+                fontWeight = FontWeight.ExtraBold,
+            ),
+            color = Color.White.copy(alpha = 0.08f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .graphicsLayer { rotationZ = -8f }
+                .padding(horizontal = 8.dp),
+        )
+        // Broadcast badge in the top corner.
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(AccentOrange.copy(alpha = 0.16f)),
+                .align(Alignment.TopEnd)
+                .padding(8.dp)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.35f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Tv, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(22.dp))
+            Icon(
+                Icons.Default.Radio,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(14.dp),
+            )
         }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        // Name + channel count at the bottom.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
             Text(
                 text = category.name,
-                style = AppText.rowTitle,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 2,
+                style = AppText.rowTitle.copy(fontSize = 14.sp),
+                color = Color.White,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(3.dp))
-            Text(text = countText, style = AppText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.75f),
+                    modifier = Modifier.size(12.dp),
+                )
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    text = countText,
+                    style = AppText.caption2,
+                    color = Color.White.copy(alpha = 0.75f),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

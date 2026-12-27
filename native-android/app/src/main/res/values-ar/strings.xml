@@ -79,6 +79,12 @@
     <string name="home_disclaimer">لا يوفّر CLOUDTV القنوات ولا يستضيفها ولا يبيعها. المحتوى من حساب مزوّدك.</string>
     <string name="home_empty_title">لا توجد قنوات في قائمتك</string>
     <string name="home_empty_message">لم يُرجع مزوّدك أي قنوات مباشرة.</string>
+    <string name="home_watch_now">شاهد الآن</string>
+    <string name="home_most_visited">الأقسام الأكثر زيارة</string>
+    <string name="home_channels_label">%1$d قناة</string>
+    <string name="home_search">بحث</string>
+    <string name="home_menu">القائمة</string>
+    <string name="home_more">المزيد</string>
 
     <!-- Counts -->
     <string name="channel_count">%1$d قناة</string>

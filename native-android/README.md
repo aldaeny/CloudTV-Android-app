@@ -40,15 +40,22 @@ backend on `main` are untouched.
   provider message. Passwords are stored encrypted with AES-256-GCM in the Android Keystore.
 
 ### Home
-Title **Home**, account menu (`person.crop.circle`) with checkmarked accounts, Refresh Library
-and Add Playlist, and pull-to-refresh. Content order:
+The redesigned Home follows the reference banner: a maroon header with a search shortcut, the
+**CLOUDTV** wordmark + red play badge, a menu button (accounts with checkmarks, Refresh Library,
+Add Playlist) and the live channel count on the end side. Below it:
 1. Account banner when the account expires within 7 days, is expired, or has a non-Active status.
 2. Loading state ("Connecting to {name}…") and error state ("Couldn't load your library" + Try Again).
-3. **Explore** card for Live TV with the real channel count.
-4. **Favourites** horizontal rail (when favourites exist) with See All going to Library.
-5. **Recently Watched** horizontal rail (when history exists), newest first.
-6. **Categories** grid (hidden and reordered categories applied).
-7. Provider disclaimer footer.
+3. **Hero carousel** of the provider's first channels (auto-advancing, swipeable): drawn artwork
+   with a coloured centre stripe, large player silhouettes at the edges and two figures on the
+   stripe, a `…` button that opens Live TV, a red **Watch Now** pill that plays that channel, and
+   page dots.
+4. **Most visited sections** — a two-column grid of dark gradient category cards (faint rotated
+   watermark of the name, broadcast badge, name and "▶ N channels"). Tapping opens the channel
+   list; See All opens Live TV.
+5. Provider disclaimer footer.
+
+The previous Home layout (Explore card, Favourites and Recently Watched rails) was removed;
+favourites and history stay in the Library tab.
 
 ### Categories, channel list and ordering
 - **Live TV** category screen: adaptive grid (minimum 156dp) of category cards with TV icon,

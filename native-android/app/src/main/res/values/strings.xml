@@ -79,6 +79,12 @@
     <string name="home_disclaimer">CLOUDTV doesn\'t supply, host or sell channels. Content comes from your provider account.</string>
     <string name="home_empty_title">No channels in your playlist</string>
     <string name="home_empty_message">Your provider returned no live channels.</string>
+    <string name="home_watch_now">Watch Now</string>
+    <string name="home_most_visited">Most visited sections</string>
+    <string name="home_channels_label">channels %1$d</string>
+    <string name="home_search">Search</string>
+    <string name="home_menu">Menu</string>
+    <string name="home_more">More</string>
 
     <!-- Counts -->
     <string name="channel_count">%1$d channels</string>

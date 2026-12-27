@@ -232,11 +232,11 @@ fun CloudTvRoot(viewModel: AppViewModel, onRecreateForLanguage: () -> Unit, init
                             viewModel = viewModel,
                             onOpenCategories = { stack.add(AppScreen.Categories) },
                             onOpenCategory = { category -> stack.add(AppScreen.ChannelList(category)) },
-                            onOpenLibrary = {
-                                stack.clear()
-                                stack.add(AppScreen.Library)
-                            },
                             onAddPlaylist = { stack.add(AppScreen.AddPlaylist()) },
+                            onOpenSearch = {
+                                stack.clear()
+                                stack.add(AppScreen.Search)
+                            },
                         )
                         AppScreen.Search -> SearchScreen(
                             state = state,

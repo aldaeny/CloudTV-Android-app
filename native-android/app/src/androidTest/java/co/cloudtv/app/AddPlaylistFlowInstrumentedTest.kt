@@ -76,7 +76,7 @@ class AddPlaylistFlowInstrumentedTest {
 
         // Home loads one channel and the News category from the provider.
         composeRule.waitUntil(timeoutMillis = 25_000) {
-            composeRule.onAllNodesWithText("1 channel").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("channels 1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithText("News").fetchSemanticsNodes().isNotEmpty()

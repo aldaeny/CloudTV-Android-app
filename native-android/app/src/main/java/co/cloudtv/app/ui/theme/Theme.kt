@@ -14,6 +14,35 @@ import co.cloudtv.app.data.ThemeMode
 
 val AccentOrange = Color(0xFFF58A2E)
 
+/** Brand red used by the CLOUDTV logo, the hero "Watch Now" pill and section bars. */
+val BrandRed = Color(0xFFE53935)
+val BrandRedDark = Color(0xFFB71C1C)
+
+/** Deep maroon header background (top of the new Home) fading into black. */
+val HeaderMaroon = Color(0xFF3A0A14)
+val HeaderMaroonDark = Color(0xFF1C050A)
+
+/** Yellow centre stripe of the hero artwork. */
+val HeroYellow = Color(0xFFFFD600)
+
+/**
+ * Dark gradient pairs for the Home category cards, cycled by category id so
+ * every section keeps a stable colour (purple, gold, red, blue, …).
+ */
+val CategoryCardPalettes: List<Pair<Color, Color>> = listOf(
+    Color(0xFF4527A0) to Color(0xFF12082E),
+    Color(0xFF6A1B9A) to Color(0xFF1B0533),
+    Color(0xFF8D6E00) to Color(0xFF2A1F00),
+    Color(0xFF37474F) to Color(0xFF0D1114),
+    Color(0xFF8E0000) to Color(0xFF2B0000),
+    Color(0xFF0D47A1) to Color(0xFF04122E),
+    Color(0xFF00695C) to Color(0xFF00211C),
+    Color(0xFF4E342E) to Color(0xFF170D0A),
+)
+
+fun categoryPalette(categoryId: String): Pair<Color, Color> =
+    CategoryCardPalettes[(categoryId.hashCode() and Int.MAX_VALUE) % CategoryCardPalettes.size]
+
 private val DarkColors = darkColorScheme(
     primary = AccentOrange,
     onPrimary = Color.White,
