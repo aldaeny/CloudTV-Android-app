@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive launcher icon: the official CLOUDTV mark (cloudtv.co) on the brand black.
+     The mark is inset into the adaptive-icon safe zone so the launcher mask never crops
+     or distorts it. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/cloud_launcher_bg" />
-    <foreground android:drawable="@drawable/cloudtv_mark" />
-    <monochrome android:drawable="@drawable/cloudtv_mark" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/cloudtv_mark"
+            android:inset="19%" />
+    </foreground>
+    <monochrome>
+        <inset
+            android:drawable="@drawable/cloudtv_mark"
+            android:inset="19%" />
+    </monochrome>
 </adaptive-icon>

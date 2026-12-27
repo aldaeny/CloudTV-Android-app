@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -298,6 +299,8 @@ fun CloudBrandHeader(modifier: Modifier = Modifier) {
         Image(
             painter = painterResource(R.drawable.cloudtv_mark),
             contentDescription = null,
+            // Fit keeps the official mark's square aspect intact — never stretched.
+            contentScale = ContentScale.Fit,
             modifier = Modifier.size(28.dp),
         )
         Spacer(Modifier.width(CloudDimensions.spaceS))
@@ -323,12 +326,13 @@ private const val HERO_ROTATE_MS = 10_000L
 private const val HERO_FADE_MS = 1500
 
 /**
- * Featured hero as a quiet cinematic carousel: full-bleed artwork pages (the CMS hero
- * slide first, then any owner-supplied posters under assets/hero/) that crossfade every
- * 10 seconds. Every page gets a slow Ken Burns push, the dots morph to mark the current
- * page and the primary action squashes on press with a coloured glow. The text and
- * controls sit on the dark palette so they stay readable over the artwork in the light
- * theme too. Nothing is invented: pages without text simply show the artwork.
+ * Featured hero as a full-screen cinematic carousel: the owner's full-bleed artwork
+ * pages (assets/hero, the players poster first) crossfade every 10 seconds and fill the
+ * whole page (ContentScale.Crop, no letterboxing). Every page gets a slow Ken Burns
+ * push, the dots morph to mark the current page and the primary action squashes on
+ * press with a coloured glow. An optional [header] is overlaid at the top under a dark
+ * scrim; the text and controls sit on the dark palette so they stay readable over the
+ * artwork in the light theme too.
  */
 @Composable
 fun CloudHeroCarousel(
@@ -337,6 +341,7 @@ fun CloudHeroCarousel(
     onWatch: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
 ) {
     if (pages.isEmpty()) return
     var index by remember(pages) { mutableStateOf(0) }
@@ -358,10 +363,8 @@ fun CloudHeroCarousel(
     val pageIndex = index.coerceIn(0, pages.lastIndex)
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .height(400.dp)
             // The Ken Burns push scales the artwork up; clip it to the hero so the zoom
-            // never paints over the header above the banner.
+            // never paints outside the banner.
             .clipToBounds()
             .background(CloudColors.CardPurpleDeep)
             .testTag("hero_carousel"),
@@ -423,6 +426,32 @@ fun CloudHeroCarousel(
         )
         OnCloudDark {
             Box(Modifier.fillMaxSize()) {
+                // Top scrim so the overlaid header stays readable over any artwork.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = 0.72f),
+                                    Color.Black.copy(alpha = 0.24f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                )
+                if (header != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .statusBarsPadding(),
+                    ) {
+                        header()
+                    }
+                }
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)

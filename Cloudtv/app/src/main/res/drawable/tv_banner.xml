@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android TV launcher banner (320x180 area): the official CLOUDTV mark centered on
-     the brand black. The mark is the official asset from cloudtv.co; never recoloured. -->
+     the brand black. The explicit size keeps the square mark inside the 180dp banner
+     height — the asset is 256px at nodpi, so without it the layer would be cropped. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/black" />
     <item
+        android:width="112dp"
+        android:height="112dp"
         android:drawable="@drawable/cloudtv_mark"
         android:gravity="center" />
 </layer-list>

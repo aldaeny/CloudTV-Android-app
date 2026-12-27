@@ -57,12 +57,14 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * Home, rebuilt to the owner's reference: the header bar (menu, centred CLOUDTV brand,
- * search), the full-bleed hero carousel (CMS slide first, then the owner posters under
- * assets/hero/, rotating quietly every 10 s), and the "الأقسام الأكثر زيارة" section — a
- * two-column grid of section cards backed by the section's real CMS artwork, ordered by
- * how often each section was actually opened locally (never-opened sections keep their
- * CMS order after the visited ones).
+ * Home: a full-bleed hero carousel built from the owner's posters under assets/hero/ —
+ * the players poster (hero_1: Vinicius, Bellingham and the Champions League stars) is
+ * the default page — filling the whole screen with no letterboxing. The CLOUDTV header
+ * (menu, brand, search and the real channel count) sits on top of the artwork under a
+ * dark scrim; scrolling past the hero reveals "الأقسام الأكثر زيارة", the two-column
+ * grid of section cards backed by each section's real CMS artwork (ordered by how often
+ * the section was opened locally). The former CMS stadium banner is no longer shown on
+ * Home, as requested by the owner.
  */
 @Composable
 fun CategoryScreen(
@@ -74,11 +76,10 @@ fun CategoryScreen(
 ) {
     val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
     val catalogLoad by container.catalog.load.collectAsStateWithLifecycle()
-    val heroSlides by container.catalog.hero.collectAsStateWithLifecycle()
     val visits by container.categoryVisits.visits.collectAsStateWithLifecycle()
 
-    // Owner-supplied posters under assets/hero/ join the CMS hero slide in the quiet
-    // carousel; the folder is optional, so an empty or missing folder is not an error.
+    // Owner-supplied posters under assets/hero/, sorted by name so hero_1 (the players
+    // poster) opens the carousel. The folder is optional; an empty folder is not an error.
     val context = LocalContext.current
     val posterAssets = remember {
         runCatching {
@@ -88,16 +89,10 @@ fun CategoryScreen(
                 .sorted()
         }.getOrDefault(emptyList())
     }
-    val heroPages = remember(heroSlides, posterAssets) {
-        buildList {
-            heroSlides.firstOrNull()?.let {
-                add(HeroPage(model = it.imageUrl, title = it.title, subtitle = it.subtitle))
-            }
-            posterAssets.forEach { asset ->
-                add(HeroPage(model = "file:///android_asset/hero/$asset"))
-            }
-        }
+    val heroPages = remember(posterAssets) {
+        posterAssets.map { asset -> HeroPage(model = "file:///android_asset/hero/$asset") }
     }
+
     val categories = remember(allChannels) { ChannelsCatalog.categories }
     val sortedCategories = categories
         .sortedByDescending { visits[it.id] ?: 0 }
@@ -119,72 +114,53 @@ fun CategoryScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .testTag("home_list"),
             contentPadding = PaddingValues(bottom = CloudDimensions.spaceL),
         ) {
-            item(key = "header", contentType = "header") {
-                Column(
-                    Modifier.padding(horizontal = CloudDimensions.screenPaddingH),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = CloudDimensions.spaceS, bottom = CloudDimensions.spaceS),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CloudIconButton(
-                            icon = Icons.Rounded.Menu,
-                            contentDescription = stringResource(R.string.a11y_menu),
-                            onClick = onOpenSettings,
-                            size = 40.dp,
-                            testTag = "header_menu",
-                        )
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .testTag("brand_header"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CloudBrandHeader()
-                        }
-                        CloudIconButton(
-                            icon = Icons.Rounded.Search,
-                            contentDescription = stringResource(R.string.a11y_search),
-                            onClick = onOpenSearch,
-                            size = 40.dp,
-                            testTag = "header_search",
-                        )
-                    }
-                    Text(
-                        text = channelCountLabel(counter.value.roundToInt()),
-                        style = CloudTypography.count,
-                        color = CloudColors.TextSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = CloudDimensions.spaceS),
-                    )
-                }
-            }
-            val load = catalogLoad
-            if (load is CatalogLoad.Error) {
-                item(key = "catalog_error", contentType = "error") {
-                    Box(Modifier.padding(horizontal = CloudDimensions.screenPaddingH)) {
-                        CloudCatalogErrorBanner(
-                            kind = load.kind,
-                            onRetry = { container.catalog.refresh() },
-                        )
-                    }
-                }
-            }
             if (heroPages.isNotEmpty()) {
                 item(key = "hero_carousel", contentType = "hero") {
-                    Reveal(index = 0) {
+                    // fillParentMaxHeight makes the carousel exactly one screen tall: the
+                    // artwork covers the whole viewport with no empty space around it.
+                    Reveal(index = 0, modifier = Modifier.fillParentMaxHeight()) {
                         CloudHeroCarousel(
                             pages = heroPages,
                             watchLabel = stringResource(R.string.home_watch_now),
                             onWatch = { allChannels.firstOrNull()?.let { onOpenChannel(it.id) } },
                             onMore = onOpenSettings,
+                            modifier = Modifier.fillMaxSize(),
+                            header = {
+                                HomeHeader(
+                                    channelCount = counter.value.roundToInt(),
+                                    onOpenSettings = onOpenSettings,
+                                    onOpenSearch = onOpenSearch,
+                                )
+                            },
+                        )
+                    }
+                }
+            } else {
+                item(key = "header", contentType = "header") {
+                    Box(Modifier.statusBarsPadding()) {
+                        HomeHeader(
+                            channelCount = counter.value.roundToInt(),
+                            onOpenSettings = onOpenSettings,
+                            onOpenSearch = onOpenSearch,
+                        )
+                    }
+                }
+            }
+            val load = catalogLoad
+            if (load is CatalogLoad.Error) {
+                item(key = "catalog_error", contentType = "error") {
+                    Box(
+                        Modifier.padding(
+                            horizontal = CloudDimensions.screenPaddingH,
+                            vertical = CloudDimensions.spaceS,
+                        ),
+                    ) {
+                        CloudCatalogErrorBanner(
+                            kind = load.kind,
+                            onRetry = { container.catalog.refresh() },
                         )
                     }
                 }
@@ -254,13 +230,65 @@ fun CategoryScreen(
     }
 }
 
+/** Header overlay: menu, centred CLOUDTV brand, search and the real channel count. */
+@Composable
+private fun HomeHeader(
+    channelCount: Int,
+    onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = CloudDimensions.screenPaddingH),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = CloudDimensions.spaceS, bottom = CloudDimensions.spaceS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CloudIconButton(
+                icon = Icons.Rounded.Menu,
+                contentDescription = stringResource(R.string.a11y_menu),
+                onClick = onOpenSettings,
+                size = 40.dp,
+                testTag = "header_menu",
+            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .testTag("brand_header"),
+                contentAlignment = Alignment.Center,
+            ) {
+                CloudBrandHeader()
+            }
+            CloudIconButton(
+                icon = Icons.Rounded.Search,
+                contentDescription = stringResource(R.string.a11y_search),
+                onClick = onOpenSearch,
+                size = 40.dp,
+                testTag = "header_search",
+            )
+        }
+        Text(
+            text = channelCountLabel(channelCount),
+            style = CloudTypography.count,
+            color = CloudColors.TextSecondary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = CloudDimensions.spaceS),
+        )
+    }
+}
+
 /**
  * Staggered entrance for the Home blocks: each block fades in while lifting into place
  * and settles with a calm spring, delayed by its position so the feed assembles smoothly
  * instead of popping in all at once.
  */
 @Composable
-private fun Reveal(index: Int, content: @Composable () -> Unit) {
+private fun Reveal(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(index) {
         val delayMs = (index * CloudMotion.REVEAL_STAGGER_MS).coerceAtMost(CloudMotion.REVEAL_MAX_DELAY_MS)
@@ -278,7 +306,7 @@ private fun Reveal(index: Int, content: @Composable () -> Unit) {
         label = "revealLift",
     )
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .graphicsLayer {
                 alpha = revealAlpha

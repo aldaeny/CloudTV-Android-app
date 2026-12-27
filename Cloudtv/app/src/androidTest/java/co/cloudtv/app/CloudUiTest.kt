@@ -1,8 +1,10 @@
 package co.cloudtv.app
 
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,8 +48,11 @@ class CloudUiTest {
         composeRule.onNodeWithTag("home_list").assertExists()
         // The grid renders whatever catalog is current (seed or the live CMS catalog,
         // which may land asynchronously): the first CMS/seed category must be on screen.
+        // The full-screen hero fills the first viewport, so scroll to the sections.
         assertThat(ChannelsCatalog.channels).isNotEmpty()
-        composeRule.onNodeWithText(ChannelsCatalog.categories.first().title).assertExists()
+        val firstCategory = ChannelsCatalog.categories.first().title
+        composeRule.onNodeWithTag("home_list").performScrollToNode(hasText(firstCategory))
+        composeRule.onNodeWithText(firstCategory).assertExists()
     }
 
     @Test
