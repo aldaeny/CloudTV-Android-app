@@ -12,7 +12,7 @@ Source: the glossy PNG the owner added to the project (`ic_launcher_square.png`,
 | Launcher, Android 7.x | `mipmap-anydpi/ic_launcher.xml` | `<bitmap>` of the artwork, fill, antialias/dither/filter on. |
 | Round icon | manifest `android:roundIcon="@mipmap/ic_launcher"` | same adaptive icon; no separate round asset is needed. |
 | Android TV banner | `drawable/tv_banner.xml` | artwork centred at 180dp on black inside the 320x180 banner. |
-| In-app header mark | `CloudBrandHeader` (Compose) | `painterResource(R.drawable.ic_launcher_square)` at 28dp, `ContentScale.Fit` (never stretched). |
+| In-app header mark | `CloudBrandHeader` (Compose) | the glossy icon artwork at 34dp beside the silver metallic CLOUDTV wordmark (gradient text), matching the owner's horizontal logo image; `ContentScale.Fit` (never stretched). |
 | App name | `values/strings.xml`, `values-ar/strings.xml` | `app_name` = `CLOUDTV`. |
 | Splash | none | the app has no splash screen with a logo; the window background is black, unchanged. |
 

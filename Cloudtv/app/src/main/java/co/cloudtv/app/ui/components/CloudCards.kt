@@ -290,8 +290,10 @@ fun CloudChannelCard(
 }
 
 /**
- * Official in-app header: the CLOUDTV mark (owner asset from cloudtv.co, drawn as-is)
- * beside the CLOUDTV wordmark. Shown at the top of the main screens; nothing is redrawn.
+ * Top-banner lockup, rebuilt from the owner's horizontal logo image: the glossy CLOUDTV
+ * app icon (the owner's icon artwork) beside the silver 3D-style CLOUDTV wordmark, drawn
+ * as a metallic vertical gradient so it reads like the attached logo over the hero
+ * artwork in both themes. No old mark is used here.
  */
 @Composable
 fun CloudBrandHeader(modifier: Modifier = Modifier) {
@@ -299,15 +301,23 @@ fun CloudBrandHeader(modifier: Modifier = Modifier) {
         Image(
             painter = painterResource(R.drawable.ic_launcher_square),
             contentDescription = null,
-            // Fit keeps the official mark's square aspect intact — never stretched.
+            // Fit keeps the icon artwork's square aspect intact — never stretched.
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(34.dp),
         )
         Spacer(Modifier.width(CloudDimensions.spaceS))
         Text(
             text = "CLOUDTV",
-            style = CloudTypography.displayTitle,
-            color = CloudColors.TextPrimary,
+            style = CloudTypography.displayTitle.copy(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFFFFFFF),
+                        Color(0xFFD9DDE5),
+                        Color(0xFF9AA2B1),
+                        Color(0xFFE6E9EF),
+                    ),
+                ),
+            ),
             letterSpacing = 2.sp,
             maxLines = 1,
         )
