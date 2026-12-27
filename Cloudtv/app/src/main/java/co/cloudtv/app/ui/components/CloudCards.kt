@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -359,6 +360,9 @@ fun CloudHeroCarousel(
         modifier = modifier
             .fillMaxWidth()
             .height(400.dp)
+            // The Ken Burns push scales the artwork up; clip it to the hero so the zoom
+            // never paints over the header above the banner.
+            .clipToBounds()
             .background(CloudColors.CardPurpleDeep)
             .testTag("hero_carousel"),
     ) {
