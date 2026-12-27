@@ -29,13 +29,20 @@ class MainActivity : ComponentActivity() {
         } else {
             null
         }
+        // Debug-only QA theme override so the light theme can be captured too.
+        val qaTheme = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_THEME) else null
 
         setContent {
             val language by container.appearance.language.collectAsStateWithLifecycle()
             val themeMode by container.appearance.themeMode.collectAsStateWithLifecycle()
+            val dark = when (qaTheme) {
+                Qa.THEME_LIGHT -> false
+                Qa.THEME_DARK -> true
+                else -> themeMode == ThemeMode.DARK
+            }
             CloudTheme(
                 language = qaLanguage ?: language,
-                dark = themeMode == ThemeMode.DARK,
+                dark = dark,
             ) {
                 CloudRoot(
                     container = container,

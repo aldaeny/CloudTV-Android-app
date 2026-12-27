@@ -10,6 +10,10 @@ object Qa {
     const val EXTRA_LOCALE = "co.cloudtv.app.qa.locale"
     const val EXTRA_CHANNEL = "co.cloudtv.app.qa.channel"
     const val EXTRA_FREEZE = "co.cloudtv.app.qa.freeze"
+    const val EXTRA_THEME = "co.cloudtv.app.qa.theme"
+
+    const val THEME_LIGHT = "light"
+    const val THEME_DARK = "dark"
 
     const val SCREEN_HOME = "home"
     const val SCREEN_LIVE = "live"

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Runs inside the API 34 emulator started by reactivecircus/android-emulator-runner.
-# Captures the Cloudtv rebuild screenshots (categories, channels + embedded player,
-# fullscreen player with controls, clean playback) in Arabic and English.
+# Captures the Cloudtv rebuild screenshots (home in dark and light themes, channels +
+# embedded player, fullscreen player with controls, clean playback) in Arabic and English.
 set +e
 
 ROOT="$(pwd)"
@@ -64,6 +63,7 @@ capture() {
 
 # Lists in Arabic (the reference identity) and English.
 capture home-ar 12 --es "$P.screen" home --es "$P.locale" ar
+capture home-ar-light 12 --es "$P.screen" home --es "$P.locale" ar --es "$P.theme" light
 capture live-ar 20 --es "$P.screen" live --es "$P.locale" ar --es "$P.channel" ch17
 capture favorites-ar 8 --es "$P.screen" favorites --es "$P.locale" ar
 capture search-ar 8 --es "$P.screen" search --es "$P.locale" ar
