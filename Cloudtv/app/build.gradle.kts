@@ -56,10 +56,10 @@ android {
 
     buildTypes {
         debug {
-            // Same applicationId as release (no ".debug" suffix): a debug build updates the
-            // installed CLOUDTV app instead of adding a second icon. Updating an existing
-            // install still requires the same signing key.
-            versionNameSuffix = "-debug"
+            // Same applicationId and versionName as release (no ".debug" / "-debug"
+            // suffix): a debug build updates the installed CLOUDTV app as 5.2.0 (52)
+            // instead of adding a second icon. Updating an existing install still
+            // requires the same signing key.
             isMinifyEnabled = false
         }
         release {

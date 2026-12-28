@@ -121,20 +121,46 @@ jobs:
       - name: Verify APK identity with Android SDK tools
         working-directory: Cloudtv
         run: |
+          set -o pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
+          REPORT="$GITHUB_WORKSPACE/identity-verification.txt"
           BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
           AAPT2="$(command -v aapt2 || true)"
           [ -z "$AAPT2" ] && AAPT2="$BUILD_TOOLS/aapt2"
           APKSIGNER="$(command -v apksigner || true)"
           [ -z "$APKSIGNER" ] && APKSIGNER="$BUILD_TOOLS/apksigner"
-          echo "===== APK IDENTITY (aapt2 dump badging) ====="
-          BADGING="$("$AAPT2" dump badging "$APK")"
-          echo "$BADGING" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^application-label|^application-icon|^launchable-activity|^uses-feature" || true
-          echo "$BADGING" | grep -q "^package: name='co.cloudtv.app'" || { echo "ERROR: package is not co.cloudtv.app"; exit 1; }
+          {
+            echo "== aapt2 dump badging (debug APK) =="
+            BADGING="$("$AAPT2" dump badging "$APK")"
+            echo "$BADGING" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^uses-permission:|^native-code:|^application-label|^application-icon|^launchable-activity|^uses-feature" || true
+            echo "== apksigner verify --print-certs =="
+            "$APKSIGNER" verify --print-certs "$APK" | head -12 || true
+            echo "== apk sha256 =="
+            sha256sum "$APK"
+            echo "== canonical project forbidden-identity scan =="
+            if grep -rnE "co\.cloudtv\.app\.debug|com\.cloudtv\.client|applicationIdSuffix" \
+              app/build.gradle.kts app/src/main app/src/test app/src/androidTest \
+              ../settings.gradle.kts ../gradle.properties; then
+              echo "FORBIDDEN_IDENTITY_FOUND"
+            else
+              echo "no forbidden identity references in the canonical project"
+            fi
+          } > "$REPORT"
+          cat "$REPORT"
+          echo "$BADGING" | grep -q "^package: name='co.cloudtv.app' versionCode='52' versionName='5.2.0'" || { echo "ERROR: package/version mismatch (expected co.cloudtv.app / 52 / 5.2.0)"; exit 1; }
           echo "$BADGING" | grep -q "application-label:'CLOUDTV'" || { echo "ERROR: application label is not CLOUDTV"; exit 1; }
           echo "$BADGING" | grep -q "launchable-activity: name='co.cloudtv.app.MainActivity'" || { echo "ERROR: launcher activity missing"; exit 1; }
-          echo "===== APK SIGNING CERTIFICATE ====="
-          "$APKSIGNER" verify --print-certs "$APK" | head -12
+          "$APKSIGNER" verify --print-certs "$APK" | grep -q "certificate SHA-256 digest" || { echo "ERROR: APK signature verification failed"; exit 1; }
+          if grep -q "FORBIDDEN_IDENTITY_FOUND" "$REPORT"; then echo "ERROR: forbidden identity reference in the canonical project"; exit 1; fi
+
+      - name: Upload identity verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudtv-identity-verification
+          path: identity-verification.txt
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload debug APK
         if: success()
@@ -193,7 +219,7 @@ jobs:
           Arabic and English selectable in-app (RTL/LTR applied live) and dark and light themes selectable in-app, both persisted; the light palette keeps the CLOUDTV red and hierarchy, and player/hero chrome stays dark over video.
           Full-screen live player with previous/next, Tracks/Fit/Info/Lock, measured stream facts, bounded auto-recovery, single ExoPlayer session and full release on exit — no background playback.
           Android TV / Google TV leanback launcher with an official banner, visible D-pad focus on every control, remote media keys.
-          Signed with the stable debug key in the repository so this debug build installs as an update. Package: co.cloudtv.app (versionName 5.2.0-debug, versionCode 52) — debug builds keep the release applicationId co.cloudtv.app, so they update the installed CLOUDTV app instead of adding a second icon; updating an existing install requires the same signing key.
+          Signed with the stable debug key in the repository so this debug build installs as an update. Package: co.cloudtv.app (versionName 5.2.0, versionCode 52) — debug builds keep the release applicationId and versionName, so they update the installed CLOUDTV app instead of adding a second icon; updating an existing install requires the same signing key.
           Build commit: ${GITHUB_SHA}."
           if gh release view v5.2.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload v5.2.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber

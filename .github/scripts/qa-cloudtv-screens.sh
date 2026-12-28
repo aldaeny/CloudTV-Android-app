@@ -43,8 +43,16 @@ IDENTITY="$ROOT/qa/cloudtv-screenshots/identity-check.txt"
   adb shell dumpsys package co.cloudtv.app | grep -E "versionCode=|versionName=|targetSdk=|minSdk=" | head -8 || true
   echo "== launcher activity resolve =="
   adb shell cmd package resolve-activity --brief co.cloudtv.app || true
+  echo "== MAIN/LAUNCHER activities matching cloudtv =="
+  adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null | grep -i cloudtv || true
   echo "== update-in-place check: second 'adb install -r' over the installed app =="
   adb install -r "$APP_APK" 2>&1 || true
+  echo "== installed packages after the update install =="
+  adb shell pm list packages | grep -i cloudtv || true
+  echo "== launch through the launcher intent (monkey) =="
+  adb shell monkey -p co.cloudtv.app -c android.intent.category.LAUNCHER 1 2>&1 | tail -3 || true
+  echo "== app process after launch =="
+  adb shell pidof co.cloudtv.app || true
   echo "== end of identity check =="
 } 2>&1 | tee "$IDENTITY"
 
@@ -147,4 +155,14 @@ else
 fi
 
 echo "TEST_STATUS=$TEST_STATUS" > "$ROOT/qa/cloudtv-test-status.txt"
+
+# Crash / ANR scan after every launch, capture and test: this is the automated evidence
+# that no scenario left a black screen or crash behind.
+{
+  echo "== crash buffer (logcat -b crash) =="
+  adb logcat -d -b crash 2>/dev/null | tail -30 || true
+  echo "== FATAL / ANR lines for the app =="
+  adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|ANR in co.cloudtv.app" | tail -20 || true
+  echo "== crash scan done =="
+} 2>&1 | tee -a "$IDENTITY"
 exit "$TEST_STATUS"
