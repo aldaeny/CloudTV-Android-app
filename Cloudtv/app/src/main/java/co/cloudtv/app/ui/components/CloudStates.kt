@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.cloudtv.app.R
 import co.cloudtv.app.data.CatalogErrorKind
@@ -35,6 +36,7 @@ import co.cloudtv.app.ui.theme.CloudTypography
 fun CloudLoadingState(
     modifier: Modifier = Modifier,
     text: String = stringResource(R.string.loading_stream),
+    detail: String? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize(),
@@ -47,6 +49,16 @@ fun CloudLoadingState(
         )
         Spacer(Modifier.height(CloudDimensions.spaceM))
         Text(text, style = CloudTypography.cardSubtitle, color = CloudColors.TextSecondary)
+        if (!detail.isNullOrBlank()) {
+            Spacer(Modifier.height(CloudDimensions.spaceXs))
+            Text(
+                text = detail,
+                style = CloudTypography.cardSubtitle,
+                color = CloudColors.TextTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = CloudDimensions.spaceL),
+            )
+        }
     }
 }
 
@@ -56,6 +68,7 @@ fun CloudErrorState(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     retryLabel: String = stringResource(R.string.retry),
+    detail: String? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize(),
@@ -73,7 +86,18 @@ fun CloudErrorState(
             message,
             style = CloudTypography.title,
             color = CloudColors.TextPrimary,
+            textAlign = TextAlign.Center,
         )
+        if (!detail.isNullOrBlank()) {
+            Spacer(Modifier.height(CloudDimensions.spaceXs))
+            Text(
+                text = detail,
+                style = CloudTypography.cardSubtitle,
+                color = CloudColors.TextTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = CloudDimensions.spaceL),
+            )
+        }
         Spacer(Modifier.height(CloudDimensions.spaceL))
         Box(
             modifier = Modifier

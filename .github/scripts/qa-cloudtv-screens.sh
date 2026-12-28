@@ -68,6 +68,11 @@ capture settings-ar 14 --es "$P.screen" settings --es "$P.locale" ar
 # English (LTR) in the dark theme.
 capture home-en 8 --es "$P.screen" home --es "$P.locale" en
 capture live-en 30 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17
+# Unreachable source (stream.cloudtv.co DNS points at a private IP): the player shows its
+# connecting state with the source host, then ends on a classified error with Retry —
+# never a silent black player.
+capture live-connecting-en 3 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch1
+capture live-error-en 44 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch1
 # Fullscreen player with controls frozen (QA freeze is debug-only).
 capture player-controls-en 30 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
 # Clean playback: controls auto-hide after 4s, then only the video remains.

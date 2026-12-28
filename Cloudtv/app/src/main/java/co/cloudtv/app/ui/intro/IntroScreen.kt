@@ -408,6 +408,10 @@ fun CloudIntroScreen(
                                     )
                                 }
                             }
+                            // Overlay layer: matchParentSize keeps the wordmark Box sized by the
+                            // letters alone — the sweep line can never stretch it (which used to
+                            // push the wordmark to the top of the screen while it swept).
+                            Box(Modifier.matchParentSize()) {
                             // Light shine sweeping across the finished wordmark.
                             if (shineAlpha > 0.001f) {
                                 Text(
@@ -469,6 +473,7 @@ fun CloudIntroScreen(
                                         ),
                                     )
                                 }
+                            }
                             }
                         }
                     }

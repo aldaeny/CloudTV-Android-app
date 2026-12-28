@@ -167,13 +167,14 @@ fun FullscreenPlayerContent(
             borderWidth = 0.dp,
         )
 
-        when (state.status) {
-            PlaybackStatus.LOADING, PlaybackStatus.BUFFERING -> if (!controlsVisible) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = CloudColors.ActiveRed)
-                }
-            }
-            PlaybackStatus.ERROR -> Box(
+        val sourceHost = state.channel?.streamUrl
+            ?.takeIf { it.isNotBlank() }
+            ?.let { url -> runCatching { android.net.Uri.parse(url).host }.getOrNull() }
+        val sourceDetail = sourceHost?.let { stringResource(R.string.error_source, it) }
+        when {
+            // Any failure ends on a clear, classified message with Retry — never on a
+            // silent black player.
+            state.status == PlaybackStatus.ERROR -> Box(
                 Modifier
                     .fillMaxSize()
                     .background(CloudColors.PlayerOverlayTop)
@@ -183,7 +184,15 @@ fun FullscreenPlayerContent(
                     message = state.errorKind?.let { stringResource(it.messageRes) }
                         ?: stringResource(R.string.error_playback),
                     onRetry = { manager.retry(); bump() },
+                    detail = sourceDetail,
                 )
+            }
+            // No video frame yet and the controls are hidden: show the spinner, never a
+            // bare black screen.
+            state.channel != null && !state.hasVideoFrame && !controlsVisible -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = CloudColors.ActiveRed)
+                }
             }
             else -> Unit
         }
@@ -247,6 +256,9 @@ fun FullscreenPlayerContent(
             status = state.status,
             streamInfo = state.streamInfo,
             displayMode = state.displayMode,
+            sourceHost = state.channel?.streamUrl
+                ?.takeIf { it.isNotBlank() }
+                ?.let { url -> runCatching { android.net.Uri.parse(url).host }.getOrNull() },
             onClose = { infoOpen = false },
         )
     }
@@ -462,6 +474,7 @@ private fun StreamInfoDialog(
     status: PlaybackStatus,
     streamInfo: co.cloudtv.app.data.model.StreamInfo?,
     displayMode: co.cloudtv.app.player.DisplayMode,
+    sourceHost: String?,
     onClose: () -> Unit,
 ) {
     val na = stringResource(R.string.info_not_available)
@@ -475,6 +488,7 @@ private fun StreamInfoDialog(
                 else -> R.string.status_idle
             },
         ),
+        stringResource(R.string.info_source) to (sourceHost ?: na),
         stringResource(R.string.info_resolution) to (streamInfo?.resolutionText ?: na),
         stringResource(R.string.info_fps) to (streamInfo?.fpsText ?: na),
         stringResource(R.string.info_video_codec) to (streamInfo?.videoCodec ?: na),

@@ -50,3 +50,46 @@ sit on a black surface with no clear, timely outcome.
 Fix the DNS A record of `stream.cloudtv.co` (currently `192.168.254.2`) to the public IP
 of the streaming origin, then confirm `dig stream.cloudtv.co A` from an external network.
 No app change is needed for that.
+
+## 6. Update — owner-reported black screen on a real device (beIN SPORTS 3)
+
+Live CMS fetch (owner's gateway, `functions/v1/channels`, 36 active rows) confirms the
+cause for the sports channels: **beIN SPORTS 1–9, LaLiga 1–2, AD SPORT 1, Starzplay 2 and
+Thamanyah 1–3 all point at `https://stream.cloudtv.co/hls/chN/index.m3u8`**, and that host
+still resolves (DoH, live check) to the private `192.168.254.2`. **17 of the 36 active CMS
+rows have an empty `stream_url`.** Only Al Jazeera and the `vlue.tv` entries have reachable
+public sources.
+
+Two app-side paths could still leave a silent black player without any message:
+
+1. `STATE_ENDED` was mapped to `IDLE`, and the UI draws nothing for `IDLE` — a live stream
+   that ends (or a stub playlist that finishes) stayed black forever with no Retry.
+2. A stream that reached `READY` without ever rendering a frame (decoder/surface stall) was
+   skipped by the watchdog when `videoFormat` was null, and `READY` had no overlay.
+
+Fixed in `PlayerManager` / `LiveScreen` / `FullscreenPlayer`:
+
+- `PlayerUiState.hasVideoFrame`: true only after `onRenderedFirstFrame`. Until then the
+  embedded and fullscreen players always show the connecting state (spinner + text + the
+  source host), so the surface is never silently black.
+- First-frame watchdog shortened to **10 s** and it no longer skips `READY` without video
+  unless the stream is genuinely audio-only (audio track present, no video track). It
+  surfaces a classified `TIMEOUT` error and the bounded auto-retry.
+- `STATE_ENDED` now maps to `ERROR / UNAVAILABLE` with Retry instead of silent `IDLE`.
+- Every error overlay shows the classified message plus the **source host** (`Source:
+  stream.cloudtv.co`) so the reason is visible in a screenshot; the fullscreen Info dialog
+  gained a Source row.
+- Channels whose CMS row has no `stream_url` are labelled "No stream source" in the grid
+  and fail immediately with `UNAVAILABLE`.
+
+QA now captures `live-connecting-en` (ch1 while connecting) and `live-error-en` (ch1 after
+the retries finish) in addition to the working Al Jazeera captures.
+
+## 7. Update — intro wordmark jump
+
+The intro's sweep-line overlay used `fillMaxHeight()` directly inside the wordmark
+container, so while it was visible (2.0–3.4 s) the container stretched to the incoming max
+height and the wordmark was laid out at the top of the screen (the owner's screenshot).
+All wordmark overlays (shine, sweep line, flare) now live in a `matchParentSize()` layer
+that cannot affect the container's measured size, so the lockup stays centred throughout.
+

@@ -23,6 +23,7 @@
     <string name="pill_settings">Settings</string>
 
     <string name="no_info">No information</string>
+    <string name="no_stream">No stream source</string>
     <string name="favorites_empty">No favorite channels yet</string>
     <string name="favorites_title">Favorite channels</string>
     <string name="sections_title">All channels</string>
@@ -36,6 +37,7 @@
     <string name="error_bad_stream">The content could not be played</string>
     <string name="error_codec">This content is not supported on this device</string>
     <string name="error_retrying">Restoring connection…</string>
+    <string name="error_source">Source: %1$s</string>
     <string name="retry">Retry</string>
 
     <string name="cms_error_offline">Could not reach the CLOUDTV service — showing the stored channels</string>
@@ -56,6 +58,7 @@
     <string name="live_badge">Live</string>
 
     <string name="info_channel">Channel</string>
+    <string name="info_source">Source</string>
     <string name="info_status">Status</string>
     <string name="info_resolution">Resolution</string>
     <string name="info_fps">Frame rate</string>

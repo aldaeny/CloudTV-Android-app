@@ -150,30 +150,17 @@ fun LiveScreen(
             )
             // Loading, buffering and error overlays sit on the black player, so they use
             // the dark palette in both app themes (white text on the dark scrim).
+            val sourceHost = remember(playerState.channel?.streamUrl) {
+                playerState.channel?.streamUrl
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { url -> runCatching { android.net.Uri.parse(url).host }.getOrNull() }
+            }
+            val sourceDetail = sourceHost?.let { stringResource(R.string.error_source, it) }
             OnCloudDark {
-                when (playerState.status) {
-                    PlaybackStatus.LOADING -> CloudLoadingState(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(CloudColors.PlayerOverlayTop),
-                        text = if (playerState.autoRetrying) {
-                            stringResource(R.string.error_retrying)
-                        } else {
-                            stringResource(R.string.loading_stream)
-                        },
-                    )
-                    PlaybackStatus.BUFFERING -> Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(CloudColors.PlayerOverlayTop),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            color = CloudColors.ActiveRed,
-                            modifier = Modifier.height(CloudDimensions.iconLarge),
-                        )
-                    }
-                    PlaybackStatus.ERROR -> Box(
+                when {
+                    // Any failure ends on a clear, classified message with Retry — never on
+                    // a silent black player.
+                    playerState.status == PlaybackStatus.ERROR -> Box(
                         Modifier
                             .fillMaxSize()
                             .background(CloudColors.PlayerOverlayTop)
@@ -183,9 +170,22 @@ fun LiveScreen(
                             message = playerState.errorKind?.let { stringResource(it.messageRes) }
                                 ?: stringResource(R.string.error_playback),
                             onRetry = { manager.retry() },
+                            detail = sourceDetail,
                         )
                     }
-                    else -> Unit
+                    // Until the first video frame is actually rendered (loading, buffering or
+                    // READY with nothing on screen yet) the player always shows its state.
+                    playerState.channel != null && !playerState.hasVideoFrame -> CloudLoadingState(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(CloudColors.PlayerOverlayTop),
+                        text = if (playerState.autoRetrying) {
+                            stringResource(R.string.error_retrying)
+                        } else {
+                            stringResource(R.string.loading_stream)
+                        },
+                        detail = sourceDetail,
+                    )
                 }
             }
         }

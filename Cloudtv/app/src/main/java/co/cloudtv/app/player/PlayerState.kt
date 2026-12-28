@@ -73,6 +73,8 @@ data class PlayerUiState(
     val displayMode: DisplayMode = DisplayMode.ZOOM,
     val isPlaying: Boolean = false,
     val autoRetrying: Boolean = false,
+    /** True once the video renderer has produced its first frame for the current channel. */
+    val hasVideoFrame: Boolean = false,
 )
 
 /**

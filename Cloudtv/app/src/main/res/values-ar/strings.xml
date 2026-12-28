@@ -23,6 +23,7 @@
     <string name="pill_settings">الإعدادات</string>
 
     <string name="no_info">لا توجد معلومات</string>
+    <string name="no_stream">لا يوجد مصدر بث</string>
     <string name="favorites_empty">لا توجد قنوات في المفضلة</string>
     <string name="favorites_title">القنوات المفضلة</string>
     <string name="sections_title">جميع القنوات</string>
@@ -36,6 +37,7 @@
     <string name="error_bad_stream">تعذر تشغيل المحتوى</string>
     <string name="error_codec">هذا المحتوى غير مدعوم على هذا الجهاز</string>
     <string name="error_retrying">جاري استعادة الاتصال…</string>
+    <string name="error_source">المصدر: %1$s</string>
     <string name="retry">إعادة المحاولة</string>
 
     <string name="cms_error_offline">تعذر الوصول إلى خدمة CLOUDTV — يتم عرض القنوات المخزنة</string>
@@ -56,6 +58,7 @@
     <string name="live_badge">بث مباشر</string>
 
     <string name="info_channel">القناة</string>
+    <string name="info_source">المصدر</string>
     <string name="info_status">الحالة</string>
     <string name="info_resolution">الدقة</string>
     <string name="info_fps">معدل الإطارات</string>

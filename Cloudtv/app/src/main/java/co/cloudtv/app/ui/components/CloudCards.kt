@@ -290,7 +290,13 @@ fun CloudChannelCard(
             )
             Spacer(Modifier.height(CloudDimensions.spaceXs))
             Text(
-                text = stringResource(R.string.no_info),
+                // Channels whose CMS row has no stream URL are labelled honestly instead
+                // of looking playable.
+                text = if (channel.streamUrl.isBlank()) {
+                    stringResource(R.string.no_stream)
+                } else {
+                    stringResource(R.string.no_info)
+                },
                 style = CloudTypography.cardSubtitle,
                 color = CloudColors.TextTertiary,
                 maxLines = 1,

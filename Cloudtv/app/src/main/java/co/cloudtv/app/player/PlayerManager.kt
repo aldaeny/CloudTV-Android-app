@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 private const val PLAYER_LOG_TAG = "CLOUDTV/Player"
 
 /** A channel that renders no first frame in this window surfaces a retryable timeout error. */
-private const val FIRST_FRAME_TIMEOUT_MS = 15_000L
+private const val FIRST_FRAME_TIMEOUT_MS = 10_000L
 
 /**
  * Single shared ExoPlayer for the whole app: the embedded player on the Live screen and the
@@ -70,8 +70,9 @@ class PlayerManager(
             val s = _state.value
             if (s.channel?.id != channelId || firstFrameRendered || s.status == PlaybackStatus.ERROR) return@launch
             val hasVideo = player?.videoFormat != null
-            // READY with no video track is an audio-only stream, not a black screen.
-            if (s.status == PlaybackStatus.READY && !hasVideo) return@launch
+            val audioOnly = !hasVideo && player?.audioFormat != null
+            // READY with only an audio track is a radio stream, not a black screen.
+            if (s.status == PlaybackStatus.READY && audioOnly) return@launch
             if (BuildConfig.DEBUG) {
                 Log.d(PLAYER_LOG_TAG, "first-frame timeout ch=$channelId status=${s.status} video=$hasVideo -> TIMEOUT")
             }
@@ -97,6 +98,7 @@ class PlayerManager(
                 errorKind = PlayerErrorKind.UNAVAILABLE,
                 isPlaying = false,
                 streamInfo = null,
+                hasVideoFrame = false,
             )
         }
     }
@@ -124,7 +126,14 @@ class PlayerManager(
                         streamInfo = currentStreamInfo(),
                         autoRetrying = false,
                     )
-                    Player.STATE_ENDED -> state.copy(status = PlaybackStatus.IDLE, isPlaying = false)
+                    // A live channel that ends is unavailable: never leave it as a silent
+                    // black player with no message and no Retry.
+                    Player.STATE_ENDED -> state.copy(
+                        status = PlaybackStatus.ERROR,
+                        errorKind = PlayerErrorKind.UNAVAILABLE,
+                        isPlaying = false,
+                        hasVideoFrame = false,
+                    )
                     // STATE_IDLE alone is not an error: onPlayerError reports failures.
                     else -> state
                 }
@@ -135,6 +144,7 @@ class PlayerManager(
             firstFrameRendered = true
             autoRetryAttempts = 0
             cancelFirstFrameWatch()
+            _state.update { it.copy(hasVideoFrame = true) }
             if (BuildConfig.DEBUG) Log.d(PLAYER_LOG_TAG, "first frame rendered ch=${_state.value.channel?.id}")
         }
 
@@ -199,6 +209,7 @@ class PlayerManager(
                 errorKind = null,
                 streamInfo = null,
                 autoRetrying = false,
+                hasVideoFrame = false,
             )
         }
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
@@ -251,7 +262,7 @@ class PlayerManager(
         cancelAutoRetry()
         autoRetryAttempts = 0
         val channel = _state.value.channel ?: return
-        _state.update { it.copy(status = PlaybackStatus.LOADING, errorKind = null, streamInfo = null, autoRetrying = false) }
+        _state.update { it.copy(status = PlaybackStatus.LOADING, errorKind = null, streamInfo = null, autoRetrying = false, hasVideoFrame = false) }
         prepare(channel)
     }
 
@@ -278,6 +289,7 @@ class PlayerManager(
                     errorKind = null,
                     streamInfo = null,
                     autoRetrying = true,
+                    hasVideoFrame = false,
                 )
             }
             state.channel?.let { prepare(it) }
