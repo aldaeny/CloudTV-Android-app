@@ -56,7 +56,6 @@ import co.cloudtv.app.ui.components.CloudEmptyState
 import co.cloudtv.app.ui.components.CloudErrorState
 import co.cloudtv.app.ui.components.CloudFavoriteButton
 import co.cloudtv.app.ui.components.CloudIconButton
-import co.cloudtv.app.ui.components.CloudLoadingState
 import co.cloudtv.app.ui.components.CloudPlayerSurface
 import co.cloudtv.app.ui.components.CloudSearchField
 import co.cloudtv.app.ui.theme.CloudColors
@@ -197,18 +196,16 @@ fun LiveScreen(
                         )
                     }
                     // Until the first video frame is actually rendered (loading, buffering or
-                    // READY with nothing on screen yet) the player always shows its state.
-                    playerState.channel != null && !playerState.hasVideoFrame -> CloudLoadingState(
+                    // READY with nothing on screen yet) the player shows only the spinner on
+                    // black — no text written over the video area.
+                    playerState.channel != null && !playerState.hasVideoFrame -> Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(CloudColors.PlayerOverlayTop),
-                        text = if (playerState.autoRetrying) {
-                            stringResource(R.string.error_retrying)
-                        } else {
-                            stringResource(R.string.loading_stream)
-                        },
-                        detail = sourceDetail,
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = CloudColors.ActiveRed)
+                    }
                 }
             }
         }
