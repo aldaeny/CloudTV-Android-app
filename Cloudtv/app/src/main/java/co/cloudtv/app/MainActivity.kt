@@ -56,20 +56,10 @@ class MainActivity : ComponentActivity() {
                 Qa.THEME_DARK -> true
                 else -> themeMode == ThemeMode.DARK
             }
-            // The intro plays on every normal launch, over the app while it loads, and its
-            // final fade reveals Home underneath.
+            // The intro plays on every normal launch and its final fade reveals the app,
+            // which is composed once the intro is gone so nothing runs behind it.
             var showIntro by remember { mutableStateOf(qaScreen == null) }
             Box(Modifier.fillMaxSize()) {
-                CloudTheme(
-                    language = qaLanguage ?: language,
-                    dark = dark,
-                ) {
-                    CloudRoot(
-                        container = container,
-                        qaScreen = qaScreen,
-                        qaChannelId = qaChannelId,
-                    )
-                }
                 if (showIntro) {
                     CloudTheme(
                         language = qaLanguage ?: language,
@@ -78,6 +68,17 @@ class MainActivity : ComponentActivity() {
                         CloudIntroScreen(
                             onFinished = { showIntro = false },
                             freezeProgress = qaIntro,
+                        )
+                    }
+                } else {
+                    CloudTheme(
+                        language = qaLanguage ?: language,
+                        dark = dark,
+                    ) {
+                        CloudRoot(
+                            container = container,
+                            qaScreen = qaScreen,
+                            qaChannelId = qaChannelId,
                         )
                     }
                 }

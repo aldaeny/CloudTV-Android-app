@@ -147,6 +147,9 @@ fun CloudIntroScreen(
                 Modifier
                     .fillMaxSize()
                     .clipToBounds()
+                    // Pure black stage: the intro plays over black, like the owner's preview,
+                    // and the final fade reveals the app.
+                    .background(Color.Black)
                     .graphicsLayer { alpha = stageAlpha },
             ) {
                 // Backdrop: embers, ambient red glow and vignette on pure black.
