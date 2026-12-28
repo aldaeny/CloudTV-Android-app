@@ -225,10 +225,12 @@ fun CloudChannelCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    unavailable: Boolean = false,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer { alpha = if (unavailable) 0.72f else 1f }
             .height(CloudDimensions.channelCardHeight)
             .clip(CloudShapes.channelCard)
             .background(
@@ -290,12 +292,12 @@ fun CloudChannelCard(
             )
             Spacer(Modifier.height(CloudDimensions.spaceXs))
             Text(
-                // Channels whose CMS row has no stream URL are labelled honestly instead
-                // of looking playable.
-                text = if (channel.streamUrl.isBlank()) {
-                    stringResource(R.string.no_stream)
-                } else {
-                    stringResource(R.string.no_info)
+                // Honest source status: no stream row, a source that failed the live probe,
+                // or plain "no information" when the source answered.
+                text = when {
+                    channel.streamUrl.isBlank() -> stringResource(R.string.no_stream)
+                    unavailable -> stringResource(R.string.no_signal)
+                    else -> stringResource(R.string.no_info)
                 },
                 style = CloudTypography.cardSubtitle,
                 color = CloudColors.TextTertiary,

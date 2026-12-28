@@ -3,7 +3,7 @@ name: Native Android emulator QA
 on:
   workflow_dispatch:
   push:
-    branches: [native-kotlin, premium-cloudtv]
+    branches: [native-kotlin]
     paths:
       - "native-android/app/src/main/**"
       - "native-android/app/src/androidTest/**"

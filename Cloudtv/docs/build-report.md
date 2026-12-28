@@ -14,8 +14,8 @@ Nothing here is claimed before the run completes.
 | Media3 | 1.5.1 |
 | compileSdk / targetSdk | 35 |
 | minSdk | 24 |
-| applicationId | co.cloudtv.app (debug suffix .debug) |
-| versionCode / versionName | 50 / 5.0.0 (must stay above the published 41 / 4.1.0) |
+| Application ID / Namespace | co.cloudtv.app (all variants — the debug `.debug` suffix was removed in the identity audit) |
+| versionCode / versionName | 52 / 5.2.0 (must stay above the published 41 / 4.1.0) |
 
 ## Run results (verified on CI, commit dde9588, workflow "Cloudtv rebuild build and tests")
 

@@ -3,7 +3,7 @@ name: Native Android build and tests
 on:
   workflow_dispatch:
   push:
-    branches: [native-kotlin, premium-cloudtv]
+    branches: [native-kotlin]
     paths:
       - "native-android/**"
       - ".github/scripts/verify-cloudtv-api.sh"

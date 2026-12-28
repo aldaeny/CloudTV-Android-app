@@ -93,3 +93,29 @@ height and the wordmark was laid out at the top of the screen (the owner's scree
 All wordmark overlays (shine, sweep line, flare) now live in a `matchParentSize()` layer
 that cannot affect the container's measured size, so the lockup stays centred throughout.
 
+## 8. Live source health — dead channels are labelled and skipped
+
+Live checks from the owner's own network (browser fetch, same phone):
+
+| URL | Result |
+| --- | --- |
+| `https://stream.cloudtv.co/hls/ch1/index.m3u8` | no response within 6 s (DNS → 192.168.254.2) |
+| the four `vlue.tv` CMS streams (Starzplay Sports 1, Al Rabiaa Sports 2, Alkass One, Al Sharqiya News) | reachable |
+| `https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8` | reachable |
+
+The owner's own website `cloudtv.co/live` loads the same `channels` table and is likewise
+stuck on "Connecting to stream…", confirming the dead sources are a CMS/DNS problem:
+15 of 36 active rows point at `stream.cloudtv.co`, 16 rows have an empty `stream_url`, and
+only 5 rows have a reachable public source.
+
+App-side, so opening the app never means staring at a black player:
+
+- `ChannelHealthState` (AppContainer) probes every channel URL in parallel (4 s timeout,
+  must answer 2xx with `#EXTM3U`) whenever the Live screen opens; nothing is persisted.
+- `LiveScreen` labels probed-dead channels "No signal / لا إشارة" (dimmed card), keeps the
+  existing "No stream source" for empty rows, and when Live is opened from the bottom bar
+  without an explicit channel it auto-selects the first reachable channel instead of the
+  first dead one. Explicit picks (Home, search, tapping a card) are never overridden.
+- QA adds `live-auto-en`: opening Live with no channel extra must land on a playing
+  reachable channel.
+

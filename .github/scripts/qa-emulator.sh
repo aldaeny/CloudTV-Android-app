@@ -29,7 +29,7 @@ if [ "$TEST_STATUS" -ne 0 ]; then
   grep -n -E "FAILED|AssertionError|ComparisonFailure|expected|but was|Timed out|Exception" /tmp/instrumented-tests.log | head -80
 fi
 
-if ! adb shell pm list packages | grep -q co.cloudtv.app.debug; then
+if ! adb shell pm list packages | grep -q "^package:co.cloudtv.app$"; then
   echo "App not installed by connected tests; installing debug APK for screenshots."
   adb install -r "$ROOT/native-android/app/build/outputs/apk/debug/app-debug.apk"
 fi
@@ -42,8 +42,8 @@ capture() {
   shift 2
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   adb shell settings put system user_rotation 0 >/dev/null 2>&1
-  adb shell am force-stop co.cloudtv.app.debug >/dev/null 2>&1
-  adb shell am start -W -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity "$@" >/dev/null 2>&1
+  adb shell am force-stop co.cloudtv.app >/dev/null 2>&1
+  adb shell am start -W -n co.cloudtv.app/co.cloudtv.app.MainActivity "$@" >/dev/null 2>&1
   sleep "$wait_seconds"
   adb exec-out screencap -p > "$ROOT/qa/screenshots/${name}.png"
   echo "CAPTURED ${name} $(stat -c%s "$ROOT/qa/screenshots/${name}.png") bytes"

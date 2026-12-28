@@ -18,18 +18,20 @@ DEVICE_VALIDATION_MATRIX.md.
 
 ```bash
 adb devices                                  # confirm the device is listed
-adb install -r app-debug.apk                 # debug applicationId: co.cloudtv.app.debug
+adb install -r app-debug.apk                 # applicationId: co.cloudtv.app (same as release)
 adb logcat -c && adb logcat | grep -iE "cloudtv|ExoPlayer|AudioTrack|ADSP"
 ```
 
-Note: the debug build installs beside any production `co.cloudtv.app` install
-(different applicationId), so it cannot overwrite store data.
+Note: debug builds now keep the release applicationId `co.cloudtv.app`, so the APK
+updates an installed CLOUDTV build instead of adding a second icon. The update succeeds
+only when the installed app is signed with the same key (the repository debug key); if
+the installed production build uses a different release key, uninstall it once first.
 
 ## 2. Android TV setup (if a TV device)
 
 ```bash
 adb install -r app-debug.apk
-adb shell am start -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity
+adb shell am start -n co.cloudtv.app/co.cloudtv.app.MainActivity
 # Launch from the TV launcher row instead, once, to verify LEANBACK_LAUNCHER:
 adb shell input keyevent KEYCODE_HOME
 ```
@@ -71,15 +73,15 @@ If audio is silent while video plays: pull logcat around `AudioTrack` /
 for i in $(seq 1 30); do adb shell input tap <card_xy>; sleep 2; done
 # Background/foreground:
 adb shell input keyevent KEYCODE_HOME; sleep 3
-adb shell am start -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity
+adb shell am start -n co.cloudtv.app/co.cloudtv.app.MainActivity
 # Memory:
-adb shell dumpsys meminfo co.cloudtv.app.debug
+adb shell dumpsys meminfo co.cloudtv.app
 ```
 
 ## 5. What to record per run (DEVICE_VALIDATION_MATRIX row)
 
 Device model · Android version · API level · resolution · physical/emulator ·
-APK versionName/versionCode (`adb shell dumpsys package co.cloudtv.app.debug |
+APK versionName/versionCode (`adb shell dumpsys package co.cloudtv.app |
 grep version`) · date · scenario · result · evidence path · limitations.
 
 ## 6. Honesty rules

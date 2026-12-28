@@ -24,6 +24,7 @@
 
     <string name="no_info">No information</string>
     <string name="no_stream">No stream source</string>
+    <string name="no_signal">No signal</string>
     <string name="favorites_empty">No favorite channels yet</string>
     <string name="favorites_title">Favorite channels</string>
     <string name="sections_title">All channels</string>

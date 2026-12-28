@@ -4,8 +4,11 @@ Clean Kotlin + Jetpack Compose + Media3 ExoPlayer rebuild with the CLOUDTV visua
 (red/charcoal, embedded player, reference-driven cards). Live TV only: no VOD, no EPG, no
 sign-in, no billing in this app.
 
-- Package: `co.cloudtv.app` (debug builds: `co.cloudtv.app.debug`)
-- versionCode 51 / versionName 5.1.0 — must stay above the published build (the
+- Application name: `CLOUDTV`
+- Application ID / Package / Namespace: `co.cloudtv.app` — identical for debug and
+  release variants (no `.debug` suffix), so a debug build updates the installed CLOUDTV app
+  instead of adding a second icon; updating an existing install requires the same signing key
+- versionCode 52 / versionName 5.2.0 — must stay above the published build (the
   previous shipped configuration was versionCode 41 / 4.1.0); never lower versionCode
 - Channels: fetched at launch from the existing CLOUDTV CMS (`/functions/v1/channels`,
   `/functions/v1/hero`, `/rest/v1/site_settings`; base URL and public publishable key are
@@ -15,7 +18,7 @@ sign-in, no billing in this app.
   the never-empty fallback while the CMS is unreachable, and CMS channels whose stream
   URL matches a seed channel keep the seed id (`ch1`…`ch17`) so persisted favorites,
   push intents and QA hooks keep working.
-- Arabic RTL first (forced RTL layout, Arabic + English strings)
+- English default (LTR) with full Arabic RTL selectable in Settings, both persisted
 - Android TV / Google TV: leanback launcher entry with an official banner generated
   from the owner mark, D-pad focus treatment on every control, remote media keys.
 

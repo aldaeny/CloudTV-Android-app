@@ -85,6 +85,14 @@ fun LiveScreen(
     val favorites by container.favorites.ids.collectAsStateWithLifecycle()
     val allChannels by ChannelsCatalog.channelsState.collectAsStateWithLifecycle()
     val catalogLoad by container.catalog.load.collectAsStateWithLifecycle()
+    val reachableIds by container.channelHealth.reachable.collectAsStateWithLifecycle()
+    val unreachableIds by container.channelHealth.unreachable.collectAsStateWithLifecycle()
+
+    // Probe every stream URL in the background whenever the catalog changes, so dead
+    // sources can be labelled and skipped instead of showing a black player.
+    LaunchedEffect(allChannels) {
+        if (allChannels.isNotEmpty()) container.channelHealth.probe(allChannels)
+    }
 
     var query by remember { mutableStateOf("") }
     var selectedCategoryId by remember(seed) { mutableStateOf(initialCategoryId) }
@@ -97,12 +105,27 @@ fun LiveScreen(
                 ?: ChannelsCatalog.channels.firstOrNull()?.id,
         )
     }
+    // Tapping a channel card is an explicit choice; only the automatic pick may move on its
+    // own when its source turns out to be dead.
+    var userPicked by remember(seed) { mutableStateOf(false) }
 
     val selectedCategory = selectedCategoryId?.let { ChannelsCatalog.categoryById(it) }
     val selectedChannel: Channel? =
         selectedChannelId?.let { ChannelsCatalog.channelById(it) }
             ?: selectedCategory?.channels?.firstOrNull()
             ?: allChannels.firstOrNull()
+
+    // Entering Live from the bottom bar auto-selects the first channel whose source is
+    // actually reachable, so the tab never opens straight onto a black player. Explicit
+    // picks (Home, search, a card tap) are respected as they are.
+    LaunchedEffect(reachableIds, unreachableIds, selectedChannelId, userPicked) {
+        if (userPicked || initialChannelId != null || initialCategoryId != null) return@LaunchedEffect
+        val current = selectedChannelId ?: return@LaunchedEffect
+        if (current !in unreachableIds) return@LaunchedEffect
+        val fallback = allChannels.firstOrNull { it.streamUrl.isNotBlank() && it.id in reachableIds }
+            ?: return@LaunchedEffect
+        selectedChannelId = fallback.id
+    }
 
     LaunchedEffect(selectedChannel?.id) {
         selectedChannel?.let { channel ->
@@ -299,7 +322,11 @@ fun LiveScreen(
                 CloudChannelCard(
                     channel = channel,
                     selected = channel.id == selectedChannel?.id,
-                    onClick = { selectedChannelId = channel.id },
+                    unavailable = channel.streamUrl.isNotBlank() && channel.id in unreachableIds,
+                    onClick = {
+                        userPicked = true
+                        selectedChannelId = channel.id
+                    },
                 )
             }
             if (visibleChannels.isEmpty()) {

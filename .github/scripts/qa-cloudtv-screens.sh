@@ -24,6 +24,30 @@ TEST_APK="$(ls "$ROOT"/Cloudtv/app/build/outputs/apk/androidTest/debug/*.apk 2>/
 echo "===== INSTALL APP APK ====="
 adb install -r "$APP_APK" || echo "WARN: app APK install failed"
 
+# Identity verification with the Android SDK tools and the device itself. The report is
+# written into the screenshot folder so it is published alongside the captures.
+IDENTITY="$ROOT/qa/cloudtv-screenshots/identity-check.txt"
+{
+  echo "== aapt2 dump badging (debug APK) =="
+  BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+  AAPT2="$(command -v aapt2 || true)"
+  [ -z "$AAPT2" ] && AAPT2="$BUILD_TOOLS/aapt2"
+  APKSIGNER="$(command -v apksigner || true)"
+  [ -z "$APKSIGNER" ] && APKSIGNER="$BUILD_TOOLS/apksigner"
+  "$AAPT2" dump badging "$APP_APK" 2>&1 | grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^application-label|^application-icon|^launchable-activity|^uses-feature" || true
+  echo "== apksigner verify --print-certs =="
+  "$APKSIGNER" verify --print-certs "$APP_APK" 2>&1 | head -12 || true
+  echo "== installed packages matching 'cloudtv' (must be a single co.cloudtv.app) =="
+  adb shell pm list packages | grep -i cloudtv || true
+  echo "== dumpsys package co.cloudtv.app (identity fields) =="
+  adb shell dumpsys package co.cloudtv.app | grep -E "versionCode=|versionName=|targetSdk=|minSdk=" | head -8 || true
+  echo "== launcher activity resolve =="
+  adb shell cmd package resolve-activity --brief co.cloudtv.app || true
+  echo "== update-in-place check: second 'adb install -r' over the installed app =="
+  adb install -r "$APP_APK" 2>&1 || true
+  echo "== end of identity check =="
+} 2>&1 | tee "$IDENTITY"
+
 P="co.cloudtv.app.qa"
 
 capture() {
@@ -33,8 +57,8 @@ capture() {
   local target="$ROOT/qa/cloudtv-screenshots/${name}.png"
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   adb shell settings put system user_rotation 0 >/dev/null 2>&1
-  adb shell am force-stop co.cloudtv.app.debug >/dev/null 2>&1
-  adb shell am start -W -n co.cloudtv.app.debug/co.cloudtv.app.MainActivity "$@" >/dev/null 2>&1
+  adb shell am force-stop co.cloudtv.app >/dev/null 2>&1
+  adb shell am start -W -n co.cloudtv.app/co.cloudtv.app.MainActivity "$@" >/dev/null 2>&1
   sleep "$wait_seconds"
   adb exec-out screencap -p > "$target"
   if [ ! -s "$target" ]; then
@@ -73,6 +97,9 @@ capture live-en 30 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" c
 # never a silent black player.
 capture live-connecting-en 3 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch1
 capture live-error-en 44 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch1
+# Entering Live with no explicit channel: dead sources are probed and skipped, so the tab
+# lands on a reachable channel instead of a black player.
+capture live-auto-en 18 --es "$P.screen" live --es "$P.locale" en
 # Fullscreen player with controls frozen (QA freeze is debug-only).
 capture player-controls-en 30 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
 # Clean playback: controls auto-hide after 4s, then only the video remains.
@@ -87,7 +114,7 @@ if [ -n "$TEST_APK" ]; then
   adb install -r "$TEST_APK" || echo "WARN: test APK install failed"
   INSTR_LOG=/tmp/cloudtv-instrumented.log
   adb shell am instrument -w -r \
-    co.cloudtv.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$INSTR_LOG" 2>&1
+    co.cloudtv.app.test/androidx.test.runner.AndroidJUnitRunner > "$INSTR_LOG" 2>&1
   tail -40 "$INSTR_LOG"
   if grep -q "^OK (" "$INSTR_LOG"; then
     echo "Instrumented tests: OK"

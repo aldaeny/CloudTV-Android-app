@@ -24,6 +24,7 @@
 
     <string name="no_info">لا توجد معلومات</string>
     <string name="no_stream">لا يوجد مصدر بث</string>
+    <string name="no_signal">لا إشارة</string>
     <string name="favorites_empty">لا توجد قنوات في المفضلة</string>
     <string name="favorites_title">القنوات المفضلة</string>
     <string name="sections_title">جميع القنوات</string>

@@ -90,7 +90,8 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // Same applicationId as release (no ".debug" suffix) so a debug build never
+            // installs as a second CLOUDTV icon next to the release app.
             versionNameSuffix = "-debug"
             isMinifyEnabled = false
         }

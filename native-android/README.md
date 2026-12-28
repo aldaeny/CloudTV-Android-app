@@ -1,4 +1,8 @@
-# CLOUDTV — Native Android (Premium TV Experience 4.0.0)
+# CLOUDTV — Native Android (Premium TV Experience 4.0.0) — LEGACY
+
+> Legacy v4.1.0 project, superseded by the canonical `Cloudtv/` project (v5.x). The debug
+> `.debug` applicationId suffix was removed in the identity audit so both projects share
+> `co.cloudtv.app`; its CI workflows now run only on the `native-kotlin` branch.
 
 Native Android player for **CLOUDTV** (Kotlin, Jetpack Compose, Media3/ExoPlayer), rebuilt on
 the isolated development branch `premium-cloudtv` as a premium live-TV experience that matches
@@ -9,7 +13,7 @@ the supplied reference screens while keeping the existing CLOUDTV identity and C
 | Item | Value |
 | --- | --- |
 | App name | `CLOUDTV` |
-| Application ID | `co.cloudtv.app` (debug build: `co.cloudtv.app.debug`) |
+| Application ID | `co.cloudtv.app` (all variants — the debug suffix was removed) |
 | Official website | <https://cloudtv.co> |
 | Official logo | Owner-supplied CLOUDTV mark (`app/src/main/res/drawable-nodpi/ic_cloudtv_mark.png`, taken from the existing app at commit `835b94e`, drawn as-is) |
 | Launcher icons | Generated at build time from the owner mark on black, matching the supplied app icon; never redrawn or recoloured |

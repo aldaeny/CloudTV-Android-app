@@ -7,14 +7,22 @@ import co.cloudtv.app.data.local.AppLanguage
 import co.cloudtv.app.data.local.PreferencesRepository
 import co.cloudtv.app.data.local.ThemeMode
 import co.cloudtv.app.data.remote.CmsApi
+import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.source.FavoritesLogic
 import co.cloudtv.app.player.DisplayMode
 import co.cloudtv.app.player.PlayerManager
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Favorites state shared by every screen: kept in memory as a StateFlow and persisted
@@ -136,6 +144,71 @@ class AppearanceState(
     }
 }
 
+/**
+ * Session-only stream reachability: each channel URL is probed once when the Live screen
+ * opens so dead sources (like a host whose DNS points at a private address) can be labelled
+ * "No signal" and skipped by the automatic channel pick, instead of leaving the user on a
+ * black player. Nothing is persisted; the next Live visit probes again.
+ */
+class ChannelHealthState(
+    private val scope: CoroutineScope,
+) {
+    private val _reachable = MutableStateFlow<Set<String>>(emptySet())
+    val reachable: StateFlow<Set<String>> = _reachable.asStateFlow()
+
+    private val _unreachable = MutableStateFlow<Set<String>>(emptySet())
+    val unreachable: StateFlow<Set<String>> = _unreachable.asStateFlow()
+
+    private var job: Job? = null
+
+    fun probe(channels: List<Channel>) {
+        val targets = channels
+            .filter { it.streamUrl.isNotBlank() }
+            .map { it.id to it.streamUrl }
+        job?.cancel()
+        job = scope.launch {
+            val results = withContext(Dispatchers.IO) {
+                targets.map { (id, url) ->
+                    async { id to probeUrl(url) }
+                }.awaitAll()
+            }
+            _reachable.value = results.filter { it.second }.map { it.first }.toSet()
+            _unreachable.value = results.filterNot { it.second }.map { it.first }.toSet()
+        }
+    }
+
+    /** True when the URL answers 2xx and starts like an HLS playlist (#EXTM3U). */
+    private fun probeUrl(url: String): Boolean {
+        val connection = try {
+            URL(url).openConnection() as HttpURLConnection
+        } catch (error: Exception) {
+            return false
+        }
+        return try {
+            connection.connectTimeout = PROBE_TIMEOUT_MS
+            connection.readTimeout = PROBE_TIMEOUT_MS
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("Accept", "*/*")
+            connection.setRequestProperty("User-Agent", "CLOUDTV/Android")
+            if (connection.responseCode !in 200..299) return false
+            val head = connection.inputStream.bufferedReader().use { reader ->
+                val buffer = CharArray(64)
+                val read = reader.read(buffer)
+                if (read > 0) String(buffer, 0, read) else ""
+            }
+            head.contains("#EXTM3U")
+        } catch (error: Exception) {
+            false
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private companion object {
+        const val PROBE_TIMEOUT_MS = 4_000
+    }
+}
+
 /** Hand-rolled dependency container; the app is small enough not to need a DI framework. */
 class AppContainer(
     context: Context,
@@ -147,6 +220,7 @@ class AppContainer(
     val lastWatched = LastWatchedState(prefs, scope)
     val categoryVisits = CategoryVisitsState(prefs, scope)
     val appearance = AppearanceState(prefs, scope)
+    val channelHealth = ChannelHealthState(scope)
     val cms = CmsApi(BuildConfig.CLOUDTV_API_BASE_URL, BuildConfig.CLOUDTV_PUBLISHABLE_KEY)
     val catalog = CatalogRepository(cms, scope)
 

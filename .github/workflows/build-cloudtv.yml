@@ -118,6 +118,24 @@ jobs:
           ls -lh app/build/outputs/apk/release/ || true
           ls -lh app/build/outputs/bundle/release/ || true
 
+      - name: Verify APK identity with Android SDK tools
+        working-directory: Cloudtv
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+          AAPT2="$(command -v aapt2 || true)"
+          [ -z "$AAPT2" ] && AAPT2="$BUILD_TOOLS/aapt2"
+          APKSIGNER="$(command -v apksigner || true)"
+          [ -z "$APKSIGNER" ] && APKSIGNER="$BUILD_TOOLS/apksigner"
+          echo "===== APK IDENTITY (aapt2 dump badging) ====="
+          BADGING="$("$AAPT2" dump badging "$APK")"
+          echo "$BADGING" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^application-label|^application-icon|^launchable-activity|^uses-feature" || true
+          echo "$BADGING" | grep -q "^package: name='co.cloudtv.app'" || { echo "ERROR: package is not co.cloudtv.app"; exit 1; }
+          echo "$BADGING" | grep -q "application-label:'CLOUDTV'" || { echo "ERROR: application label is not CLOUDTV"; exit 1; }
+          echo "$BADGING" | grep -q "launchable-activity: name='co.cloudtv.app.MainActivity'" || { echo "ERROR: launcher activity missing"; exit 1; }
+          echo "===== APK SIGNING CERTIFICATE ====="
+          "$APKSIGNER" verify --print-certs "$APK" | head -12
+
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4
@@ -175,7 +193,7 @@ jobs:
           Arabic and English selectable in-app (RTL/LTR applied live) and dark and light themes selectable in-app, both persisted; the light palette keeps the CLOUDTV red and hierarchy, and player/hero chrome stays dark over video.
           Full-screen live player with previous/next, Tracks/Fit/Info/Lock, measured stream facts, bounded auto-recovery, single ExoPlayer session and full release on exit — no background playback.
           Android TV / Google TV leanback launcher with an official banner, visible D-pad focus on every control, remote media keys.
-          Signed with the stable debug key in the repository so this debug build installs as an update. Package: co.cloudtv.app.debug (versionName 5.2.0, versionCode 52).
+          Signed with the stable debug key in the repository so this debug build installs as an update. Package: co.cloudtv.app (versionName 5.2.0-debug, versionCode 52) — debug builds keep the release applicationId co.cloudtv.app, so they update the installed CLOUDTV app instead of adding a second icon; updating an existing install requires the same signing key.
           Build commit: ${GITHUB_SHA}."
           if gh release view v5.2.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload v5.2.0-debug "$APK" --repo "$GITHUB_REPOSITORY" --clobber

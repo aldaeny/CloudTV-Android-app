@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.cloudtv.client',
-  appName: 'CloudTV',
+  appId: 'co.cloudtv.app',
+  appName: 'CLOUDTV',
 webDir: "dist/public",
   server: {
     androidScheme: 'https',
