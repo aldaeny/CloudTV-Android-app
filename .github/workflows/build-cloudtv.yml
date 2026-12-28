@@ -5,7 +5,18 @@ on:
   push:
     branches: [premium-cloudtv, native-kotlin, main]
     paths:
-      - "Cloudtv/**"
+      # Binary-affecting inputs only, so documentation-only commits do not rebuild or
+      # republish the APK.
+      - "Cloudtv/app/src/**"
+      - "Cloudtv/app/build.gradle.kts"
+      - "Cloudtv/app/proguard-rules.pro"
+      - "Cloudtv/build.gradle.kts"
+      - "Cloudtv/settings.gradle.kts"
+      - "Cloudtv/gradle.properties"
+      - "Cloudtv/gradle/**"
+      - "Cloudtv/gradlew"
+      - "Cloudtv/gradlew.bat"
+      - "Cloudtv/debug.keystore"
       - ".github/workflows/build-cloudtv.yml"
 
 permissions:
@@ -99,6 +110,29 @@ jobs:
           fi
           echo "Lint passed."
 
+      - name: Configure release signing (only when release secrets exist)
+        working-directory: Cloudtv
+        env:
+          KEYSTORE_B64: ${{ secrets.CLOUDTV_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.CLOUDTV_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CLOUDTV_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CLOUDTV_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/cloudtv-release.keystore"
+            {
+              echo "CLOUDTV_RELEASE_STORE_FILE=$RUNNER_TEMP/cloudtv-release.keystore"
+              echo "CLOUDTV_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+              echo "CLOUDTV_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+              echo "CLOUDTV_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+              echo "RELEASE_SIGNING_AVAILABLE=true"
+            } >> "$GITHUB_ENV"
+            echo "Release signing keystore prepared from repository secrets (values never printed)."
+          else
+            echo "RELEASE_SIGNING_AVAILABLE=false" >> "$GITHUB_ENV"
+            echo "RELEASE SIGNING BLOCKED: no CLOUDTV_RELEASE_* repository secrets are configured; release APK/AAB will be built UNSIGNED and labelled -unsigned."
+          fi
+
       - name: Assemble debug APK and release outputs
         working-directory: Cloudtv
         run: |
@@ -117,12 +151,27 @@ jobs:
           ls -lh app/build/outputs/apk/debug/app-debug.apk || true
           ls -lh app/build/outputs/apk/release/ || true
           ls -lh app/build/outputs/bundle/release/ || true
+          # Clearly named distribution files (never label an unsigned build as release-signed).
+          DIST="$GITHUB_WORKSPACE/dist"
+          mkdir -p "$DIST"
+          cp app/build/outputs/apk/debug/app-debug.apk "$DIST/CLOUDTV-5.2.0-debug.apk"
+          REL_APK="$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1 || true)"
+          REL_AAB="$(ls app/build/outputs/bundle/release/*.aab 2>/dev/null | head -1 || true)"
+          if [ "${RELEASE_SIGNING_AVAILABLE:-false}" = "true" ]; then
+            [ -n "$REL_APK" ] && cp "$REL_APK" "$DIST/CLOUDTV-5.2.0-release.apk"
+            [ -n "$REL_AAB" ] && cp "$REL_AAB" "$DIST/CLOUDTV-5.2.0-release.aab"
+          else
+            [ -n "$REL_APK" ] && cp "$REL_APK" "$DIST/CLOUDTV-5.2.0-release-unsigned.apk"
+            [ -n "$REL_AAB" ] && cp "$REL_AAB" "$DIST/CLOUDTV-5.2.0-release-unsigned.aab"
+          fi
+          ls -lh "$DIST"
 
       - name: Verify APK identity with Android SDK tools
         working-directory: Cloudtv
         run: |
           set -o pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
+          DIST="$GITHUB_WORKSPACE/dist"
           REPORT="$GITHUB_WORKSPACE/identity-verification.txt"
           BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
           AAPT2="$(command -v aapt2 || true)"
@@ -130,28 +179,83 @@ jobs:
           APKSIGNER="$(command -v apksigner || true)"
           [ -z "$APKSIGNER" ] && APKSIGNER="$BUILD_TOOLS/apksigner"
           {
+            echo "== source identity (Gradle) =="
+            grep -nE '^[[:space:]]*(namespace|applicationId|versionCode|versionName)[[:space:]]*=' app/build.gradle.kts || true
             echo "== aapt2 dump badging (debug APK) =="
             BADGING="$("$AAPT2" dump badging "$APK")"
             echo "$BADGING" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^uses-permission:|^native-code:|^application-label|^application-icon|^launchable-activity|^uses-feature" || true
-            echo "== apksigner verify --print-certs =="
+            echo "== apksigner verify --print-certs (debug APK) =="
             "$APKSIGNER" verify --print-certs "$APK" | head -12 || true
-            echo "== apk sha256 =="
+            echo "== debug APK sha256 =="
             sha256sum "$APK"
             echo "== canonical project forbidden-identity scan =="
-            if grep -rnE "co\.cloudtv\.app\.debug|com\.cloudtv\.client|applicationIdSuffix" \
+            if grep -rnE "co\.cloudtv\.app\.debug|com\.cloudtv\.client|applicationIdSuffix|versionNameSuffix" \
               app/build.gradle.kts app/src/main app/src/test app/src/androidTest \
               ../settings.gradle.kts ../gradle.properties; then
               echo "FORBIDDEN_IDENTITY_FOUND"
             else
               echo "no forbidden identity references in the canonical project"
             fi
+            echo "== launcher resources =="
+            find app/src/main/res -type f \( -name "ic_launcher*" -o -name "*launcher*" -o -name "tv_banner*" \) | sort
+            echo "== distribution files =="
+            ls -l "$DIST" || true
+            echo "== release APK badging =="
+            REL_APK="$(ls "$DIST"/CLOUDTV-5.2.0-release*.apk 2>/dev/null | head -1 || true)"
+            if [ -n "$REL_APK" ]; then
+              "$AAPT2" dump badging "$REL_APK" | grep -E "^package:|^application-label|^launchable-activity" || true
+              sha256sum "$REL_APK"
+              if "$APKSIGNER" verify --print-certs "$REL_APK" > /tmp/release-sign.txt 2>&1; then
+                echo "release APK signing: SIGNED"
+                head -6 /tmp/release-sign.txt || true
+              else
+                echo "release APK signing: UNSIGNED (RELEASE SIGNING BLOCKER: no production keystore secrets wired)"
+              fi
+            else
+              echo "ERROR: no release APK produced"
+            fi
+            echo "== release AAB =="
+            REL_AAB="$(ls "$DIST"/CLOUDTV-5.2.0-release*.aab 2>/dev/null | head -1 || true)"
+            if [ -n "$REL_AAB" ]; then ls -l "$REL_AAB"; sha256sum "$REL_AAB"; else echo "ERROR: no release AAB produced"; fi
           } > "$REPORT"
           cat "$REPORT"
+          # --- mandatory identity assertions (CI fails on any mismatch) ---
+          grep -qE '^[[:space:]]*namespace[[:space:]]*=[[:space:]]*"co\.cloudtv\.app"' app/build.gradle.kts || { echo "ERROR: namespace is not co.cloudtv.app"; exit 1; }
+          grep -qE '^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"co\.cloudtv\.app"' app/build.gradle.kts || { echo "ERROR: applicationId is not co.cloudtv.app"; exit 1; }
+          grep -qE '^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*52' app/build.gradle.kts || { echo "ERROR: versionCode is not 52"; exit 1; }
+          grep -qE '^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"5\.2\.0"' app/build.gradle.kts || { echo "ERROR: versionName is not 5.2.0"; exit 1; }
           echo "$BADGING" | grep -q "^package: name='co.cloudtv.app' versionCode='52' versionName='5.2.0'" || { echo "ERROR: package/version mismatch (expected co.cloudtv.app / 52 / 5.2.0)"; exit 1; }
           echo "$BADGING" | grep -q "application-label:'CLOUDTV'" || { echo "ERROR: application label is not CLOUDTV"; exit 1; }
+          echo "$BADGING" | grep -q "application-label-ar:'CLOUDTV'" || { echo "ERROR: Arabic application label is not CLOUDTV"; exit 1; }
           echo "$BADGING" | grep -q "launchable-activity: name='co.cloudtv.app.MainActivity'" || { echo "ERROR: launcher activity missing"; exit 1; }
-          "$APKSIGNER" verify --print-certs "$APK" | grep -q "certificate SHA-256 digest" || { echo "ERROR: APK signature verification failed"; exit 1; }
+          echo "$BADGING" | grep -q "application-icon-480:'res/mipmap-anydpi-v26/ic_launcher.xml'" || { echo "ERROR: unexpected launcher icon resource"; exit 1; }
+          "$APKSIGNER" verify --print-certs "$APK" | grep -q "certificate SHA-256 digest" || { echo "ERROR: debug APK signature verification failed"; exit 1; }
           if grep -q "FORBIDDEN_IDENTITY_FOUND" "$REPORT"; then echo "ERROR: forbidden identity reference in the canonical project"; exit 1; fi
+          UNEXPECTED="$(find app/src/main/res -type f \( -name "ic_launcher*" -o -name "*launcher*" \) \
+            ! -path "app/src/main/res/mipmap-anydpi/ic_launcher.xml" \
+            ! -path "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" \
+            ! -path "app/src/main/res/drawable/ic_launcher_foreground.xml" \
+            ! -path "app/src/main/res/drawable-nodpi/ic_launcher_square.png" || true)"
+          if [ -n "$UNEXPECTED" ]; then echo "ERROR: unexpected launcher resources:"; echo "$UNEXPECTED"; exit 1; fi
+          DEBUG_APKS="$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | wc -l)"
+          [ "$DEBUG_APKS" = "1" ] || { echo "ERROR: expected exactly 1 debug APK, found $DEBUG_APKS"; exit 1; }
+          REL_APKS="$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | wc -l)"
+          [ "$REL_APKS" = "1" ] || { echo "ERROR: expected exactly 1 release APK, found $REL_APKS"; exit 1; }
+          REL_AABS="$(ls app/build/outputs/bundle/release/*.aab 2>/dev/null | wc -l)"
+          [ "$REL_AABS" = "1" ] || { echo "ERROR: expected exactly 1 release AAB, found $REL_AABS"; exit 1; }
+          test -f "$DIST/CLOUDTV-5.2.0-debug.apk" || { echo "ERROR: CLOUDTV-5.2.0-debug.apk missing"; exit 1; }
+          if [ "${RELEASE_SIGNING_AVAILABLE:-false}" = "true" ]; then
+            test -f "$DIST/CLOUDTV-5.2.0-release.apk" || { echo "ERROR: CLOUDTV-5.2.0-release.apk missing"; exit 1; }
+            test -f "$DIST/CLOUDTV-5.2.0-release.aab" || { echo "ERROR: CLOUDTV-5.2.0-release.aab missing"; exit 1; }
+            "$APKSIGNER" verify --print-certs "$DIST/CLOUDTV-5.2.0-release.apk" >/dev/null 2>&1 \
+              || { echo "ERROR: release signing secrets were provided but the release APK is not signed"; exit 1; }
+          else
+            test -f "$DIST/CLOUDTV-5.2.0-release-unsigned.apk" || { echo "ERROR: CLOUDTV-5.2.0-release-unsigned.apk missing"; exit 1; }
+            test -f "$DIST/CLOUDTV-5.2.0-release-unsigned.aab" || { echo "ERROR: CLOUDTV-5.2.0-release-unsigned.aab missing"; exit 1; }
+            if "$APKSIGNER" verify --print-certs "$DIST/CLOUDTV-5.2.0-release-unsigned.apk" >/dev/null 2>&1; then
+              echo "ERROR: release is named -unsigned but verifies as signed"; exit 1
+            fi
+          fi
 
       - name: Upload identity verification report
         if: always()
@@ -171,15 +275,26 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload release outputs (unsigned unless signing properties are configured)
+      - name: Upload named debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CLOUDTV-5.2.0-debug
+          path: dist/CLOUDTV-5.2.0-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload release outputs (named; unsigned unless release secrets exist)
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Cloudtv-5.2.0-release
           path: |
-            Cloudtv/app/build/outputs/apk/release/*.apk
-            Cloudtv/app/build/outputs/bundle/release/*.aab
-          if-no-files-found: warn
+            dist/CLOUDTV-5.2.0-release.apk
+            dist/CLOUDTV-5.2.0-release.aab
+            dist/CLOUDTV-5.2.0-release-unsigned.apk
+            dist/CLOUDTV-5.2.0-release-unsigned.aab
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload test and lint reports
