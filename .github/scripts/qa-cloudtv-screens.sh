@@ -51,9 +51,10 @@ capture() {
 }
 
 echo "===== CAPTURE SCREENSHOTS ====="
-# Launch intro (logo + CLOUDTV wordmark animation), captured mid-run without a QA screen
-# extra so the 5 s intro plays; the other captures pass qa.screen and skip it.
-capture intro-en 3.6 --es "$P.locale" en
+# Launch intro (logo flash, then the CLOUDTV wordmark animation), captured early without a
+# QA screen extra so the 5 s intro plays; the other captures pass qa.screen and skip it.
+capture intro-logo-en 1.5 --es "$P.locale" en
+capture intro-word-en 2.6 --es "$P.locale" en
 # Home in Arabic, dark and light themes (the reference identity + the new light palette).
 # Captured before the 10 s carousel rotation so the first poster (players) is on screen.
 capture home-ar 8 --es "$P.screen" home --es "$P.locale" ar

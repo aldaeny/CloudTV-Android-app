@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.ui.categories.CategoryScreen
 import co.cloudtv.app.ui.channels.LiveScreen
+import co.cloudtv.app.ui.intro.CloudIntroScreen
 import co.cloudtv.app.ui.search.SearchScreen
 import co.cloudtv.app.ui.settings.SettingsScreen
 import co.cloudtv.app.ui.theme.CloudTheme
@@ -100,6 +101,22 @@ class CloudUiTest {
         // Assert on the card itself; the typed text also matches the search field.
         composeRule.onNodeWithTag("channel_ch17").assertExists()
         composeRule.onNodeWithText("beIN SPORTS 8").assertDoesNotExist()
+    }
+
+    @Test
+    fun introScreenPlaysForItsTimelineThenFinishes() {
+        composeRule.mainClock.autoAdvance = false
+        val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+        composeRule.setContent {
+            CloudTheme {
+                CloudIntroScreen(onFinished = { finished.set(true) })
+            }
+        }
+        composeRule.onNodeWithTag("intro_screen").assertExists()
+        composeRule.mainClock.advanceTimeBy(1_000)
+        assertThat(finished.get()).isFalse()
+        composeRule.mainClock.advanceTimeBy(4_500)
+        assertThat(finished.get()).isTrue()
     }
 
     @Test
