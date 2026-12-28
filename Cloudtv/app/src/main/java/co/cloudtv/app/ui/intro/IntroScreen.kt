@@ -62,7 +62,7 @@ private const val WORDMARK_TONE_FROM = 5 // "CLOUD" white, "TV" orange
 private const val LETTERS_START = 3.22f
 private const val LETTER_STAG = 0.075f
 private const val BASELINE = 331f
-private const val TEXT_LEFT = 135f
+private const val TEXT_LEFT = 127f
 private const val CAP_TARGET = 40f
 private const val TEXT_TRACK_EM = 0.04f
 private const val TEXT_MAX_W = 195f
@@ -71,12 +71,13 @@ private const val CROSS_OUT = 1.90f
 
 /**
  * The launch intro, recreated natively from the owner's intro preview
- * (cloudtv-intro-pbji): flat motion graphics on a red ground. A red wedge wipes down over
- * white while two dark dots appear, the dots / curve / block assemble the icon in the
- * centre, the tile settles, drifts right, then slides left while the CLOUDTV wordmark
- * ("CLOUD" white, "TV" orange, Poppins Bold — SIL OFL) flies in letter by letter, and the
- * lockup holds. The first frame draws immediately on launch; tapping or Back skips it.
- * Keyframes, easing and timing are taken from the preview's measured 5.24 s timeline.
+ * (cloudtv-intro-pbji): a red wedge wipes down over white while two dark dots appear, the
+ * dots / curve / block assemble the icon in the centre, the tile settles, drifts right,
+ * then slides left while the CLOUDTV wordmark ("CLOUD" white, "TV" orange, Poppins Bold —
+ * SIL OFL) flies in letter by letter, with soft drop shadows over the stadium backdrop the
+ * wedge reveals (assets/intro/bg_stadium.jpg), and the lockup holds. The first frame draws
+ * immediately on launch; tapping or Back skips it. Keyframes, easing and timing are taken
+ * from the preview's measured 5.24 s timeline.
  */
 @Composable
 fun CloudIntroScreen(
@@ -110,6 +111,13 @@ fun CloudIntroScreen(
         BitmapFactory.decodeResource(context.resources, R.drawable.ic_launcher_square)
             .asImageBitmap()
     }
+    val backdrop = remember {
+        runCatching {
+            context.assets.open("intro/bg_stadium.jpg").use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()
+    }
     val textPaint = remember {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = ResourcesCompat.getFont(context, R.font.poppins_bold)
@@ -128,31 +136,34 @@ fun CloudIntroScreen(
             ) { finish() }
             .testTag("intro_screen"),
     ) {
-        drawIntroFrame(progress.value * INTRO_S, icon, textPaint, word)
+        drawIntroFrame(progress.value * INTRO_S, icon, backdrop, textPaint, word)
     }
 }
 
 private fun DrawScope.drawIntroFrame(
     t: Float,
     icon: ImageBitmap,
+    backdrop: ImageBitmap?,
     paint: Paint,
     word: WordLayout,
 ) {
     val w = size.width
     val h = size.height
-    // Flat ground: white, wiped over by the red wedge, then solid red.
+    // Ground: white, wiped over by the red wedge that reveals the stadium backdrop (or red
+    // when the backdrop is unavailable), exactly like the preview.
     drawRect(PAPER, topLeft = Offset.Zero, size = Size(w, h))
-    if (t >= 0.66f) {
+    if (backdrop != null) {
+        if (t >= 0.66f) {
+            drawBackdropCover(backdrop, w, h)
+        } else if (t >= WEDGE_KEYS.first()[0]) {
+            clipPath(wedgePath(w, h, track(WEDGE_KEYS, t))) {
+                drawBackdropCover(backdrop, w, h)
+            }
+        }
+    } else if (t >= 0.66f) {
         drawRect(RED, topLeft = Offset.Zero, size = Size(w, h))
     } else if (t >= WEDGE_KEYS.first()[0]) {
-        val poly = track(WEDGE_KEYS, t)
-        val path = Path()
-        path.moveTo(poly[0] / REF_W * w, poly[1] / REF_H * h)
-        for (i in 1 until 6) {
-            path.lineTo(poly[i * 2] / REF_W * w, poly[i * 2 + 1] / REF_H * h)
-        }
-        path.close()
-        drawPath(path, RED)
+        drawPath(wedgePath(w, h, track(WEDGE_KEYS, t)), RED)
     }
 
     // Everything else lives in the 360x640 reference space, scaled to fit the screen and
@@ -170,6 +181,32 @@ private fun DrawScope.drawIntroFrame(
         drawCircleShape(t)
         drawIconGroup(t, icon)
         drawLetters(t, paint, word)
+    }
+}
+
+/** Wedge polygon in screen coordinates (the preview's reference vertices over the frame). */
+private fun wedgePath(w: Float, h: Float, poly: FloatArray): Path {
+    val path = Path()
+    path.moveTo(poly[0] / REF_W * w, poly[1] / REF_H * h)
+    for (i in 1 until 6) {
+        path.lineTo(poly[i * 2] / REF_W * w, poly[i * 2 + 1] / REF_H * h)
+    }
+    path.close()
+    return path
+}
+
+/** Draws the backdrop covering the whole frame, centre-cropped (CSS cover). */
+private fun DrawScope.drawBackdropCover(image: ImageBitmap, w: Float, h: Float) {
+    val bw = image.width.toFloat()
+    val bh = image.height.toFloat()
+    val scale = max(w / bw, h / bh)
+    val dw = bw * scale
+    val dh = bh * scale
+    withTransform({
+        translate((w - dw) / 2f, (h - dh) / 2f)
+        scale(dw / bw, dh / bh, pivot = Offset.Zero)
+    }) {
+        drawImage(image, topLeft = Offset.Zero)
     }
 }
 
@@ -284,6 +321,9 @@ private fun DrawScope.drawIconGroup(t: Float, icon: ImageBitmap) {
         val w = h * (icon.width.toFloat() / icon.height.toFloat())
         val left = gx - w / 2f
         val top = gy + 30f - h / 2f
+        val radius = 0.26f * min(w, h)
+        // Soft drop shadow under the icon (preview: black 50%, blur 16, offsetY 5 at 1080p).
+        drawSoftShadow(left, top + 1.7f, w, h, radius, blur = 5.5f, alpha = 0.5f * fade)
         val clip = Path().apply {
             addRoundRect(
                 RoundRect(
@@ -291,7 +331,7 @@ private fun DrawScope.drawIconGroup(t: Float, icon: ImageBitmap) {
                     top = top,
                     right = left + w,
                     bottom = top + h,
-                    cornerRadius = CornerRadius(0.26f * min(w, h)),
+                    cornerRadius = CornerRadius(radius),
                 ),
             )
         }
@@ -326,13 +366,50 @@ private fun DrawScope.drawLetters(t: Float, paint: Paint, word: WordLayout) {
         val s = lerp(s0, 1f, p)
         val dx = lerp(dx0, 0f, p)
         val dy = lerp(dy0, 0f, p)
+        val text = letter.ch.toString()
+        // Soft shadow under the letter (preview: black 55%, blur 9, offsetY 3 at 1080p),
+        // approximated with a few offset copies; the solid letter is drawn on top.
+        paint.color = android.graphics.Color.BLACK
+        paint.alpha = (a * 0.55f * 0.24f * 255f).roundToInt().coerceIn(0, 255)
+        for (k in 0 until 5) {
+            val shadowDy = 0.4f + k * 0.3f
+            canvas.save()
+            canvas.translate(letter.cx + dx, cyBase + dy + shadowDy)
+            canvas.scale(s, s)
+            canvas.drawText(text, 0f, word.cap / 2f, paint)
+            canvas.restore()
+        }
         paint.color = (if (i < WORDMARK_TONE_FROM) PAPER else BRAND_ORANGE).toArgb()
         paint.alpha = (a * 255f).roundToInt().coerceIn(0, 255)
         canvas.save()
         canvas.translate(letter.cx + dx, cyBase + dy)
         canvas.scale(s, s)
-        canvas.drawText(letter.ch.toString(), 0f, word.cap / 2f, paint)
+        canvas.drawText(text, 0f, word.cap / 2f, paint)
         canvas.restore()
+    }
+}
+
+/** Soft drop shadow for a rounded rect, built from stacked translucent rounded rects. */
+private fun DrawScope.drawSoftShadow(
+    left: Float,
+    top: Float,
+    w: Float,
+    h: Float,
+    radius: Float,
+    blur: Float,
+    alpha: Float,
+) {
+    if (alpha <= 0.002f) return
+    val layers = 6
+    val perLayer = (alpha * 0.24f).coerceIn(0f, 1f)
+    for (i in layers - 1 downTo 0) {
+        val grow = blur * i / (layers - 1f)
+        drawRoundRect(
+            color = Color.Black.copy(alpha = perLayer),
+            topLeft = Offset(left - grow, top - grow),
+            size = Size(w + grow * 2f, h + grow * 2f),
+            cornerRadius = CornerRadius(radius + grow),
+        )
     }
 }
 
