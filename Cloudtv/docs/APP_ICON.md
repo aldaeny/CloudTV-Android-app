@@ -15,7 +15,7 @@ kept at `docs/assets/cloudtv-icon-original-1254.png`.
 | Android TV banner | `drawable/tv_banner.xml` | artwork centred at 180dp on black inside the 320x180 banner. |
 | In-app header mark | `CloudBrandHeader` (Compose) | the official app icon (`ic_launcher_square.png`, clipped to its rounded tile) at 40dp inside the 68dp Home header bar; tapping the logo animates the silver metallic CLOUDTV wordmark (gradient text with drop shadow) so it springs out to the right of the icon, and tapping again folds it back. `ContentScale.Fit` (never stretched). |
 | App name | `values/strings.xml`, `values-ar/strings.xml` | `app_name` = `CLOUDTV` — shown under the launcher icon, in the system app info/Settings, and in the in-app Settings About card next to the official logo. |
-| Splash | black, no logo | on Android 12+ the system splash screen is pure black with an invisible icon (`values-v31/themes.xml` + `drawable/transparent_splash_icon.xml`), so the in-app intro is the only launch animation. Pre-12 devices show the black window background only. |
+| Splash | white, no logo | the launch window is white (the intro's first frame) with an invisible Android 12+ splash icon (`values-v31/themes.xml` + `drawable/transparent_splash_icon.xml`), so the app opens straight into the new intro with no black delay and no logo. |
 
 Old icon files removed: `drawable-nodpi/ic_launcher_maskable.png`,
 `mipmap-xxxhdpi/ic_launcher.png`, `drawable-nodpi/cloudtv_mark.png`.

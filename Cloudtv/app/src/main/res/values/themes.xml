@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- White launch window: the intro's first frame is white, so the app opens straight
+         into the intro with no black delay (the Compose intro draws over it at once). -->
     <style name="Theme.Cloudtv" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/cloud_black</item>
+        <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

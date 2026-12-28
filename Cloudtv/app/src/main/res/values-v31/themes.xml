@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ always draws a system splash screen before the app window: keep it pure
-         black with no icon so the CLOUDTV intro is the only thing seen on launch. -->
+    <!-- Android 12+ always draws a system splash screen before the app window: white with no
+         icon, matching the intro's first frame, so the CLOUDTV intro is the only thing seen
+         on launch and there is no black delay. -->
     <style name="Theme.Cloudtv" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/cloud_black</item>
+        <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowSplashScreenBackground">@color/cloud_black</item>
+        <item name="android:windowSplashScreenBackground">@android:color/white</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/transparent_splash_icon</item>
     </style>
 
     <style name="Theme.Cloudtv.Player" parent="Theme.Cloudtv">
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
     </style>
 </resources>

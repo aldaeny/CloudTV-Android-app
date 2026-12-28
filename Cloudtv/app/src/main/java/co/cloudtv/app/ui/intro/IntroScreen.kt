@@ -155,8 +155,9 @@ private fun DrawScope.drawIntroFrame(
         drawPath(path, RED)
     }
 
-    // Everything else lives in the 360x640 reference space, scaled to the height.
-    val s = h / REF_H
+    // Everything else lives in the 360x640 reference space, scaled to fit the screen and
+    // centred, so the whole lockup stays visible on tall phones, tablets and TV (landscape).
+    val s = min(w / REF_W, h / REF_H)
     withTransform({
         translate(w / 2f, h / 2f)
         scale(s, s, pivot = Offset.Zero)
