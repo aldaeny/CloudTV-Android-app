@@ -6,8 +6,9 @@ sign-in, no billing in this app.
 
 - Application name: `CLOUDTV`
 - Application ID / Package / Namespace: `co.cloudtv.app` — identical for debug and
-  release variants (no `.debug` suffix), so a debug build updates the installed CLOUDTV app
-  instead of adding a second icon; updating an existing install requires the same signing key
+  release variants (no `.debug` suffix, no `-debug` version suffix), so a debug build
+  updates the installed CLOUDTV app as 5.2.0 (52) instead of adding a second icon;
+  updating an existing install requires the same signing key
 - versionCode 52 / versionName 5.2.0 — must stay above the published build (the
   previous shipped configuration was versionCode 41 / 4.1.0); never lower versionCode
 - Channels: fetched at launch from the existing CLOUDTV CMS (`/functions/v1/channels`,
