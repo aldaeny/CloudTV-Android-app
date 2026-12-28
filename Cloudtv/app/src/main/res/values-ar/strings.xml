@@ -45,6 +45,7 @@
     <string name="home_watch_now">شاهد الآن</string>
     <string name="section_most_visited">الأقسام الأكثر زيارة</string>
     <string name="a11y_menu">القائمة</string>
+    <string name="a11y_brand_logo">شعار CLOUDTV</string>
 
     <string name="lock_label">قفل</string>
     <string name="info_label">معلومات</string>

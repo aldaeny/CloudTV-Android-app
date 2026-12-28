@@ -45,6 +45,7 @@
     <string name="home_watch_now">Watch Now</string>
     <string name="section_most_visited">Most visited sections</string>
     <string name="a11y_menu">Menu</string>
+    <string name="a11y_brand_logo">CLOUDTV logo</string>
 
     <string name="lock_label">Lock</string>
     <string name="info_label">Info</string>

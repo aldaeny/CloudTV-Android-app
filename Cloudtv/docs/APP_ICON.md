@@ -12,7 +12,7 @@ Source: the glossy PNG the owner added to the project (`ic_launcher_square.png`,
 | Launcher, Android 7.x | `mipmap-anydpi/ic_launcher.xml` | `<bitmap>` of the artwork, fill, antialias/dither/filter on. |
 | Round icon | manifest `android:roundIcon="@mipmap/ic_launcher"` | same adaptive icon; no separate round asset is needed. |
 | Android TV banner | `drawable/tv_banner.xml` | artwork centred at 180dp on black inside the 320x180 banner. |
-| In-app header mark | `CloudBrandHeader` (Compose) | the official glossy rounded-square icon (`ic_launcher_square.png`, clipped to its rounded tile) at 40dp inside the 68dp Home header bar, beside the silver metallic CLOUDTV wordmark (gradient text with drop shadow) — a live Compose recreation of the owner's attached horizontal CLOUDTV logo; `ContentScale.Fit` (never stretched). |
+| In-app header mark | `CloudBrandHeader` (Compose) | the official glossy rounded-square icon (`ic_launcher_square.png`, clipped to its rounded tile) at 40dp inside the 68dp Home header bar; tapping the logo animates the silver metallic CLOUDTV wordmark (gradient text with drop shadow) so it springs out to the right of the icon, and tapping again folds it back. `ContentScale.Fit` (never stretched). |
 | App name | `values/strings.xml`, `values-ar/strings.xml` | `app_name` = `CLOUDTV`. |
 | Splash | none | the app has no splash screen with a logo; the window background is black, unchanged. |
 

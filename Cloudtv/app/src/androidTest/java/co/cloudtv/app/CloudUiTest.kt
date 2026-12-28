@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -72,6 +73,13 @@ class CloudUiTest {
         composeRule.onNodeWithTag("header_menu").assertExists()
         composeRule.onNodeWithTag("header_search").assertExists()
         composeRule.onNodeWithTag("home_list").assertExists()
+        // The brand wordmark starts collapsed and animates out to the right of the logo
+        // when the logo is tapped.
+        composeRule.onNodeWithTag("brand_logo").assertExists()
+        composeRule.onNodeWithText("CLOUDTV").assertDoesNotExist()
+        composeRule.onNodeWithTag("brand_logo").performClick()
+        composeRule.onNodeWithTag("brand_word").assertExists()
+        composeRule.onNodeWithText("CLOUDTV").assertExists()
     }
 
     @Test

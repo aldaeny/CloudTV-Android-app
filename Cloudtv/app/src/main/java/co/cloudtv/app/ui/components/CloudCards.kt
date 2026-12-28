@@ -1,6 +1,12 @@
 package co.cloudtv.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -35,6 +41,7 @@ import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,11 +58,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -293,47 +302,99 @@ fun CloudChannelCard(
 /**
  * Top-banner lockup matching the owner's horizontal CLOUDTV logo image: the official
  * glossy rounded-square icon (the owner's icon artwork) at 40dp (ContentScale.Fit, never
- * stretched) beside the silver 3D-style CLOUDTV wordmark, drawn as a metallic vertical
- * gradient with a soft drop shadow so it reads like the attached logo over the hero
- * artwork in both themes. Neither the old red-play image nor the old mark is used here.
+ * stretched). Tapping the logo plays a short animation — the silver metallic CLOUDTV
+ * wordmark springs out to the right of the icon (metallic vertical gradient with a soft
+ * drop shadow), the logo gives a small press bounce, and tapping again folds it back.
+ * The lockup itself is laid out LTR so the word always emerges on the right of the icon,
+ * exactly like the owner's logo, in Arabic (RTL) and English alike.
  */
 @Composable
 fun CloudBrandHeader(modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_square),
-            contentDescription = null,
-            // Fit keeps the icon artwork's square aspect intact — never stretched.
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(40.dp)
-                // Rounded clip drops the artwork file's black square corners so the icon
-                // sits on the hero like the logo's rounded tile.
-                .clip(RoundedCornerShape(percent = 26)),
+    var wordShown by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val logoScale by animateFloatAsState(
+        targetValue = when {
+            pressed -> CloudMotion.PRESS_SCALE
+            wordShown -> 1.06f
+            else -> 1f
+        },
+        animationSpec = CloudMotion.pressSpring,
+        label = "brandLogoScale",
+    )
+    val wordEnter = fadeIn(animationSpec = CloudMotion.fadeIn) +
+        expandHorizontally(
+            animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f),
+            expandFrom = Alignment.Start,
+        ) +
+        slideInHorizontally(
+            animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f),
+            initialOffsetX = { full -> -full / 2 },
         )
-        Spacer(Modifier.width(CloudDimensions.spaceS))
-        Text(
-            text = "CLOUDTV",
-            style = CloudTypography.displayTitle.copy(
-                fontWeight = FontWeight.Black,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFFFFFFF),
-                        Color(0xFFE6EAF0),
-                        Color(0xFFAEB6C4),
-                        Color(0xFFF4F6FA),
-                        Color(0xFF8F97A6),
+    val wordExit = fadeOut(animationSpec = CloudMotion.fadeOut) +
+        shrinkHorizontally(
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = 440f),
+            shrinkTowards = Alignment.Start,
+        )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .cloudFocus(CircleShape, testTag = "brand_logo")
+                    .clickable(interactionSource = interaction, indication = null) {
+                        wordShown = !wordShown
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_square),
+                    contentDescription = stringResource(R.string.a11y_brand_logo),
+                    // Fit keeps the icon artwork's square aspect intact — never stretched.
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer {
+                            scaleX = logoScale
+                            scaleY = logoScale
+                        }
+                        // Rounded clip drops the artwork file's black square corners so the
+                        // icon sits on the hero like the logo's rounded tile.
+                        .clip(RoundedCornerShape(percent = 26)),
+                )
+            }
+            Spacer(Modifier.width(CloudDimensions.spaceXs))
+            AnimatedVisibility(
+                visible = wordShown,
+                enter = wordEnter,
+                exit = wordExit,
+                modifier = Modifier.testTag("brand_word"),
+            ) {
+                Text(
+                    text = "CLOUDTV",
+                    style = CloudTypography.displayTitle.copy(
+                        fontWeight = FontWeight.Black,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0xFFFFFFFF),
+                                Color(0xFFE6EAF0),
+                                Color(0xFFAEB6C4),
+                                Color(0xFFF4F6FA),
+                                Color(0xFF8F97A6),
+                            ),
+                        ),
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.55f),
+                            offset = Offset(0f, 3f),
+                            blurRadius = 10f,
+                        ),
                     ),
-                ),
-                shadow = Shadow(
-                    color = Color.Black.copy(alpha = 0.55f),
-                    offset = Offset(0f, 3f),
-                    blurRadius = 10f,
-                ),
-            ),
-            letterSpacing = 1.5.sp,
-            maxLines = 1,
-        )
+                    letterSpacing = 1.5.sp,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
