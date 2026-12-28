@@ -1,82 +1,82 @@
 package co.cloudtv.app.ui.intro
 
+import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.Rect as AndroidRect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
 import co.cloudtv.app.R
+import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
-import kotlin.random.Random
+import kotlin.math.roundToInt
 
-/** Total length of the launch intro (matches the owner's intro preview: 5 seconds). */
-private const val INTRO_MS = 5_000
-private const val INTRO_SECONDS = 5f
+/** Total length of the launch intro (matches the owner's intro preview: 5.24 seconds). */
+private const val INTRO_MS = 5_240
+private const val INTRO_S = 5.24f
 
-/** Wordmark letters pop in one after another from 2.0 s, 0.14 s apart, 0.56 s each. */
-private const val LETTER_START_S = 2.0f
-private const val LETTER_STAGGER_S = 0.14f
-private const val LETTER_DUR_S = 0.56f
-private const val WORDMARK = "CLOUDTV"
+// Reference design space of the preview: 360 x 640, scaled to the screen height and centred.
+private const val REF_W = 360f
+private const val REF_H = 640f
+private const val REF_CX = 180f
+private const val REF_CY = 320f
+
+private val RED = Color(0xFFE33B42)
+private val INK = Color(0xFF151A24)
+private val PAPER = Color(0xFFFFFFFF)
+private val BRAND_ORANGE = Color(0xFFFF7A35)
+
+private const val WORD = "CLOUDTV"
+private const val WORDMARK_TONE_FROM = 5 // "CLOUD" white, "TV" orange
+private const val LETTERS_START = 3.22f
+private const val LETTER_STAG = 0.075f
+private const val BASELINE = 331f
+private const val TEXT_LEFT = 135f
+private const val CAP_TARGET = 40f
+private const val TEXT_TRACK_EM = 0.04f
+private const val TEXT_MAX_W = 195f
+private const val CROSS_IN = 1.78f
+private const val CROSS_OUT = 1.90f
 
 /**
  * The launch intro, recreated natively from the owner's intro preview
- * (cloudtv-logo-intro-n1ql): on pure black, embers rise, the CLOUDTV logo flashes in with a
- * ring pulse and glow, a light sweep draws the silver CLOUDTV wordmark letter by letter with
- * an anamorphic flare, the lockup slides together, a thin progress bar fills, and the stage
- * fades to reveal the app underneath. Tapping or Back skips it. Geometry and timing follow
- * the preview's keyframes (5 s timeline, camera push, lockup shift, per-letter stagger).
+ * (cloudtv-intro-pbji): flat motion graphics on a red ground. A red wedge wipes down over
+ * white while two dark dots appear, the dots / curve / block assemble the icon in the
+ * centre, the tile settles, drifts right, then slides left while the CLOUDTV wordmark
+ * ("CLOUD" white, "TV" orange, Poppins Bold — SIL OFL) flies in letter by letter, and the
+ * lockup holds. The first frame draws immediately on launch; tapping or Back skips it.
+ * Keyframes, easing and timing are taken from the preview's measured 5.24 s timeline.
  */
 @Composable
 fun CloudIntroScreen(
@@ -105,446 +105,451 @@ fun CloudIntroScreen(
     }
     BackHandler { finish() }
 
-    CompositionLocalProvider(
-        LocalLayoutDirection provides LayoutDirection.Ltr,
-        LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f),
-    ) {
-        val p = progress.value
-        val density = LocalDensity.current
-        val wordFont = remember { FontFamily(Font(R.font.michroma, weight = FontWeight.Normal)) }
-        val embers = remember {
-            val rnd = Random(17)
-            List(16) {
-                Ember(
-                    x = rnd.nextFloat(),
-                    dx = (rnd.nextFloat() - 0.5f) * 0.14f,
-                    sizeDp = 2f + rnd.nextFloat() * 3.5f,
-                    opacity = 0.25f + rnd.nextFloat() * 0.5f,
-                    durationS = 2.6f + rnd.nextFloat() * 2.4f,
-                    delayS = rnd.nextFloat() * 1.8f,
-                )
-            }
+    val context = LocalContext.current
+    val icon = remember {
+        BitmapFactory.decodeResource(context.resources, R.drawable.ic_launcher_square)
+            .asImageBitmap()
+    }
+    val textPaint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = ResourcesCompat.getFont(context, R.font.poppins_bold)
+                ?: android.graphics.Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
         }
-        // Stage fades out over the last 8% (4.6 s → 5.0 s) to reveal the app underneath.
-        val stageAlpha = keyframes(p, floatArrayOf(0f, 1f, 0.92f, 1f, 1f, 0f))
+    }
+    val word = remember { buildWordLayout(textPaint) }
 
-        BoxWithConstraints(
-            modifier = modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { finish() }
-                .testTag("intro_screen"),
-        ) {
-            val side = min(maxWidth.value * 0.145f, maxHeight.value * 0.30f).dp
-            val gap = side * 0.3f
-            val gapPx = with(density) { gap.toPx() }
-            val wordSize = (side * 0.66f).value.sp
-            var wordWidthPx by remember { mutableIntStateOf(0) }
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { finish() }
+            .testTag("intro_screen"),
+    ) {
+        drawIntroFrame(progress.value * INTRO_S, icon, textPaint, word)
+    }
+}
 
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clipToBounds()
-                    // Pure black stage: the intro plays over black, like the owner's preview,
-                    // and the final fade reveals the app.
-                    .background(Color.Black)
-                    .graphicsLayer { alpha = stageAlpha },
-            ) {
-                // Backdrop: embers, ambient red glow and vignette on pure black.
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val seconds = p * INTRO_SECONDS
-                    embers.forEach { ember ->
-                        val t = ((seconds - ember.delayS) / ember.durationS)
-                        if (t in 0f..1f) {
-                            val fade = keyframes(
-                                t,
-                                floatArrayOf(0f, 0f, 0.15f, 1f, 0.78f, 1f, 1f, 0f),
-                            ) * ember.opacity
-                            val x = (ember.x + ember.dx * t) * w
-                            val y = h * (1.06f - 1.06f * t)
-                            val scale = 0.6f + 0.55f * t
-                            val radius = ember.sizeDp.dp.toPx() * 0.5f * scale
-                            drawCircle(
-                                color = Color(0xFFFF3E1E).copy(alpha = 0.35f * fade),
-                                radius = radius * 2.4f,
-                                center = Offset(x, y),
-                            )
-                            drawCircle(
-                                color = Color(0xFFFFCEBE).copy(alpha = 0.95f * fade),
-                                radius = radius,
-                                center = Offset(x, y),
-                            )
-                        }
-                    }
-                    val ambientAlpha = keyframes(
-                        p,
-                        floatArrayOf(0f, 0f, 0.14f, 0.9f, 0.32f, 0.7f, 0.5f, 0.5f, 1f, 0.45f),
-                    )
-                    val ambientScale = keyframes(
-                        p,
-                        floatArrayOf(0f, 0.35f, 0.14f, 0.95f, 0.32f, 1f, 0.5f, 1.04f, 1f, 1.04f),
-                    )
-                    val ambientShift = keyframes(
-                        p,
-                        floatArrayOf(0f, 0f, 0.5f, 0f, 1f, -0.07f),
-                    ) * w
-                    if (ambientAlpha > 0.001f) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                0f to Color(0xFFFF4022).copy(alpha = 0.30f * ambientAlpha),
-                                0.5f to Color(0xFFFF1800).copy(alpha = 0.13f * ambientAlpha),
-                                1f to Color(0xFFFF1800).copy(alpha = 0f),
-                                center = Offset(w / 2f + ambientShift, h / 2f),
-                                radius = 0.65f * min(w, h) * ambientScale,
-                            ),
-                            radius = 0.65f * min(w, h) * ambientScale,
-                            center = Offset(w / 2f + ambientShift, h / 2f),
-                        )
-                    }
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            0f to Color.Transparent,
-                            0.42f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.62f),
-                            center = Offset(w / 2f, h / 2f),
-                            radius = sqrt((w / 2f) * (w / 2f) + (h / 2f) * (h / 2f)),
-                        ),
-                    )
-                }
+private fun DrawScope.drawIntroFrame(
+    t: Float,
+    icon: ImageBitmap,
+    paint: Paint,
+    word: WordLayout,
+) {
+    val w = size.width
+    val h = size.height
+    // Flat ground: white, wiped over by the red wedge, then solid red.
+    drawRect(PAPER, topLeft = Offset.Zero, size = Size(w, h))
+    if (t >= 0.66f) {
+        drawRect(RED, topLeft = Offset.Zero, size = Size(w, h))
+    } else if (t >= WEDGE_KEYS.first()[0]) {
+        val poly = track(WEDGE_KEYS, t)
+        val path = Path()
+        path.moveTo(poly[0] / REF_W * w, poly[1] / REF_H * h)
+        for (i in 1 until 6) {
+            path.lineTo(poly[i * 2] / REF_W * w, poly[i * 2 + 1] / REF_H * h)
+        }
+        path.close()
+        drawPath(path, RED)
+    }
 
-                // Camera: slow cinematic push over the whole lockup.
-                val cameraScale = keyframes(
-                    p,
-                    floatArrayOf(0f, 1.07f, 0.40f, 1f, 1f, 1.035f),
-                )
-                val lockMove = keyframes(
-                    p,
-                    floatArrayOf(0f, 0f, 0.40f, 0f, 0.57f, 1f, 1f, 1f),
-                )
-                val lockShiftPx = (wordWidthPx + gapPx) / 2f
+    // Everything else lives in the 360x640 reference space, scaled to the height.
+    val s = h / REF_H
+    withTransform({
+        translate(w / 2f, h / 2f)
+        scale(s, s, pivot = Offset.Zero)
+        translate(-REF_CX, -REF_CY)
+    }) {
+        drawDot(INK, DOT_A_KEYS, t)
+        drawDot(INK, DOT_B_KEYS, t)
+        drawCurve(t)
+        drawBlock(t)
+        drawCircleShape(t)
+        drawIconGroup(t, icon)
+        drawLetters(t, paint, word)
+    }
+}
 
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = cameraScale
-                            scaleY = cameraScale
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.graphicsLayer {
-                            translationX = lockShiftPx * (1f - lockMove)
-                        },
-                    ) {
-                        // ---- Logo: blurs in with a spin, settles with a bounce and glow.
-                        val logoAlpha = keyframes(
-                            p,
-                            floatArrayOf(0f, 0f, 0.08f, 0f, 0.26f, 1f, 1f, 1f),
-                        )
-                        val logoScale = keyframes(
-                            p,
-                            floatArrayOf(
-                                0f, 0.5f, 0.08f, 0.5f, 0.26f, 1.09f, 0.30f, 0.97f,
-                                0.34f, 1f, 1f, 1f,
-                            ),
-                        )
-                        val logoRotation = keyframes(
-                            p,
-                            floatArrayOf(0f, -12f, 0.08f, -12f, 0.26f, 0f, 1f, 0f),
-                        )
-                        val logoBlur = keyframes(
-                            p,
-                            floatArrayOf(0f, 1f, 0.08f, 1f, 0.26f, 0f, 1f, 0f),
-                        ) * 12f
-                        val bloomAlpha = keyframes(
-                            p,
-                            floatArrayOf(
-                                0f, 0f, 0.08f, 0f, 0.26f, 0.85f, 0.32f, 0.5f, 0.39f, 0.45f,
-                                0.42f, 1f, 0.50f, 0.45f, 0.66f, 0.45f, 0.70f, 0.8f,
-                                0.80f, 0.45f, 1f, 0.5f,
-                            ),
-                        )
-                        val ringAlpha = keyframes(
-                            p,
-                            floatArrayOf(
-                                0f, 0f, 0.17f, 0f, 0.20f, 0.9f, 0.35f, 0f, 1f, 0f,
-                            ),
-                        )
-                        val ringScale = keyframes(
-                            p,
-                            floatArrayOf(
-                                0f, 0.25f, 0.17f, 0.25f, 0.20f, 0.25f, 0.35f, 1.85f, 1f, 1.85f,
-                            ),
-                        )
-                        Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-                            Canvas(
-                                Modifier
-                                    .size(side * 1.36f)
-                                    .graphicsLayer {
-                                        alpha = ringAlpha
-                                        scaleX = ringScale
-                                        scaleY = ringScale
-                                    },
-                            ) {
-                                val stroke = side.toPx() * 0.02f
-                                drawCircle(
-                                    color = Color(0xFFFF3C1E).copy(alpha = 0.35f),
-                                    radius = size.minDimension / 2f * 0.94f,
-                                    style = Stroke(stroke * 3f),
-                                )
-                                drawCircle(
-                                    color = Color(0xFFFF6E58).copy(alpha = 0.9f),
-                                    radius = size.minDimension / 2f * 0.94f,
-                                    style = Stroke(stroke),
-                                )
-                            }
-                            Image(
-                                painter = painterResource(R.drawable.ic_launcher_square),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .size(side)
-                                    .graphicsLayer {
-                                        alpha = logoAlpha
-                                        scaleX = logoScale
-                                        scaleY = logoScale
-                                        rotationZ = logoRotation
-                                    }
-                                    .blur(logoBlur.dp)
-                                    .clip(RoundedCornerShape(percent = 26)),
-                            )
-                            // Bloom: a blurred, larger copy of the artwork glows on top.
-                            Image(
-                                painter = painterResource(R.drawable.ic_launcher_square),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .size(side * 1.12f)
-                                    .graphicsLayer {
-                                        alpha = bloomAlpha * 0.85f
-                                        scaleX = logoScale
-                                        scaleY = logoScale
-                                    }
-                                    .blur(side * 0.09f)
-                                    .clip(RoundedCornerShape(percent = 26)),
-                            )
-                        }
-                        Spacer(Modifier.width(gap))
+private fun DrawScope.drawDot(color: Color, keys: List<FloatArray>, t: Float) {
+    if (t < keys.first()[0]) return
+    val v = track(keys, t)
+    if (v[4] <= 0.01f) return
+    val rx = max(0.1f, v[2])
+    val ry = max(0.1f, v[3])
+    drawOval(
+        color = color.copy(alpha = v[4].coerceIn(0f, 1f)),
+        topLeft = Offset(v[0] - rx, v[1] - ry),
+        size = Size(rx * 2f, ry * 2f),
+    )
+}
 
-                        // ---- Wordmark: letters pop in one by one; sweep, shine and flare.
-                        val letterStyle = TextStyle(
-                            fontFamily = wordFont,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = wordSize,
-                            letterSpacing = 0.sp,
-                            shadow = Shadow(
-                                color = Color.Black.copy(alpha = 0.8f),
-                                offset = Offset(0f, with(density) { (side * 0.04f).toPx() }),
-                                blurRadius = with(density) { (side * 0.06f).toPx() },
-                            ),
-                        ).copy(
-                            brush = Brush.verticalGradient(
-                                0f to Color(0xFFFFFFFF),
-                                0.22f to Color(0xFFF5F7F9),
-                                0.46f to Color(0xFFC2C8D0),
-                                0.54f to Color(0xFFF0F2F5),
-                                0.78f to Color(0xFF99A0AA),
-                                1f to Color(0xFFD8DCE1),
-                            ),
-                        )
-                        val shineAlpha = keyframes(
-                            p,
-                            floatArrayOf(0f, 0f, 0.69f, 0f, 0.71f, 1f, 0.85f, 0f, 1f, 0f),
-                        )
-                        val shinePos = keyframes(
-                            p,
-                            floatArrayOf(0f, 1.3f, 0.69f, 1.3f, 0.85f, -0.3f, 1f, -0.3f),
-                        )
-                        val sweepFrac = keyframes(
-                            p,
-                            floatArrayOf(0f, -0.03f, 41f / 100f, -0.03f, 0.68f, 1f, 1f, 1f),
-                        )
-                        val sweepAlpha = keyframes(
-                            p,
-                            floatArrayOf(
-                                0f, 0f, 0.405f, 0f, 0.41f, 1f, 0.64f, 0.9f, 0.68f, 0f, 1f, 0f,
-                            ),
-                        )
-                        val flareAlpha = keyframes(
-                            p,
-                            floatArrayOf(0f, 0f, 0.38f, 0f, 0.40f, 1f, 0.45f, 0.85f, 0.54f, 0f, 1f, 0f),
-                        )
-                        val flareScale = keyframes(
-                            p,
-                            floatArrayOf(
-                                0f, 0.08f, 0.38f, 0.08f, 0.40f, 1.15f, 0.45f, 1.7f, 0.54f, 2.4f, 1f, 2.4f,
-                            ),
-                        )
-                        Box(Modifier.onSizeChanged { wordWidthPx = it.width }) {
-                            Row {
-                                WORDMARK.forEachIndexed { index, letter ->
-                                    val start = (LETTER_START_S + index * LETTER_STAGGER_S) / INTRO_SECONDS
-                                    val duration = LETTER_DUR_S / INTRO_SECONDS
-                                    val t = ((p - start) / duration).coerceIn(0f, 1f)
-                                    val letterAlpha = keyframes(t, floatArrayOf(0f, 0f, 0.62f, 1f, 1f, 1f))
-                                    val letterLift = keyframes(t, floatArrayOf(0f, 0.14f, 0.62f, -0.02f, 1f, 0f))
-                                    val letterScale = keyframes(t, floatArrayOf(0f, 0.86f, 0.62f, 1.04f, 1f, 1f))
-                                    Text(
-                                        text = letter.toString(),
-                                        style = letterStyle,
-                                        maxLines = 1,
-                                        modifier = Modifier.graphicsLayer {
-                                            alpha = letterAlpha
-                                            translationY = letterLift * size.height
-                                            scaleX = letterScale
-                                            scaleY = letterScale
-                                        },
-                                    )
-                                }
-                            }
-                            // Overlay layer: matchParentSize keeps the wordmark Box sized by the
-                            // letters alone — the sweep line can never stretch it (which used to
-                            // push the wordmark to the top of the screen while it swept).
-                            Box(Modifier.matchParentSize()) {
-                            // Light shine sweeping across the finished wordmark.
-                            if (shineAlpha > 0.001f) {
-                                Text(
-                                    text = WORDMARK,
-                                    style = letterStyle.copy(
-                                        brush = Brush.horizontalGradient(
-                                            *shineStops(shinePos),
-                                        ),
-                                    ),
-                                    maxLines = 1,
-                                    modifier = Modifier.graphicsLayer { alpha = shineAlpha },
-                                )
-                            }
-                            // Vertical light line that writes / merges the wordmark.
-                            if (sweepAlpha > 0.001f) {
-                                Box(
-                                    Modifier
-                                        .align(Alignment.CenterStart)
-                                        .fillMaxHeight()
-                                        .width(side * 0.055f)
-                                        .graphicsLayer {
-                                            translationX = sweepFrac * wordWidthPx
-                                            alpha = sweepAlpha
-                                        }
-                                        .background(
-                                            Brush.verticalGradient(
-                                                0f to Color.Transparent,
-                                                0.28f to Color(0xFFFFCEBE).copy(alpha = 0.95f),
-                                                0.5f to Color.White,
-                                                0.72f to Color(0xFFFF9678).copy(alpha = 0.95f),
-                                                1f to Color.Transparent,
-                                            ),
-                                            RoundedCornerShape(percent = 50),
-                                        ),
-                                )
-                            }
-                            // Anamorphic flare at the merge point.
-                            if (flareAlpha > 0.001f) {
-                                Canvas(
-                                    Modifier
-                                        .align(Alignment.CenterStart)
-                                        .width(side * 2.8f)
-                                        .height(side * 0.085f)
-                                        .graphicsLayer {
-                                            translationX = -size.width / 2f
-                                            scaleX = flareScale
-                                            alpha = flareAlpha
-                                        },
-                                ) {
-                                    drawOval(
-                                        brush = Brush.radialGradient(
-                                            0f to Color.White,
-                                            0.14f to Color(0xFFFFB8A6).copy(alpha = 0.95f),
-                                            0.38f to Color(0xFFFF4628).copy(alpha = 0.6f),
-                                            0.72f to Color(0xFFFF1E00).copy(alpha = 0f),
-                                            1f to Color.Transparent,
-                                            center = center,
-                                            radius = size.width / 2f,
-                                        ),
-                                    )
-                                }
-                            }
-                            }
-                        }
-                    }
-                }
+private fun DrawScope.drawCurve(t: Float) {
+    if (t < CURVE_KEYS.first()[0]) return
+    val v = track(CURVE_KEYS, t)
+    val width = v[16]
+    val draw = v[17]
+    if (width <= 0.2f || draw <= 0.01f) return
+    val segments = arrayOf(
+        floatArrayOf(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]),
+        floatArrayOf(v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[13]),
+    )
+    val pts = ArrayList<Offset>(30)
+    val steps = 14
+    for (seg in segments) {
+        val p0 = Offset(seg[0], seg[1])
+        val c1 = Offset(seg[2], seg[3])
+        val c2 = Offset(seg[4], seg[5])
+        val p1 = Offset(seg[6], seg[7])
+        for (i in 0..steps) {
+            pts.add(cubicPoint(p0, c1, c2, p1, i / steps.toFloat()))
+        }
+    }
+    val count = max(2, (draw * pts.size).roundToInt()).coerceAtMost(pts.size)
+    val path = Path()
+    path.moveTo(pts[0].x, pts[0].y)
+    for (i in 1 until count) path.lineTo(pts[i].x, pts[i].y)
+    drawPath(
+        path = path,
+        color = INK,
+        style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+}
 
-                // Thin progress bar along the bottom, fading out with the stage.
-                val barAlpha = keyframes(p, floatArrayOf(0f, 0.9f, 0.93f, 0.9f, 1f, 0f))
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .graphicsLayer { alpha = barAlpha }
-                        .background(Color.White.copy(alpha = 0.07f)),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                scaleX = p
-                                transformOrigin = TransformOrigin(0f, 0.5f)
-                            }
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFFFF7A5A), Color(0xFFFF1A08)),
-                                ),
-                            ),
-                    )
-                }
+private fun cubicPoint(p0: Offset, c1: Offset, c2: Offset, p1: Offset, u: Float): Offset {
+    val iu = 1f - u
+    val a = iu * iu * iu
+    val b = 3f * iu * iu * u
+    val c = 3f * iu * u * u
+    val d = u * u * u
+    return Offset(
+        a * p0.x + b * c1.x + c * c2.x + d * p1.x,
+        a * p0.y + b * c1.y + c * c2.y + d * p1.y,
+    )
+}
+
+private fun DrawScope.drawBlock(t: Float) {
+    if (t < BLOCK_KEYS.first()[0] || t >= 1.65f) return
+    val v = track(BLOCK_KEYS, t)
+    val pop = v[5]
+    if (pop <= 0.01f) return
+    val scale = lerp(0.35f, 1f, pop)
+    withTransform({ scale(scale, scale, pivot = Offset(v[0], v[1])) }) {
+        drawRoundRect(
+            color = INK,
+            topLeft = Offset(v[0] - v[2] / 2f, v[1] - v[3] / 2f),
+            size = Size(v[2], v[3]),
+            cornerRadius = CornerRadius(min(v[4], min(v[2] / 2f, v[3] / 2f))),
+        )
+    }
+}
+
+private fun DrawScope.drawCircleShape(t: Float) {
+    if (t < CIRCLE_KEYS.first()[0] || t >= 1.65f) return
+    val v = track(CIRCLE_KEYS, t)
+    val rx = max(0.2f, v[2] * v[4])
+    val ry = max(0.2f, v[3] * v[4])
+    drawOval(
+        color = PAPER,
+        topLeft = Offset(v[0] - rx, v[1] - ry),
+        size = Size(rx * 2f, ry * 2f),
+    )
+}
+
+private fun DrawScope.drawIconGroup(t: Float, icon: ImageBitmap) {
+    if (t < 1.65f) return
+    val gx = track(GROUP_X_KEYS, t)[0]
+    val gy = track(GROUP_Y_KEYS, t)[0]
+    val fade = smoothstep(CROSS_IN, CROSS_OUT, t)
+
+    if (fade < 1f) {
+        val a = 1f - fade
+        drawRoundRect(
+            color = INK.copy(alpha = a),
+            topLeft = Offset(gx - 30f, gy + 30f - 30f),
+            size = Size(60f, 60f),
+            cornerRadius = CornerRadius(14f),
+        )
+        drawCircle(
+            color = PAPER.copy(alpha = a),
+            radius = 16f,
+            center = Offset(gx, gy + 19f),
+        )
+    }
+    if (fade > 0f) {
+        // Official CLOUDTV icon (same resource as the launcher), kept at the preview size.
+        val h = 62f
+        val w = h * (icon.width.toFloat() / icon.height.toFloat())
+        val left = gx - w / 2f
+        val top = gy + 30f - h / 2f
+        val clip = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = left,
+                    top = top,
+                    right = left + w,
+                    bottom = top + h,
+                    cornerRadius = CornerRadius(0.26f * min(w, h)),
+                ),
+            )
+        }
+        clipPath(clip) {
+            withTransform({
+                translate(left, top)
+                scale(w / icon.width, h / icon.height, pivot = Offset.Zero)
+            }) {
+                drawImage(icon, topLeft = Offset.Zero, alpha = fade.coerceIn(0f, 1f))
             }
         }
     }
 }
 
-private data class Ember(
-    val x: Float,
-    val dx: Float,
-    val sizeDp: Float,
-    val opacity: Float,
-    val durationS: Float,
-    val delayS: Float,
+private fun DrawScope.drawLetters(t: Float, paint: Paint, word: WordLayout) {
+    if (t < LETTERS_START || word.letters.isEmpty()) return
+    val canvas = drawContext.canvas.nativeCanvas
+    val cyBase = BASELINE - word.cap / 2f
+    paint.textSize = word.size
+    for (i in word.letters.indices) {
+        val letter = word.letters[i]
+        val start = LETTERS_START + i * LETTER_STAG
+        val dur = 0.45f - i * 0.035f
+        val raw = (t - start) / dur
+        if (raw <= 0f) continue
+        val a = smoothstep(0f, 0.22f, raw)
+        if (a <= 0.002f) continue
+        val p = easeOutCubic(clamp01(raw))
+        val s0 = 0.28f + i * 0.085f
+        val dx0 = 60f - i * 8f
+        val dy0 = 32f - i * 4f
+        val s = lerp(s0, 1f, p)
+        val dx = lerp(dx0, 0f, p)
+        val dy = lerp(dy0, 0f, p)
+        paint.color = (if (i < WORDMARK_TONE_FROM) PAPER else BRAND_ORANGE).toArgb()
+        paint.alpha = (a * 255f).roundToInt().coerceIn(0, 255)
+        canvas.save()
+        canvas.translate(letter.cx + dx, cyBase + dy)
+        canvas.scale(s, s)
+        canvas.drawText(letter.ch.toString(), 0f, word.cap / 2f, paint)
+        canvas.restore()
+    }
+}
+
+private data class WordLetter(val ch: Char, val cx: Float)
+
+private data class WordLayout(val size: Float, val cap: Float, val letters: List<WordLetter>)
+
+/** Lays the wordmark out exactly like the preview: 40 unit cap height, max 195 wide. */
+private fun buildWordLayout(paint: Paint): WordLayout {
+    paint.textSize = 100f
+    val bounds = AndroidRect()
+    paint.getTextBounds("H", 0, 1, bounds)
+    val capRatio = (if (bounds.height() > 0) bounds.height().toFloat() else 72f) / 100f
+    var size = CAP_TARGET / capRatio
+    var cap = CAP_TARGET
+    var letters: List<WordLetter> = emptyList()
+    for (pass in 0..1) {
+        paint.textSize = size
+        val advs = FloatArray(WORD.length)
+        var total = 0f
+        for (i in WORD.indices) {
+            val a = paint.measureText(WORD[i].toString())
+            advs[i] = a
+            total += a
+        }
+        total += TEXT_TRACK_EM * size * (WORD.length - 1)
+        if (total <= TEXT_MAX_W || pass == 1) {
+            val track = TEXT_TRACK_EM * size
+            var x = TEXT_LEFT
+            val list = ArrayList<WordLetter>(WORD.length)
+            for (i in WORD.indices) {
+                list.add(WordLetter(WORD[i], x + advs[i] / 2f))
+                x += advs[i] + track
+            }
+            letters = list
+            break
+        }
+        val k = TEXT_MAX_W / total
+        size *= k
+        cap *= k
+    }
+    return WordLayout(size, cap, letters)
+}
+
+private fun clamp01(x: Float): Float = x.coerceIn(0f, 1f)
+
+private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+private fun smoothstep(a: Float, b: Float, x: Float): Float {
+    val t = clamp01((x - a) / (b - a))
+    return t * t * (3f - 2f * t)
+}
+
+private fun easeOutCubic(t: Float): Float {
+    val u = 1f - clamp01(t)
+    return 1f - u * u * u
+}
+
+/** Piecewise-linear keyframe track: every row is `[time, value, …]`; returns the values. */
+private fun track(keys: List<FloatArray>, t: Float): FloatArray {
+    if (t <= keys[0][0]) return keys[0].copyOfRange(1, keys[0].size)
+    for (i in 1 until keys.size) {
+        val k1 = keys[i]
+        if (t <= k1[0]) {
+            val k0 = keys[i - 1]
+            val u = ((t - k0[0]) / (k1[0] - k0[0])).coerceIn(0f, 1f)
+            return FloatArray(k0.size - 1) { j -> k0[j + 1] + (k1[j + 1] - k0[j + 1]) * u }
+        }
+    }
+    val last = keys.last()
+    return last.copyOfRange(1, last.size)
+}
+
+// ---- Measured timeline of the preview (reference coordinates, seconds) ----
+
+// Red wedge over white: six vertices.
+private val WEDGE_KEYS = listOf(
+    floatArrayOf(0.09f, 180f, 0f, 181f, 0f, 181f, 4f, 180f, 4f, 180f, 4f, 180f, 0f),
+    floatArrayOf(0.10f, 180f, 0f, 184f, 0f, 184f, 270f, 180f, 270f, 180f, 270f, 180f, 0f),
+    floatArrayOf(0.15f, 180f, 0f, 190f, 0f, 185f, 310f, 180f, 310f, 180f, 310f, 180f, 0f),
+    floatArrayOf(0.20f, 180f, 0f, 216f, 0f, 181f, 310f, 180f, 310f, 180f, 310f, 180f, 0f),
+    floatArrayOf(0.25f, 180f, 0f, 236f, 0f, 183f, 312f, 180f, 312f, 180f, 312f, 180f, 0f),
+    floatArrayOf(0.30f, 180f, 0f, 305f, 0f, 186f, 318f, 180f, 318f, 180f, 318f, 180f, 0f),
+    floatArrayOf(0.35f, 180f, 0f, 359f, 0f, 190f, 315f, 180f, 315f, 180f, 315f, 180f, 0f),
+    floatArrayOf(0.40f, 180f, 0f, 359f, 0f, 359f, 220f, 180f, 322f, 180f, 322f, 180f, 0f),
+    floatArrayOf(0.45f, 180f, 0f, 359f, 0f, 359f, 332f, 180f, 328f, 180f, 328f, 180f, 0f),
+    floatArrayOf(0.50f, 180f, 0f, 359f, 0f, 359f, 640f, 0f, 640f, 0f, 338f, 180f, 338f),
+    floatArrayOf(0.55f, 180f, 0f, 359f, 0f, 359f, 640f, 0f, 640f, 0f, 252f, 180f, 252f),
+    floatArrayOf(0.60f, 120f, 0f, 359f, 0f, 359f, 640f, 0f, 640f, 0f, 112f, 120f, 112f),
+    floatArrayOf(0.66f, 0f, 0f, 360f, 0f, 360f, 640f, 0f, 640f, 0f, 0f, 0f, 0f),
 )
 
-/** Piecewise-linear keyframes: `t0, v0, t1, v1, …`; clamps outside the range. */
-private fun keyframes(p: Float, frames: FloatArray): Float {
-    if (p <= frames[0]) return frames[1]
-    var i = 2
-    while (i < frames.size) {
-        val t1 = frames[i]
-        if (p <= t1) {
-            val t0 = frames[i - 2]
-            val v0 = frames[i - 1]
-            val v1 = frames[i + 1]
-            val f = if (t1 > t0) ((p - t0) / (t1 - t0)).coerceIn(0f, 1f) else 1f
-            return v0 + (v1 - v0) * f
-        }
-        i += 2
-    }
-    return frames[frames.size - 1]
-}
+// The dark block: dot-blob -> rounded square -> vertical pill -> wide bar -> tile.
+// [cx, cy, w, h, radius, pop]
+private val BLOCK_KEYS = listOf(
+    floatArrayOf(0.56f, 118.5f, 256f, 37f, 36f, 12f, 0.12f),
+    floatArrayOf(0.61f, 118.5f, 256f, 37f, 36f, 12f, 1f),
+    floatArrayOf(0.70f, 145f, 223.5f, 44f, 33f, 12f, 1f),
+    floatArrayOf(0.75f, 156f, 217f, 50f, 38f, 14f, 1f),
+    floatArrayOf(0.80f, 176f, 216f, 58f, 52f, 16f, 1f),
+    floatArrayOf(0.90f, 180f, 215.5f, 58f, 59f, 16f, 1f),
+    floatArrayOf(0.95f, 180f, 219.5f, 52f, 67f, 18f, 1f),
+    floatArrayOf(1.05f, 180f, 245f, 52f, 106f, 26f, 1f),
+    floatArrayOf(1.10f, 180f, 313.5f, 96f, 35f, 17.5f, 1f),
+    floatArrayOf(1.15f, 180f, 312.5f, 140f, 27f, 13.5f, 1f),
+    floatArrayOf(1.20f, 180.5f, 309.5f, 81f, 27f, 13.5f, 1f),
+    floatArrayOf(1.30f, 180.5f, 307f, 53f, 64f, 20f, 1f),
+    floatArrayOf(1.40f, 180f, 310.5f, 50f, 71f, 20f, 1f),
+    floatArrayOf(1.50f, 180f, 311f, 60f, 60f, 14f, 1f),
+)
 
-/** A moving white band for the wordmark shine, with strictly increasing stops. */
-private fun shineStops(position: Float): Array<Pair<Float, Color>> {
-    val from = (position - 0.09f).coerceIn(0f, 1f)
-    val peak = position.coerceIn(from, 1f)
-    val to = (position + 0.09f).coerceIn(peak, 1f)
-    return listOf(
-        0f to Color.Transparent,
-        from to Color.Transparent,
-        peak to Color.White,
-        to to Color.Transparent,
-        1f to Color.Transparent,
-    ).distinctBy { it.first }.sortedBy { it.first }.toTypedArray()
-}
+// The dark curved stroke: tiny arc -> S-curve -> vertical line, then it retracts.
+// Two cubic segments + width + draw-on (the 8th point pair is padding).
+private val CURVE_KEYS = listOf(
+    floatArrayOf(
+        0.48f,
+        170f, 405f, 166f, 415f, 172f, 423f, 185f, 420f,
+        185f, 420f, 185f, 420f, 185f, 420f, 185f, 420f,
+        8f, 0.55f,
+    ),
+    floatArrayOf(
+        0.55f,
+        170f, 405f, 166f, 415f, 172f, 423f, 185f, 420f,
+        185f, 420f, 185f, 420f, 185f, 420f, 185f, 420f,
+        8f, 0.55f,
+    ),
+    floatArrayOf(
+        0.60f,
+        172f, 293f, 128f, 320f, 106f, 366f, 126f, 398f,
+        150f, 428f, 186f, 418f, 206f, 404f, 206f, 404f,
+        11f, 1f,
+    ),
+    floatArrayOf(
+        0.70f,
+        168f, 293f, 158f, 340f, 156f, 380f, 163f, 405f,
+        163f, 405f, 163f, 405f, 163f, 405f, 163f, 405f,
+        12f, 1f,
+    ),
+    floatArrayOf(
+        0.80f,
+        181f, 296f, 178f, 350f, 178f, 405f, 181f, 455f,
+        181f, 455f, 181f, 455f, 181f, 455f, 181f, 455f,
+        13f, 1f,
+    ),
+    floatArrayOf(
+        0.90f,
+        181.5f, 298f, 180f, 350f, 180f, 410f, 181.5f, 455f,
+        181.5f, 455f, 181.5f, 455f, 181.5f, 455f, 181.5f, 455f,
+        10f, 1f,
+    ),
+    floatArrayOf(
+        0.95f,
+        181f, 332f, 180f, 372f, 180f, 412f, 181f, 455f,
+        181f, 455f, 181f, 455f, 181f, 455f, 181f, 455f,
+        7f, 1f,
+    ),
+    floatArrayOf(
+        1.06f,
+        180f, 262f, 180f, 272f, 180f, 285f, 180f, 296f,
+        180f, 296f, 180f, 296f, 180f, 296f, 180f, 296f,
+        0f, 1f,
+    ),
+)
+
+// First dark dot under the wedge tip: grows into a blob, then merges into the curve.
+// [cx, cy, rx, ry, alpha]
+private val DOT_A_KEYS = listOf(
+    floatArrayOf(0.27f, 181.5f, 337f, 4.5f, 6f, 0.15f),
+    floatArrayOf(0.30f, 181.5f, 337f, 4.5f, 6f, 1f),
+    floatArrayOf(0.35f, 186f, 337f, 9f, 9f, 1f),
+    floatArrayOf(0.40f, 190f, 338f, 13f, 10f, 1f),
+    floatArrayOf(0.45f, 204.5f, 349f, 27.5f, 9f, 1f),
+    floatArrayOf(0.50f, 167f, 375f, 16f, 18f, 1f),
+    floatArrayOf(0.55f, 167f, 375f, 16f, 18f, 1f),
+    floatArrayOf(0.62f, 167f, 375f, 16f, 18f, 0f),
+)
+
+// Second dot trailing the wedge tip.
+private val DOT_B_KEYS = listOf(
+    floatArrayOf(0.27f, 191.5f, 310.5f, 2.5f, 2.5f, 0.15f),
+    floatArrayOf(0.30f, 191.5f, 310.5f, 2.5f, 2.5f, 1f),
+    floatArrayOf(0.35f, 209.5f, 312.5f, 6.5f, 6.5f, 1f),
+    floatArrayOf(0.40f, 223.5f, 315.5f, 7.5f, 7.5f, 1f),
+    floatArrayOf(0.45f, 259.5f, 339f, 7.5f, 7f, 1f),
+    floatArrayOf(0.50f, 254.5f, 351.5f, 4.5f, 12.5f, 1f),
+    floatArrayOf(0.55f, 254.5f, 351.5f, 4.5f, 12.5f, 1f),
+    floatArrayOf(0.62f, 254.5f, 351.5f, 4.5f, 12.5f, 0f),
+)
+
+// White circle: drops from above the bar, bounces, settles as the mark's dome.
+// [cx, cy, rx, ry, pop]
+private val CIRCLE_KEYS = listOf(
+    floatArrayOf(1.08f, 180f, 207f, 17f, 17f, 0.15f),
+    floatArrayOf(1.12f, 180f, 207f, 17f, 17f, 1f),
+    floatArrayOf(1.15f, 180f, 254.5f, 14f, 20.5f, 1f),
+    floatArrayOf(1.22f, 180f, 216.5f, 18f, 21.5f, 1f),
+    floatArrayOf(1.30f, 180f, 199f, 17f, 19f, 1f),
+    floatArrayOf(1.40f, 180f, 197f, 17f, 15f, 1f),
+    floatArrayOf(1.50f, 180f, 207f, 17f, 18f, 1f),
+    floatArrayOf(1.55f, 180f, 215.5f, 17f, 20.5f, 1f),
+    floatArrayOf(1.60f, 180f, 252f, 17f, 24f, 1f),
+    floatArrayOf(1.65f, 180f, 299.5f, 16f, 16f, 1f),
+)
+
+// Formed icon drift: right, then the slide left to the final x=90, with a settle bounce.
+private val GROUP_X_KEYS = listOf(
+    floatArrayOf(1.65f, 180f),
+    floatArrayOf(2.40f, 180f),
+    floatArrayOf(2.80f, 191f),
+    floatArrayOf(3.00f, 193f),
+    floatArrayOf(3.20f, 158f),
+    floatArrayOf(3.40f, 108f),
+    floatArrayOf(3.60f, 93f),
+    floatArrayOf(3.80f, 90f),
+)
+private val GROUP_Y_KEYS = listOf(
+    floatArrayOf(1.65f, 281f),
+    floatArrayOf(1.80f, 296f),
+    floatArrayOf(2.00f, 282f),
+    floatArrayOf(2.20f, 281f),
+)
