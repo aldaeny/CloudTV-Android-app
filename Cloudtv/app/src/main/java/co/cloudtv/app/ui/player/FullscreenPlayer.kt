@@ -160,8 +160,9 @@ fun FullscreenPlayerContent(
                     }
                 }
             }
-            // Swipe up on the video switches to the next channel (cyclic over the catalog),
-            // the same action as the next control. Disabled while locked or a panel is open.
+            // Swipe up on the video plays the next channel and swipe down the previous one
+            // (cyclic over the catalog), the same actions as the next/previous controls.
+            // Disabled while locked or a panel is open.
             .pointerInput(locked, infoOpen, tracksOpen) {
                 if (locked || infoOpen || tracksOpen) return@pointerInput
                 var dragged = 0f
@@ -173,6 +174,11 @@ fun FullscreenPlayerContent(
                         if (dragged <= -threshold) {
                             manager.state.value.channel?.let { current ->
                                 manager.play(ChannelsCatalog.nextChannel(current.id))
+                                bump()
+                            }
+                        } else if (dragged >= threshold) {
+                            manager.state.value.channel?.let { current ->
+                                manager.play(ChannelsCatalog.previousChannel(current.id))
                                 bump()
                             }
                         }
