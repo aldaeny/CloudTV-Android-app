@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Tv
@@ -47,6 +48,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -289,35 +291,47 @@ fun CloudChannelCard(
 }
 
 /**
- * Top-banner lockup, built from the owner's attached logo image: the glossy red CLOUDTV
- * mark at 40dp (ContentScale.Fit, never stretched or cropped) beside the silver 3D-style
- * CLOUDTV wordmark, drawn as a metallic vertical gradient so it reads like a horizontal
- * logo over the hero artwork in both themes. The previous mark is no longer used here.
+ * Top-banner lockup matching the owner's horizontal CLOUDTV logo image: the official
+ * glossy rounded-square icon (the owner's icon artwork) at 40dp (ContentScale.Fit, never
+ * stretched) beside the silver 3D-style CLOUDTV wordmark, drawn as a metallic vertical
+ * gradient with a soft drop shadow so it reads like the attached logo over the hero
+ * artwork in both themes. Neither the old red-play image nor the old mark is used here.
  */
 @Composable
 fun CloudBrandHeader(modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Image(
-            painter = painterResource(R.drawable.cloudtv_brand_logo),
+            painter = painterResource(R.drawable.ic_launcher_square),
             contentDescription = null,
-            // Fit keeps the logo artwork's square aspect intact — never stretched.
+            // Fit keeps the icon artwork's square aspect intact — never stretched.
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier
+                .size(40.dp)
+                // Rounded clip drops the artwork file's black square corners so the icon
+                // sits on the hero like the logo's rounded tile.
+                .clip(RoundedCornerShape(percent = 26)),
         )
         Spacer(Modifier.width(CloudDimensions.spaceS))
         Text(
             text = "CLOUDTV",
             style = CloudTypography.displayTitle.copy(
+                fontWeight = FontWeight.Black,
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color(0xFFFFFFFF),
-                        Color(0xFFD9DDE5),
-                        Color(0xFF9AA2B1),
-                        Color(0xFFE6E9EF),
+                        Color(0xFFE6EAF0),
+                        Color(0xFFAEB6C4),
+                        Color(0xFFF4F6FA),
+                        Color(0xFF8F97A6),
                     ),
                 ),
+                shadow = Shadow(
+                    color = Color.Black.copy(alpha = 0.55f),
+                    offset = Offset(0f, 3f),
+                    blurRadius = 10f,
+                ),
             ),
-            letterSpacing = 2.sp,
+            letterSpacing = 1.5.sp,
             maxLines = 1,
         )
     }
