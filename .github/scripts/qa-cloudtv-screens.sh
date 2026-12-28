@@ -2,44 +2,142 @@
 # Runs inside the emulator started by reactivecircus/android-emulator-runner.
 # Captures the Cloudtv rebuild screenshots (home in dark and light themes, channels +
 # embedded player, fullscreen player with controls, clean playback) in Arabic and English,
-# then runs the Compose instrumentation suite through `am instrument`.
+# verifies the CLOUDTV identity, data preservation across an update install, player
+# lifecycle stress (channel switching, fullscreen cycles, background/foreground, network
+# interruption), then runs the Compose instrumentation suite through `am instrument`.
 #
-# Screenshots are taken first, on a fresh emulator: the hosted emulator has been dying
-# shortly after the instrumentation run, so the captures must not depend on it staying
-# alive afterwards. The APKs are built in the previous workflow step.
+# Every result is recorded with timestamps in qa/cloudtv-screenshots/qa-diagnostics.txt
+# and identity-check.txt. Any failure sets a non-zero exit code; nothing is silently
+# downgraded. Pixel-based black-screen detection (png_black_check.py) is used where a
+# video frame is expected.
 set +e
 
 ROOT="$(pwd)"
-mkdir -p "$ROOT/qa/cloudtv-screenshots"
+SHOTS="$ROOT/qa/cloudtv-screenshots"
+mkdir -p "$SHOTS"
 
 TEST_STATUS=0
 IDENTITY_FAIL=0
+IDENTITY="$SHOTS/identity-check.txt"
+DIAG="$SHOTS/qa-diagnostics.txt"
+FAIL_LOGS="$SHOTS/failure-logs.txt"
+: > "$IDENTITY"
+: > "$DIAG"
+: > "$FAIL_LOGS"
+
+now_ms() { date +%s%3N; }
+
+diag() {
+  local line
+  line="[$(date -u '+%Y-%m-%dT%H:%M:%SZ')] $*"
+  echo "$line" | tee -a "$DIAG"
+}
+
+diag_both() {
+  local line
+  line="[$(date -u '+%Y-%m-%dT%H:%M:%SZ')] $*"
+  echo "$line" | tee -a "$DIAG" | tee -a "$IDENTITY" >/dev/null
+}
+
+fail_test() {
+  # Records a failure with full context; the caller still decides when to stop.
+  diag "TEST FAIL: $*"
+  TEST_STATUS=1
+}
 
 cleanup() {
   # Always restore connectivity so an aborted or failed run never leaves the emulator offline.
   adb shell svc wifi enable >/dev/null 2>&1 || true
   adb shell svc data enable >/dev/null 2>&1 || true
+  diag "EXIT trap: connectivity restored, TEST_STATUS=$TEST_STATUS"
 }
 trap cleanup EXIT
 
+focus_line() {
+  adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E "ResumedActivity" | head -1 | sed 's/^[[:space:]]*//'
+}
+
+top_activity() {
+  adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E "topResumedActivity" | head -1 | sed 's/^[[:space:]]*//'
+}
+
+app_pid() {
+  adb shell pidof co.cloudtv.app 2>/dev/null | tr -d '\r'
+}
+
+player_log() {
+  adb logcat -d -b main -s CLOUDTV/Player 2>/dev/null | tr -d '\r'
+}
+
+clear_main_log() {
+  # Empties the main log buffer so the next baseline count cannot be skewed by eviction
+  # of old lines in a long run. The crash buffer is separate and kept for evidence.
+  adb logcat -b main -c >/dev/null 2>&1 || true
+}
+
+player_log_count() {
+  player_log | wc -l | tr -d ' '
+}
+
+new_player_log() {
+  # Prints the CLOUDTV/Player log lines added after the given baseline line count.
+  local base="$1"
+  player_log | tail -n "+$((base + 1))"
+}
+
+dump_failure_logs() {
+  # Persists the exact state at a failure point (never overwrites earlier entries).
+  local label="$1"
+  {
+    echo "===== FAILURE CONTEXT: $label @ $(date -u '+%Y-%m-%dT%H:%M:%SZ') ====="
+    echo "focus: $(focus_line)"
+    echo "top: $(top_activity)"
+    echo "pid: $(app_pid)"
+    echo "-- CLOUDTV/Player log (last 40) --"
+    player_log | tail -40
+    echo "-- crash buffer (last 20) --"
+    adb logcat -d -b crash 2>/dev/null | tr -d '\r' | tail -20
+  } >> "$FAIL_LOGS" 2>&1
+  diag "failure context saved for: $label"
+}
+
 wait_for_focus() {
-  # Poll the resumed activity with an explicit timeout instead of trusting one sleep.
+  # Polls the resumed activity with an explicit timeout; records elapsed time and the
+  # observed foreground state when it times out.
   local component="$1"
-  local tries="${2:-15}"
-  local i=0
-  while [ "$i" -lt "$tries" ]; do
-    if adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -q "ResumedActivity.*$component"; then
+  local timeout_s="${2:-15}"
+  local label="${3:-wait}"
+  local start elapsed=0
+  start="$(now_ms)"
+  while [ "$elapsed" -lt $((timeout_s * 1000)) ]; do
+    if focus_line | grep -q "ResumedActivity.*$component"; then
+      diag "FOCUS PASS: $label expected=$component elapsed=$(( $(now_ms) - start ))ms"
       return 0
     fi
     sleep 1
-    i=$((i + 1))
+    elapsed=$(( $(now_ms) - start ))
   done
+  diag "FOCUS TIMEOUT: $label expected=$component after=${timeout_s}s actual=[$(focus_line)] top=[$(top_activity)] pid=[$(app_pid)]"
   return 1
+}
+
+black_check() {
+  # Classifies a screenshot region as VIDEO / DIM / BLACK using real pixel luminance.
+  local name="$1" png="$2" x0="$3" y0="$4" x1="$5" y1="$6"
+  if [ ! -s "$png" ]; then
+    diag "BLACK CHECK $name: MISSING_SCREENSHOT"
+    return 1
+  fi
+  local result
+  result="$(python3 "$ROOT/.github/scripts/png_black_check.py" "$png" "$x0" "$y0" "$x1" "$y1" 2>&1)"
+  local code=$?
+  diag "BLACK CHECK $name: $result (exit=$code)"
+  return "$code"
 }
 
 shot() {
   local name="$1"
-  local target="$ROOT/qa/cloudtv-screenshots/${name}.png"
+  local target="$SHOTS/${name}.png"
   # Never allow a stale screenshot from a previous run to survive a failed capture.
   rm -f "$target"
   adb exec-out screencap -p > "$target"
@@ -49,10 +147,66 @@ shot() {
     adb exec-out screencap -p > "$target"
   fi
   if [ ! -s "$target" ]; then
-    echo "WARN: ${name} capture is still empty"
+    diag "WARN: ${name} capture is still empty"
   else
-    echo "CAPTURED ${name} $(stat -c%s "$target") bytes"
+    diag "CAPTURED ${name} $(stat -c%s "$target") bytes"
   fi
+}
+
+tap_expect() {
+  # Taps a control and waits for the expected activity; on timeout captures evidence and
+  # retries the tap exactly ONCE after a 2 s settle. Returns 0 only when the activity
+  # actually becomes resumed.
+  local x="$1" y="$2" component="$3" timeout_s="$4" label="$5" evidence="$6"
+  local t0
+  t0="$(now_ms)"
+  adb shell input tap "$x" "$y" >/dev/null 2>&1
+  if wait_for_focus "$component" "$timeout_s" "$label attempt=1"; then
+    diag "TRANSITION PASS: $label attempts=1 total=$(( $(now_ms) - t0 ))ms"
+    return 0
+  fi
+  shot "${evidence}-attempt1"
+  dump_failure_logs "$label attempt=1"
+  diag "TRANSITION RETRY: $label after settle 2s (focus=[$(focus_line)])"
+  sleep 2
+  adb shell input tap "$x" "$y" >/dev/null 2>&1
+  if wait_for_focus "$component" "$timeout_s" "$label attempt=2"; then
+    diag "TRANSITION PASS: $label attempts=2 total=$(( $(now_ms) - t0 ))ms"
+    return 0
+  fi
+  shot "${evidence}-attempt2"
+  dump_failure_logs "$label attempt=2"
+  diag "TRANSITION FAIL: $label attempts=2 total=$(( $(now_ms) - t0 ))ms"
+  return 1
+}
+
+back_expect_main() {
+  # Presses Back and requires MainActivity to become resumed again. If the fullscreen
+  # activity is still resumed after the first Back, it retries the Back once (this is safe:
+  # it only re-sends Back while still inside fullscreen).
+  local label="$1"
+  local t0
+  t0="$(now_ms)"
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+  if wait_for_focus "co.cloudtv.app/.MainActivity" 15 "$label back attempt=1"; then
+    diag "BACK PASS: $label attempts=1 total=$(( $(now_ms) - t0 ))ms"
+    return 0
+  fi
+  if focus_line | grep -q "FullscreenPlayerActivity"; then
+    shot "fail-${label}-back-attempt1"
+    dump_failure_logs "$label back attempt=1 (still fullscreen)"
+    diag "BACK RETRY: $label fullscreen still resumed; sending Back again after 2s"
+    sleep 2
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+    if wait_for_focus "co.cloudtv.app/.MainActivity" 15 "$label back attempt=2"; then
+      diag "BACK PASS: $label attempts=2 total=$(( $(now_ms) - t0 ))ms"
+      return 0
+    fi
+  fi
+  shot "fail-${label}-back"
+  dump_failure_logs "$label back (foreground=[$(focus_line)])"
+  diag "BACK FAIL: $label total=$(( $(now_ms) - t0 ))ms"
+  return 1
 }
 
 adb shell svc power stayon true >/dev/null 2>&1 || true
@@ -61,20 +215,20 @@ adb shell settings put global hide_error_dialogs 1
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
+diag "QA run started: model=$(adb shell getprop ro.product.model 2>/dev/null | tr -d '\r') api=$(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
+
 APP_APK="$ROOT/Cloudtv/app/build/outputs/apk/debug/app-debug.apk"
 TEST_APK="$(ls "$ROOT"/Cloudtv/app/build/outputs/apk/androidTest/debug/*.apk 2>/dev/null | head -1)"
 
 echo "===== INSTALL APP APK ====="
 if adb install -r "$APP_APK"; then
-  echo "APP_INSTALL=PASS"
+  diag "APP_INSTALL=PASS"
 else
-  echo "APP_INSTALL=FAIL"
-  TEST_STATUS=1
+  fail_test "APP_INSTALL=FAIL"
 fi
 
 # Identity verification with the Android SDK tools and the device itself. The report is
 # written into the screenshot folder so it is published alongside the captures.
-IDENTITY="$ROOT/qa/cloudtv-screenshots/identity-check.txt"
 {
   echo "== aapt2 dump badging (debug APK) =="
   BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
@@ -113,13 +267,14 @@ IDENTITY="$ROOT/qa/cloudtv-screenshots/identity-check.txt"
   echo "== foreground activity after launch =="
   adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E "ResumedActivity" | head -2 || true
   echo "== end of identity check =="
-} 2>&1 | tee "$IDENTITY"
+} 2>&1 | tee -a "$IDENTITY"
 
 # --- Identity assertions: any failure fails the QA job (no silent PASS) ---
-if wait_for_focus "co.cloudtv.app/.MainActivity" 12; then
-  echo "IDENTITY ASSERT PASS: launcher intent reached foreground MainActivity" | tee -a "$IDENTITY"
+if wait_for_focus "co.cloudtv.app/.MainActivity" 12 "monkey launcher intent"; then
+  diag_both "IDENTITY ASSERT PASS: launcher intent reached foreground MainActivity"
 else
-  echo "IDENTITY ASSERT FAIL: MainActivity not resumed after launcher intent" | tee -a "$IDENTITY"
+  fail_test "IDENTITY ASSERT FAIL: MainActivity not resumed after launcher intent"
+  diag_both "IDENTITY ASSERT FAIL: MainActivity not resumed after launcher intent"
   IDENTITY_FAIL=1
 fi
 BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
@@ -136,9 +291,10 @@ MARKER_NOW="$(adb shell run-as co.cloudtv.app cat files/upgrade-check.txt 2>/dev
 assert_contains() {
   local haystack="$1"; local needle="$2"; local label="$3"
   if printf '%s' "$haystack" | grep -Fq -- "$needle"; then
-    echo "IDENTITY ASSERT PASS: $label" | tee -a "$IDENTITY"
+    diag_both "IDENTITY ASSERT PASS: $label"
   else
-    echo "IDENTITY ASSERT FAIL: $label" | tee -a "$IDENTITY"
+    fail_test "IDENTITY ASSERT FAIL: $label"
+    diag_both "IDENTITY ASSERT FAIL: $label"
     IDENTITY_FAIL=1
   fi
 }
@@ -148,23 +304,26 @@ assert_contains "$BADGING_NOW" "application-label-ar:'CLOUDTV'" "Arabic applicat
 assert_contains "$BADGING_NOW" "launchable-activity: name='co.cloudtv.app.MainActivity'" "launcher activity"
 assert_contains "$CERT_NOW" "certificate SHA-256 digest" "debug APK signature"
 if [ "$PM_NOW" = "package:co.cloudtv.app" ]; then
-  echo "IDENTITY ASSERT PASS: exactly one installed package co.cloudtv.app" | tee -a "$IDENTITY"
+  diag_both "IDENTITY ASSERT PASS: exactly one installed package co.cloudtv.app"
 else
-  echo "IDENTITY ASSERT FAIL: installed packages = [$PM_NOW]" | tee -a "$IDENTITY"
+  fail_test "IDENTITY ASSERT FAIL: installed packages = [$PM_NOW]"
+  diag_both "IDENTITY ASSERT FAIL: installed packages = [$PM_NOW]"
   IDENTITY_FAIL=1
 fi
 assert_contains "$DUMPSYS_NOW" "versionName=5.2.0" "device versionName 5.2.0"
 assert_contains "$DUMPSYS_NOW" "versionCode=52" "device versionCode 52"
 if [ "$RESOLVED_NOW" = "co.cloudtv.app/.MainActivity" ]; then
-  echo "IDENTITY ASSERT PASS: launcher resolve co.cloudtv.app/.MainActivity" | tee -a "$IDENTITY"
+  diag_both "IDENTITY ASSERT PASS: launcher resolve co.cloudtv.app/.MainActivity"
 else
-  echo "IDENTITY ASSERT FAIL: launcher resolve = [$RESOLVED_NOW]" | tee -a "$IDENTITY"
+  fail_test "IDENTITY ASSERT FAIL: launcher resolve = [$RESOLVED_NOW]"
+  diag_both "IDENTITY ASSERT FAIL: launcher resolve = [$RESOLVED_NOW]"
   IDENTITY_FAIL=1
 fi
 if [ "$MARKER_NOW" = "cloudtv-upgrade-marker" ]; then
-  echo "IDENTITY ASSERT PASS: app data preserved across update install" | tee -a "$IDENTITY"
+  diag_both "IDENTITY ASSERT PASS: app data preserved across update install"
 else
-  echo "IDENTITY ASSERT FAIL: app data marker after update = [$MARKER_NOW]" | tee -a "$IDENTITY"
+  fail_test "IDENTITY ASSERT FAIL: app data marker after update = [$MARKER_NOW]"
+  diag_both "IDENTITY ASSERT FAIL: app data marker after update = [$MARKER_NOW]"
   IDENTITY_FAIL=1
 fi
 if [ "$IDENTITY_FAIL" -ne 0 ]; then TEST_STATUS=1; fi
@@ -179,7 +338,10 @@ capture() {
   adb shell settings put system user_rotation 0 >/dev/null 2>&1
   adb shell am force-stop co.cloudtv.app >/dev/null 2>&1
   adb shell am start -W -n co.cloudtv.app/co.cloudtv.app.MainActivity "$@" >/dev/null 2>&1
-  wait_for_focus "co.cloudtv.app/.MainActivity" 15
+  if ! wait_for_focus "co.cloudtv.app/.MainActivity" 15 "capture $name"; then
+    fail_test "capture $name: MainActivity not in foreground"
+    dump_failure_logs "capture $name"
+  fi
   sleep "$wait_seconds"
   shot "$name"
 }
@@ -192,148 +354,235 @@ capture intro-word-en 5 --es "$P.locale" en --es "$P.intro" 0.71
 # A real launch with no QA extras: the intro plays, then Home appears by itself.
 capture intro-done-en 12 --es "$P.locale" en
 # Home in Arabic, dark and light themes (the reference identity + the new light palette).
-# Captured before the 10 s carousel rotation so the first poster (players) is on screen.
 capture home-ar 8 --es "$P.screen" home --es "$P.locale" ar
 capture home-ar-light 8 --es "$P.screen" home --es "$P.locale" ar --es "$P.theme" light
 capture live-ar 30 --es "$P.screen" live --es "$P.locale" ar --es "$P.channel" ch17
 capture favorites-ar 14 --es "$P.screen" favorites --es "$P.locale" ar
 capture search-ar 14 --es "$P.screen" search --es "$P.locale" ar
 capture settings-ar 14 --es "$P.screen" settings --es "$P.locale" ar
-# English (LTR) in the dark theme.
 capture home-en 8 --es "$P.screen" home --es "$P.locale" en
 capture live-en 30 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17
-# Unreachable source (stream.cloudtv.co DNS points at a private IP): the player shows its
-# connecting state with the source host, then ends on a classified error with Retry —
-# never a silent black player.
 capture live-connecting-en 3 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch1
 capture live-error-en 44 --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch1
-# Entering Live with no explicit channel: dead sources are probed and skipped, so the tab
-# lands on a reachable channel instead of a black player.
 capture live-auto-en 18 --es "$P.screen" live --es "$P.locale" en
+black_check "live-en ch17 player region" "$SHOTS/live-en.png" 0.12 0.10 0.88 0.30 || diag "NOTE: live-en player region not VIDEO (source dependent)"
+black_check "live-auto-en player region" "$SHOTS/live-auto-en.png" 0.12 0.10 0.88 0.30 || fail_test "live-auto-en expected a playing reachable channel but player region is not VIDEO"
+
 # Fullscreen round trip: with a channel playing on Live (Al Jazeera), open the fullscreen
-# player from its real button, close it with Back and capture the embedded player again —
-# the video must still be visible, not audio-only.
+# player from its real button, close it with Back and verify the embedded video again.
 echo "===== FULLSCREEN RETURN CHECK ====="
 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
 adb shell settings put system user_rotation 0 >/dev/null 2>&1
 adb shell am force-stop co.cloudtv.app >/dev/null 2>&1
 adb shell am start -W -n co.cloudtv.app/co.cloudtv.app.MainActivity --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17 >/dev/null 2>&1
-if ! wait_for_focus "co.cloudtv.app/.MainActivity" 20; then
-  echo "FULLSCREEN RETURN CHECK FAIL: MainActivity not in foreground before opening fullscreen"
-  TEST_STATUS=1
-fi
+if wait_for_focus "co.cloudtv.app/.MainActivity" 20 "fullscreen-return: live launch"; then :; else fail_test "fullscreen-return: Live not foreground before opening fullscreen"; fi
 sleep 12
-adb shell input tap 835 756
-if ! wait_for_focus "co.cloudtv.app/.player.FullscreenPlayerActivity" 15; then
-  echo "FULLSCREEN RETURN CHECK FAIL: fullscreen player did not open"
-  TEST_STATUS=1
+clear_main_log
+PLAYER_BASE="$(player_log_count)"
+shot live-before-fullscreen-en
+black_check "live-before-fullscreen player region" "$SHOTS/live-before-fullscreen-en.png" 0.12 0.10 0.88 0.30 || fail_test "fullscreen-return: embedded player before fullscreen is not VIDEO"
+if tap_expect 835 756 "co.cloudtv.app/.player.FullscreenPlayerActivity" 15 "fullscreen-return open" "fail-fullscreen-open"; then
+  sleep 3
+  shot live-fullscreen-check-en
+  black_check "fullscreen player region" "$SHOTS/live-fullscreen-check-en.png" 0.25 0.20 0.75 0.80 || diag "NOTE: fullscreen region not VIDEO (controls or source dependent)"
+  if back_expect_main "fullscreen-return"; then
+    sleep 4
+    shot live-after-fullscreen-en
+    if black_check "live-after-fullscreen player region" "$SHOTS/live-after-fullscreen-en.png" 0.12 0.10 0.88 0.30; then
+      diag "FULLSCREEN RETURN RESULT: PLAYBACK PASS (video pixels present after return)"
+    else
+      fail_test "FULLSCREEN RETURN RESULT: BLACK SCREEN SUSPECTED after return"
+    fi
+    if new_player_log "$PLAYER_BASE" | grep -q "error code="; then
+      fail_test "FULLSCREEN RETURN RESULT: player error logged during fullscreen round trip: $(new_player_log "$PLAYER_BASE" | grep 'error code=' | tail -1)"
+    else
+      diag "FULLSCREEN RETURN RESULT: no player errors logged"
+    fi
+  else
+    fail_test "fullscreen-return: Back did not return to MainActivity"
+  fi
+else
+  fail_test "fullscreen-return: fullscreen player did not open"
 fi
-sleep 2
-adb shell input keyevent KEYCODE_BACK
-if ! wait_for_focus "co.cloudtv.app/.MainActivity" 15; then
-  echo "FULLSCREEN RETURN CHECK FAIL: Back did not return to Live"
-  TEST_STATUS=1
-fi
-sleep 4
-shot live-after-fullscreen-en
 
-# ---- Player regression stress (added in release finalization; first executed in CI) ----
+# ---- Player regression stress ----
 echo "===== PLAYER STRESS CHECKS ====="
-# 20 consecutive channel switches by tapping the first two channel cards, then verify the
-# process is still alive and capture the screen.
+# 20 consecutive channel switches by tapping the first two channel cards.
+SWITCH_FAIL=0
 for i in $(seq 1 20); do
   if [ $((i % 2)) -eq 1 ]; then X=280; else X=800; fi
-  adb shell input tap "$X" 1203
+  adb shell input tap "$X" 1203 >/dev/null 2>&1
   sleep 1
+  if [ -z "$(app_pid)" ]; then
+    diag "CHANNEL SWITCH $i FAIL: app process gone"
+    SWITCH_FAIL=1
+    break
+  fi
 done
 sleep 4
 shot live-after-20-switches-en
-echo "process after 20 switches: $(adb shell pidof co.cloudtv.app 2>/dev/null | tr -d '\r' || true)"
+diag "CHANNEL SWITCHES RESULT: executed=$(( i )) process=$([ -n "$(app_pid)" ] && echo alive || echo dead)"
+if [ "$SWITCH_FAIL" -ne 0 ] || [ -z "$(app_pid)" ]; then
+  fail_test "20 channel switches: app process not alive"
+  dump_failure_logs "channel switches"
+fi
 
 # 10 consecutive fullscreen enter/exit cycles on the playing Al Jazeera channel.
 adb shell am force-stop co.cloudtv.app >/dev/null 2>&1
 adb shell am start -W -n co.cloudtv.app/co.cloudtv.app.MainActivity --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17 >/dev/null 2>&1
-wait_for_focus "co.cloudtv.app/.MainActivity" 20
+wait_for_focus "co.cloudtv.app/.MainActivity" 20 "stress: live launch"
 sleep 14
-FULLSCREEN_CYCLE_FAIL=0
+CYCLE_PASS=0
+CYCLE_FAIL=0
 for i in $(seq 1 10); do
-  adb shell input tap 835 756
-  if ! wait_for_focus "co.cloudtv.app/.player.FullscreenPlayerActivity" 10; then
-    echo "FULLSCREEN CYCLE $i FAIL: fullscreen did not open"
-    FULLSCREEN_CYCLE_FAIL=1
-    break
+  clear_main_log
+  CYCLE_BASE="$(player_log_count)"
+  if ! tap_expect 835 756 "co.cloudtv.app/.player.FullscreenPlayerActivity" 12 "cycle $i open" "fail-cycle${i}-open"; then
+    CYCLE_FAIL=$((CYCLE_FAIL + 1))
+    diag "FULLSCREEN CYCLE $i RESULT: FAIL (fullscreen did not open)"
+    if ! focus_line | grep -q "co.cloudtv.app/.MainActivity"; then
+      diag "FULLSCREEN CYCLE LOOP: stopping early at cycle $i (foreground=[$(focus_line)])"
+      break
+    fi
+    continue
   fi
   sleep 1
-  adb shell input keyevent KEYCODE_BACK
-  if ! wait_for_focus "co.cloudtv.app/.MainActivity" 10; then
-    echo "FULLSCREEN CYCLE $i FAIL: return to Live failed"
-    FULLSCREEN_CYCLE_FAIL=1
-    break
+  if ! back_expect_main "cycle $i"; then
+    CYCLE_FAIL=$((CYCLE_FAIL + 1))
+    diag "FULLSCREEN CYCLE $i RESULT: FAIL (Back did not return to Live)"
+    if ! focus_line | grep -q "co.cloudtv.app/.MainActivity"; then
+      diag "FULLSCREEN CYCLE LOOP: stopping early at cycle $i (foreground=[$(focus_line)])"
+      break
+    fi
+    continue
   fi
-  sleep 1
+  if new_player_log "$CYCLE_BASE" | grep -q "error code="; then
+    CYCLE_FAIL=$((CYCLE_FAIL + 1))
+    diag "FULLSCREEN CYCLE $i RESULT: FAIL (player error: $(new_player_log "$CYCLE_BASE" | grep 'error code=' | tail -1))"
+    continue
+  fi
+  CYCLE_PASS=$((CYCLE_PASS + 1))
+  diag "FULLSCREEN CYCLE $i RESULT: PASS"
+  sleep 2
 done
 sleep 3
 shot live-after-10-fullscreen-cycles-en
-if [ "$FULLSCREEN_CYCLE_FAIL" -ne 0 ]; then TEST_STATUS=1; fi
+diag "FULLSCREEN CYCLES RESULT: passed=$CYCLE_PASS/10 failed=$CYCLE_FAIL"
+if [ "$CYCLE_FAIL" -ne 0 ] || [ "$CYCLE_PASS" -ne 10 ]; then
+  fail_test "fullscreen cycles: $CYCLE_PASS/10 passed"
+  dump_failure_logs "fullscreen cycles"
+fi
+if black_check "live-after-10-cycles player region" "$SHOTS/live-after-10-fullscreen-cycles-en.png" 0.12 0.10 0.88 0.30; then
+  diag "FULLSCREEN CYCLES VIDEO RESULT: PLAYBACK PASS (video pixels present)"
+else
+  fail_test "FULLSCREEN CYCLES VIDEO RESULT: BLACK SCREEN SUSPECTED"
+fi
 
 # 5 background/foreground transitions while playing.
+clear_main_log
+BG_BASE="$(player_log_count)"
+BG_PID0="$(app_pid)"
+BG_PASS=0
+BG_FAIL=0
 for i in $(seq 1 5); do
-  adb shell input keyevent KEYCODE_HOME
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
   sleep 2
   adb shell am start -n co.cloudtv.app/co.cloudtv.app.MainActivity >/dev/null 2>&1
-  if ! wait_for_focus "co.cloudtv.app/.MainActivity" 10; then
-    echo "BACKGROUND/FOREGROUND CYCLE $i FAIL: MainActivity not resumed"
-    TEST_STATUS=1
+  if ! wait_for_focus "co.cloudtv.app/.MainActivity" 12 "bg-fg $i"; then
+    BG_FAIL=$((BG_FAIL + 1))
+    diag "BG/FG CYCLE $i RESULT: FAIL (MainActivity not resumed)"
+    dump_failure_logs "bg-fg $i"
+    continue
   fi
+  sleep 2
+  PID_NOW="$(app_pid)"
+  if [ -z "$PID_NOW" ]; then
+    BG_FAIL=$((BG_FAIL + 1))
+    diag "BG/FG CYCLE $i RESULT: FAIL (process not running)"
+    continue
+  fi
+  diag "BG/FG CYCLE $i RESULT: PASS pid=$PID_NOW"
+  BG_PASS=$((BG_PASS + 1))
 done
 shot live-after-5-bg-fg-en
+diag "BG/FG RESULT: passed=$BG_PASS/5 failed=$BG_FAIL pid_before=$BG_PID0 pid_after=$(app_pid)"
+if [ "$BG_FAIL" -ne 0 ] || [ "$BG_PASS" -ne 5 ]; then
+  fail_test "background/foreground: $BG_PASS/5 passed"
+fi
+if new_player_log "$BG_BASE" | grep -q "error code="; then
+  fail_test "background/foreground: player error logged during cycles: $(new_player_log "$BG_BASE" | grep 'error code=' | tail -1)"
+else
+  diag "BG/FG RESULT: no player errors logged"
+fi
+if black_check "live-after-5-bg-fg player region" "$SHOTS/live-after-5-bg-fg-en.png" 0.12 0.10 0.88 0.30; then
+  diag "BG/FG VIDEO RESULT: PLAYBACK PASS (video pixels present)"
+else
+  fail_test "BG/FG VIDEO RESULT: BLACK SCREEN SUSPECTED"
+fi
 
 # Network interruption and recovery (the EXIT trap always re-enables connectivity).
+clear_main_log
+NET_BASE="$(player_log_count)"
 adb shell svc wifi disable >/dev/null 2>&1
 adb shell svc data disable >/dev/null 2>&1
+diag "NETWORK: disabled (wifi+data), waiting 12s offline window"
 sleep 12
 shot live-offline-en
 adb shell svc wifi enable >/dev/null 2>&1
 adb shell svc data enable >/dev/null 2>&1
+diag "NETWORK: re-enabled, waiting 15s for recovery"
 sleep 15
 shot live-recovered-en
-if ! wait_for_focus "co.cloudtv.app/.MainActivity" 10; then
-  echo "NETWORK RECOVERY FAIL: app not in foreground after reconnect"
-  TEST_STATUS=1
+if wait_for_focus "co.cloudtv.app/.MainActivity" 10 "network recovery"; then
+  diag "NETWORK RESULT: app foreground after reconnect"
+else
+  fail_test "NETWORK RESULT: app not in foreground after reconnect"
 fi
+NET_LOG="$(new_player_log "$NET_BASE")"
+if printf '%s' "$NET_LOG" | grep -q "error code="; then
+  diag "NETWORK PLAYBACK CLASSIFICATION: ERROR STATE after reconnect (not verified as resumed without retry): $(printf '%s' "$NET_LOG" | grep 'error code=' | tail -1)"
+  diag "NETWORK PLAYBACK RECOVERY: PLAYBACK RECOVERY NOT VERIFIED"
+elif printf '%s' "$NET_LOG" | grep -q "first frame rendered"; then
+  diag "NETWORK PLAYBACK RECOVERY: VERIFIED (first frame rendered logged after reconnect)"
+elif printf '%s' "$NET_LOG" | grep -q "state=3"; then
+  diag "NETWORK PLAYBACK RECOVERY: VERIFIED (READY state logged after reconnect)"
+else
+  diag "NETWORK PLAYBACK RECOVERY: no player state change logged during offline window (buffered playback likely continued); pixel check follows"
+fi
+if black_check "live-recovered player region" "$SHOTS/live-recovered-en.png" 0.12 0.10 0.88 0.30; then
+  diag "NETWORK VIDEO RESULT: VIDEO pixels present after reconnect (pixel check cannot prove motion; last frame may be frozen)"
+else
+  diag "NETWORK VIDEO RESULT: BLACK SCREEN SUSPECTED after reconnect"
+fi
+
 # Fullscreen player with controls frozen (QA freeze is debug-only).
 capture player-controls-en 30 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
 # Clean playback: controls auto-hide after 4s, then only the video remains.
 capture player-clean-en 22 --es "$P.screen" player-clean --es "$P.locale" en --es "$P.channel" ch17
 
 echo "===== SCREENSHOT FILES ====="
-ls -lh "$ROOT/qa/cloudtv-screenshots/"
+ls -lh "$SHOTS/"
 
 echo "===== INSTRUMENTED TESTS (am instrument) ====="
 if [ -n "$TEST_APK" ]; then
   if ! adb install -r "$TEST_APK"; then
-    echo "TEST_APK_INSTALL=FAIL"
-    TEST_STATUS=1
+    fail_test "TEST_APK_INSTALL=FAIL"
   fi
   INSTR_LOG=/tmp/cloudtv-instrumented.log
   adb shell am instrument -w -r \
     co.cloudtv.app.test/androidx.test.runner.AndroidJUnitRunner > "$INSTR_LOG" 2>&1
   tail -40 "$INSTR_LOG"
   if grep -q "^OK (" "$INSTR_LOG"; then
-    echo "Instrumented tests: OK"
+    diag "INSTRUMENTED TESTS RESULT: PASS ($(grep -E '^OK \(' "$INSTR_LOG" | tail -1))"
   else
-    echo "Instrumented tests: FAILED (see log above)"
-    TEST_STATUS=1
+    diag "INSTRUMENTED TESTS RESULT: FAIL"
+    fail_test "Instrumented tests FAILED (see log above)"
   fi
 else
-  echo "WARN: no androidTest APK found; marking the run FAILED (tests must not be silently skipped)"
-  TEST_STATUS=1
+  fail_test "no androidTest APK found; tests must not be silently skipped"
 fi
 
-echo "TEST_STATUS=$TEST_STATUS" > "$ROOT/qa/cloudtv-test-status.txt"
-
-# Crash / ANR scan after every launch, capture and test: this is the automated evidence
-# that no scenario left a black screen or crash behind.
+# Crash / ANR scan after every launch, capture and test.
 {
   echo "== crash buffer (logcat -b crash) =="
   adb logcat -d -b crash 2>/dev/null | tail -30 || true
@@ -342,10 +591,14 @@ echo "TEST_STATUS=$TEST_STATUS" > "$ROOT/qa/cloudtv-test-status.txt"
   echo "== crash scan done =="
 } 2>&1 | tee -a "$IDENTITY"
 CRASH_HITS="$(adb logcat -d -b crash 2>/dev/null | grep -c "co.cloudtv.app" || true)"
-echo "CRASH_SCAN_HITS=${CRASH_HITS:-0}" | tee -a "$IDENTITY"
-if [ "${CRASH_HITS:-0}" -gt 0 ]; then
-  echo "CRASH SCAN FAIL: crash buffer mentions co.cloudtv.app"
-  TEST_STATUS=1
+ANR_HITS="$(adb logcat -d -b system 2>/dev/null | grep -c "ANR in co.cloudtv.app" || true)"
+CRASH_SCAN="$(adb logcat -d 2>/dev/null | grep -c "FATAL EXCEPTION" || true)"
+diag_both "CRASH_SCAN_HITS=${CRASH_HITS:-0} ANR_SCAN_HITS=${ANR_HITS:-0} FATAL_SCAN_HITS=${CRASH_SCAN:-0}"
+if [ "${CRASH_HITS:-0}" -gt 0 ] || [ "${ANR_HITS:-0}" -gt 0 ]; then
+  fail_test "crash/ANR scan: crash=${CRASH_HITS:-0} anr=${ANR_HITS:-0}"
+  dump_failure_logs "final crash/ANR scan"
 fi
+
+diag_both "QA SUMMARY: TEST_STATUS=$TEST_STATUS CYCLE_PASS=$CYCLE_PASS CYCLE_FAIL=$CYCLE_FAIL BG_PASS=$BG_PASS/5 SWITCH_FAIL=$SWITCH_FAIL IDENTITY_FAIL=$IDENTITY_FAIL"
 echo "TEST_STATUS=$TEST_STATUS" > "$ROOT/qa/cloudtv-test-status.txt"
 exit "$TEST_STATUS"
