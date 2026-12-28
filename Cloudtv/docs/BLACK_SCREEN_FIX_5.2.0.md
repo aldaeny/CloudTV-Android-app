@@ -119,3 +119,26 @@ App-side, so opening the app never means staring at a black player:
 - QA adds `live-auto-en`: opening Live with no channel extra must land on a playing
   reachable channel.
 
+## 9. Video gone after returning from fullscreen (sound keeps playing)
+
+Reported: the channel plays normally, but after opening fullscreen and returning to the
+normal (embedded) view, audio continues and the picture disappears.
+
+Cause: both screens share one ExoPlayer. When the fullscreen `PlayerView` detaches (the
+fullscreen activity finishes), Media3 clears the shared player's video surface
+(`clearVideoSurfaceView`); the embedded `PlayerView` was still bound from before and
+nothing re-attached its surface, so audio kept playing while the video output was null.
+
+Fix in `CloudPlayerSurface` (used by both players):
+
+- A `LifecycleEventObserver` re-binds the `PlayerView` to the shared player on
+  `ON_RESUME` (`player = null; player = current`), which re-registers its `SurfaceHolder`
+  and restores the picture without restarting playback (ExoPlayer's
+  `clearVideoSurfaceHolder` only clears the matching holder, so the fullscreen view
+  releasing afterwards cannot clear the restored embedded surface).
+- `AndroidView.onRelease` detaches only its own view (`view.player = null`) when a screen
+  or activity is destroyed, so the shared player never keeps a dead surface.
+
+QA adds `live-after-fullscreen-en`: Al Jazeera plays on Live, the fullscreen button is
+tapped, Back returns to Live, and the screenshot must show the embedded video again.
+

@@ -100,6 +100,26 @@ capture live-error-en 44 --es "$P.screen" live --es "$P.locale" en --es "$P.chan
 # Entering Live with no explicit channel: dead sources are probed and skipped, so the tab
 # lands on a reachable channel instead of a black player.
 capture live-auto-en 18 --es "$P.screen" live --es "$P.locale" en
+# Fullscreen round trip: with a channel playing on Live (Al Jazeera), open the fullscreen
+# player from its real button, close it with Back and capture the embedded player again —
+# the video must still be visible, not audio-only.
+echo "===== FULLSCREEN RETURN CHECK ====="
+adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+adb shell settings put system user_rotation 0 >/dev/null 2>&1
+adb shell am force-stop co.cloudtv.app >/dev/null 2>&1
+adb shell am start -W -n co.cloudtv.app/co.cloudtv.app.MainActivity --es "$P.screen" live --es "$P.locale" en --es "$P.channel" ch17 >/dev/null 2>&1
+sleep 14
+adb shell input tap 835 756
+sleep 2
+adb shell input keyevent KEYCODE_BACK
+sleep 6
+adb exec-out screencap -p > "$ROOT/qa/cloudtv-screenshots/live-after-fullscreen-en.png"
+if [ ! -s "$ROOT/qa/cloudtv-screenshots/live-after-fullscreen-en.png" ]; then
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+  sleep 2
+  adb exec-out screencap -p > "$ROOT/qa/cloudtv-screenshots/live-after-fullscreen-en.png"
+fi
+echo "CAPTURED live-after-fullscreen-en $(stat -c%s "$ROOT/qa/cloudtv-screenshots/live-after-fullscreen-en.png") bytes"
 # Fullscreen player with controls frozen (QA freeze is debug-only).
 capture player-controls-en 30 --es "$P.screen" player --es "$P.locale" en --es "$P.channel" ch17
 # Clean playback: controls auto-hide after 4s, then only the video remains.
