@@ -25,7 +25,9 @@ FAIL_LOGS="$SHOTS/failure-logs.txt"
 : > "$DIAG"
 : > "$FAIL_LOGS"
 
-now_ms() { date +%s%3N; }
+# Monotonic seconds since this script started (immune to wall-clock adjustments);
+# reported in milliseconds for readable transition timings.
+now_ms() { echo $(( SECONDS * 1000 )); }
 
 diag() {
   local line
@@ -181,27 +183,29 @@ tap_expect() {
 }
 
 back_expect_main() {
-  # Presses Back and requires MainActivity to become resumed again. If the fullscreen
-  # activity is still resumed after the first Back, it retries the Back once (this is safe:
-  # it only re-sends Back while still inside fullscreen).
+  # Presses Back and requires MainActivity to become resumed again. The fullscreen player
+  # consumes a Back press to reveal hidden controls (the overlay auto-hides after 4 s), so
+  # when the fullscreen activity is still resumed after the first Back, the second Back is
+  # sent at once — inside that 4 s window — where it exits. Nothing is resent unless the
+  # fullscreen activity is still the resumed one.
   local label="$1"
   local t0
   t0="$(now_ms)"
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
-  if wait_for_focus "co.cloudtv.app/.MainActivity" 15 "$label back attempt=1"; then
+  if wait_for_focus "co.cloudtv.app/.MainActivity" 2 "$label back attempt=1"; then
     diag "BACK PASS: $label attempts=1 total=$(( $(now_ms) - t0 ))ms"
     return 0
   fi
   if focus_line | grep -q "FullscreenPlayerActivity"; then
-    shot "fail-${label}-back-attempt1"
-    dump_failure_logs "$label back attempt=1 (still fullscreen)"
-    diag "BACK RETRY: $label fullscreen still resumed; sending Back again after 2s"
-    sleep 2
+    diag "BACK RETRY: $label fullscreen still resumed (controls were hidden); sending Back again"
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
     if wait_for_focus "co.cloudtv.app/.MainActivity" 15 "$label back attempt=2"; then
       diag "BACK PASS: $label attempts=2 total=$(( $(now_ms) - t0 ))ms"
       return 0
     fi
+  elif focus_line | grep -q "co.cloudtv.app/.MainActivity"; then
+    diag "BACK PASS: $label MainActivity resumed after the first Back total=$(( $(now_ms) - t0 ))ms"
+    return 0
   fi
   shot "fail-${label}-back"
   dump_failure_logs "$label back (foreground=[$(focus_line)])"
