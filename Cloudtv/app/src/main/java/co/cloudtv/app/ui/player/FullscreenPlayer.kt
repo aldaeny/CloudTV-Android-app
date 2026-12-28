@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
@@ -79,8 +78,9 @@ import co.cloudtv.app.ui.theme.CloudTypography
 /**
  * Reference image 1 (controls) and image 2 (clean playback): landscape immersive player
  * with a custom Compose overlay — top channel bar, three center controls, side display
- * button, wide glass tool panel (قفل / معلومات / احتواء / المسارات), 4-second auto-hide,
- * lock mode, real Media3 stream info and real track selection.
+ * button, wide glass tool panel (قفل / معلومات / المسارات), 4-second auto-hide,
+ * lock mode, real Media3 stream info and real track selection. The old Aspect tool is
+ * gone: fullscreen scaling defaults to proportional ZOOM and is chosen in Settings.
  */
 @Composable
 fun FullscreenPlayerContent(
@@ -88,6 +88,7 @@ fun FullscreenPlayerContent(
     onExit: () -> Unit,
     freezeControls: Boolean,
     autoHideMs: Long,
+    onDisplayModeChanged: (co.cloudtv.app.player.DisplayMode) -> Unit = {},
 ) {
     val state by manager.state.collectAsStateWithLifecycle()
     var controlsVisible by remember { mutableStateOf(true) }
@@ -167,7 +168,7 @@ fun FullscreenPlayerContent(
         )
 
         when (state.status) {
-            PlaybackStatus.BUFFERING -> if (!controlsVisible) {
+            PlaybackStatus.LOADING, PlaybackStatus.BUFFERING -> if (!controlsVisible) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = CloudColors.ActiveRed)
                 }
@@ -179,7 +180,8 @@ fun FullscreenPlayerContent(
                     .testTag("player_error"),
             ) {
                 CloudErrorState(
-                    message = stringResource(R.string.error_playback),
+                    message = state.errorKind?.let { stringResource(it.messageRes) }
+                        ?: stringResource(R.string.error_playback),
                     onRetry = { manager.retry(); bump() },
                 )
             }
@@ -223,7 +225,10 @@ fun FullscreenPlayerContent(
                     onNext = {
                         state.channel?.let { manager.play(co.cloudtv.app.data.source.ChannelsCatalog.nextChannel(it.id)); bump() }
                     },
-                    onDisplayMode = { manager.nextDisplayMode(); bump() },
+                    onDisplayMode = {
+                        onDisplayModeChanged(manager.nextDisplayMode())
+                        bump()
+                    },
                     onLock = {
                         locked = true
                         controlsVisible = false
@@ -383,7 +388,7 @@ private fun ControlsOverlay(
             )
         }
 
-        // Bottom glass tool panel: قفل / معلومات / احتواء / المسارات.
+        // Bottom glass tool panel: قفل / معلومات / المسارات.
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -411,12 +416,6 @@ private fun ControlsOverlay(
                 label = stringResource(R.string.info_label),
                 onClick = onInfo,
                 modifier = Modifier.weight(1f).testTag("tool_info"),
-            )
-            ToolItem(
-                icon = Icons.Rounded.FitScreen,
-                label = stringResource(R.string.fit_label),
-                onClick = onDisplayMode,
-                modifier = Modifier.weight(1f).testTag("tool_fit"),
             )
             ToolItem(
                 icon = Icons.Rounded.Subtitles,

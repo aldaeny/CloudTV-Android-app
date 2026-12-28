@@ -25,8 +25,8 @@ import co.cloudtv.app.ui.theme.CloudShapes
 /**
  * The shared video surface. Both the embedded player (reference image 3) and the
  * fullscreen player (reference image 1) bind to the single app-wide ExoPlayer through
- * [PlayerManager.playerFlow]. Aspect is always preserved: FIT is the default, and only
- * the user switches to FILL/ZOOM through the احتواء control.
+ * [PlayerManager.playerFlow]. Aspect is always preserved: proportional ZOOM is the
+ * default and persisted choice, and it can be changed in Settings (FIT / FILL / ZOOM).
  */
 @OptIn(UnstableApi::class)
 @Composable

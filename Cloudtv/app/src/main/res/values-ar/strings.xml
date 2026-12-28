@@ -79,6 +79,7 @@
     <string name="tracks_empty">لا توجد مسارات متوفرة</string>
 
     <string name="settings_display">وضع العرض</string>
+    <string name="settings_more_options">خيارات إضافية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_theme">المظهر</string>
     <string name="theme_dark">داكن</string>

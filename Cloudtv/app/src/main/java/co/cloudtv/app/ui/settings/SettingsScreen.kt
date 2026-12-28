@@ -4,11 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -112,7 +118,29 @@ fun SettingsScreen(container: AppContainer) {
             }
         }
 
-        // Display mode preference
+        // More options: the section that replaces the Home hero's old three-dot button.
+        // It now hosts the display-mode choice (the former Aspect control) here in Settings.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_more_options"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .height(18.dp)
+                    .background(CloudColors.ActiveRed),
+            )
+            Spacer(Modifier.width(CloudDimensions.spaceS))
+            Text(
+                text = stringResource(R.string.settings_more_options),
+                style = CloudTypography.title,
+                color = CloudColors.TextPrimary,
+            )
+        }
+
+        // Display mode preference: proportional ZOOM by default, persisted across restarts.
         SettingsCard(testTag = "display_mode_card") {
             Text(
                 text = stringResource(R.string.settings_display),

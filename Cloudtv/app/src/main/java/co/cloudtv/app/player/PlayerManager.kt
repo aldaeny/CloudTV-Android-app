@@ -1,6 +1,7 @@
 package co.cloudtv.app.player
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -12,6 +13,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import co.cloudtv.app.BuildConfig
 import co.cloudtv.app.data.model.Channel
 import co.cloudtv.app.data.model.StreamInfo
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +26,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val PLAYER_LOG_TAG = "CLOUDTV/Player"
+
+/** A channel that renders no first frame in this window surfaces a retryable timeout error. */
+private const val FIRST_FRAME_TIMEOUT_MS = 15_000L
 
 /**
  * Single shared ExoPlayer for the whole app: the embedded player on the Live screen and the
@@ -51,8 +58,63 @@ class PlayerManager(
     private var autoRetryAttempts = 0
     private var autoRetryJob: Job? = null
 
+    /** Watchdog: a channel with no rendered first frame in time surfaces a retryable error. */
+    private var firstFrameWatchJob: Job? = null
+    private var firstFrameRendered = false
+
+    private fun startFirstFrameWatch(channelId: String) {
+        firstFrameWatchJob?.cancel()
+        firstFrameRendered = false
+        firstFrameWatchJob = scope.launch {
+            delay(FIRST_FRAME_TIMEOUT_MS)
+            val s = _state.value
+            if (s.channel?.id != channelId || firstFrameRendered || s.status == PlaybackStatus.ERROR) return@launch
+            val hasVideo = player?.videoFormat != null
+            // READY with no video track is an audio-only stream, not a black screen.
+            if (s.status == PlaybackStatus.READY && !hasVideo) return@launch
+            if (BuildConfig.DEBUG) {
+                Log.d(PLAYER_LOG_TAG, "first-frame timeout ch=$channelId status=${s.status} video=$hasVideo -> TIMEOUT")
+            }
+            _state.update {
+                it.copy(status = PlaybackStatus.ERROR, errorKind = PlayerErrorKind.TIMEOUT, isPlaying = false)
+            }
+            scheduleAutoRetry(PlayerErrorKind.TIMEOUT)
+        }
+    }
+
+    /** Reports a channel with no playable URL without touching the network. */
+    private fun failUnplayable(channel: Channel) {
+        cancelFirstFrameWatch()
+        cancelAutoRetry()
+        player?.let { p ->
+            p.stop()
+            p.clearMediaItems()
+        }
+        _state.update {
+            it.copy(
+                channel = channel,
+                status = PlaybackStatus.ERROR,
+                errorKind = PlayerErrorKind.UNAVAILABLE,
+                isPlaying = false,
+                streamInfo = null,
+            )
+        }
+    }
+
+    private fun cancelFirstFrameWatch() {
+        firstFrameWatchJob?.cancel()
+        firstFrameWatchJob = null
+    }
+
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (BuildConfig.DEBUG) Log.d(PLAYER_LOG_TAG, "state=$playbackState ch=${_state.value.channel?.id}")
+            // The first-frame watchdog stays armed through STATE_READY: a stream can report
+            // READY while its surface still shows nothing. It is cancelled on the first
+            // rendered frame (or on end/error/stop).
+            if (playbackState == Player.STATE_ENDED) {
+                cancelFirstFrameWatch()
+            }
             _state.update { state ->
                 when (playbackState) {
                     Player.STATE_BUFFERING -> state.copy(status = PlaybackStatus.BUFFERING)
@@ -69,8 +131,23 @@ class PlayerManager(
             }
         }
 
+        override fun onRenderedFirstFrame() {
+            firstFrameRendered = true
+            autoRetryAttempts = 0
+            cancelFirstFrameWatch()
+            if (BuildConfig.DEBUG) Log.d(PLAYER_LOG_TAG, "first frame rendered ch=${_state.value.channel?.id}")
+        }
+
         override fun onPlayerError(error: PlaybackException) {
+            cancelFirstFrameWatch()
             val kind = PlayerErrorKind.from(error.errorCode)
+            if (BuildConfig.DEBUG) {
+                Log.d(
+                    PLAYER_LOG_TAG,
+                    "error code=${error.errorCode} kind=$kind ch=${_state.value.channel?.id} " +
+                        "msg=${error.message?.take(200)}",
+                )
+            }
             cancelAutoRetry()
             _state.update {
                 it.copy(status = PlaybackStatus.ERROR, errorKind = kind, isPlaying = false)
@@ -100,6 +177,13 @@ class PlayerManager(
     fun play(channel: Channel) {
         cancelAutoRetry()
         autoRetryAttempts = 0
+        if (channel.streamUrl.isBlank()) {
+            // A CMS channel without a stream URL would prepare an empty URI and sit on a
+            // black surface; report "unavailable" at once instead.
+            if (BuildConfig.DEBUG) Log.d(PLAYER_LOG_TAG, "play ch=${channel.id} has blank stream URL -> UNAVAILABLE")
+            failUnplayable(channel)
+            return
+        }
         val p = ensurePlayer()
         val current = _state.value
         if (current.channel?.id == channel.id &&
@@ -107,6 +191,7 @@ class PlayerManager(
         ) {
             return
         }
+        if (BuildConfig.DEBUG) Log.d(PLAYER_LOG_TAG, "play ch=${channel.id} url=${channel.streamUrl}")
         _state.update {
             it.copy(
                 channel = channel,
@@ -129,6 +214,7 @@ class PlayerManager(
         )
         p.prepare()
         p.playWhenReady = true
+        startFirstFrameWatch(channel.id)
     }
 
     fun togglePlayPause() {
@@ -148,6 +234,8 @@ class PlayerManager(
      */
     fun stop() {
         cancelAutoRetry()
+        cancelFirstFrameWatch()
+        firstFrameRendered = false
         autoRetryAttempts = 0
         val p = player ?: run {
             _state.value = PlayerUiState(displayMode = _state.value.displayMode)
@@ -203,7 +291,13 @@ class PlayerManager(
     }
 
     private fun prepare(channel: Channel) {
+        if (channel.streamUrl.isBlank()) {
+            if (BuildConfig.DEBUG) Log.d(PLAYER_LOG_TAG, "prepare ch=${channel.id} has blank stream URL -> UNAVAILABLE")
+            failUnplayable(channel)
+            return
+        }
         val p = ensurePlayer()
+        if (BuildConfig.DEBUG) Log.d(PLAYER_LOG_TAG, "prepare ch=${channel.id} url=${channel.streamUrl}")
         p.setMediaItem(
             MediaItem.Builder()
                 .setUri(channel.streamUrl)
@@ -212,6 +306,7 @@ class PlayerManager(
         )
         p.prepare()
         p.playWhenReady = true
+        startFirstFrameWatch(channel.id)
     }
 
     fun setDisplayMode(mode: DisplayMode) {
@@ -282,6 +377,7 @@ class PlayerManager(
     /** Release everything. Called when the app is finishing or the memory is reclaimed. */
     fun release() {
         cancelAutoRetry()
+        cancelFirstFrameWatch()
         scope.launch {
             withContext(Dispatchers.Main) {
                 player?.release()

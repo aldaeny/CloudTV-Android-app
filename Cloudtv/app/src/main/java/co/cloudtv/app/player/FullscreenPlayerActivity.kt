@@ -11,6 +11,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import co.cloudtv.app.AppContainer
 import co.cloudtv.app.BuildConfig
 import co.cloudtv.app.CloudtvApplication
@@ -18,6 +19,7 @@ import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.ui.player.FullscreenPlayerContent
 import co.cloudtv.app.ui.theme.CloudTheme
 import co.cloudtv.app.ui.theme.CloudMotion
+import kotlinx.coroutines.launch
 
 /**
  * The fullscreen player (reference image 1): landscape, immersive, pure black around a
@@ -57,6 +59,10 @@ class FullscreenPlayerActivity : ComponentActivity() {
                     onExit = { finish() },
                     freezeControls = freezeControls,
                     autoHideMs = CloudMotion.CONTROLS_AUTO_HIDE_MS,
+                    // The display mode chosen in the player persists, like Settings does.
+                    onDisplayModeChanged = { mode ->
+                        lifecycleScope.launch { container.prefs.setDisplayMode(mode) }
+                    },
                 )
             }
         }

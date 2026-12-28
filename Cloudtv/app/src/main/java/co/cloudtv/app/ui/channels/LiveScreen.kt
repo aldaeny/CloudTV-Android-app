@@ -180,7 +180,8 @@ fun LiveScreen(
                             .testTag("embedded_error"),
                     ) {
                         CloudErrorState(
-                            message = stringResource(R.string.error_playback),
+                            message = playerState.errorKind?.let { stringResource(it.messageRes) }
+                                ?: stringResource(R.string.error_playback),
                             onRetry = { manager.retry() },
                         )
                     }

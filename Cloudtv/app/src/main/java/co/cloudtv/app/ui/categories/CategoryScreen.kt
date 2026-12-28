@@ -125,7 +125,6 @@ fun CategoryScreen(
                             pages = heroPages,
                             watchLabel = stringResource(R.string.home_watch_now),
                             onWatch = { allChannels.firstOrNull()?.let { onOpenChannel(it.id) } },
-                            onMore = onOpenSettings,
                             modifier = Modifier.fillMaxSize(),
                             header = {
                                 HomeHeader(
@@ -242,9 +241,10 @@ private fun HomeHeader(
             .padding(horizontal = CloudDimensions.screenPaddingH),
     ) {
         Row(
+            // 68dp header bar with the 40dp CLOUDTV logo centred between menu and search.
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = CloudDimensions.spaceS, bottom = CloudDimensions.spaceS),
+                .height(68.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CloudIconButton(

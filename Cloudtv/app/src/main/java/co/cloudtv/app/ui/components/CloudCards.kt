@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.WifiTethering
@@ -290,20 +289,20 @@ fun CloudChannelCard(
 }
 
 /**
- * Top-banner lockup, rebuilt from the owner's horizontal logo image: the glossy CLOUDTV
- * app icon (the owner's icon artwork) beside the silver 3D-style CLOUDTV wordmark, drawn
- * as a metallic vertical gradient so it reads like the attached logo over the hero
- * artwork in both themes. No old mark is used here.
+ * Top-banner lockup, built from the owner's attached logo image: the glossy red CLOUDTV
+ * mark at 40dp (ContentScale.Fit, never stretched or cropped) beside the silver 3D-style
+ * CLOUDTV wordmark, drawn as a metallic vertical gradient so it reads like a horizontal
+ * logo over the hero artwork in both themes. The previous mark is no longer used here.
  */
 @Composable
 fun CloudBrandHeader(modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Image(
-            painter = painterResource(R.drawable.ic_launcher_square),
+            painter = painterResource(R.drawable.cloudtv_brand_logo),
             contentDescription = null,
-            // Fit keeps the icon artwork's square aspect intact — never stretched.
+            // Fit keeps the logo artwork's square aspect intact — never stretched.
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(34.dp),
+            modifier = Modifier.size(40.dp),
         )
         Spacer(Modifier.width(CloudDimensions.spaceS))
         Text(
@@ -349,7 +348,6 @@ fun CloudHeroCarousel(
     pages: List<HeroPage>,
     watchLabel: String,
     onWatch: () -> Unit,
-    onMore: () -> Unit,
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
 ) {
@@ -493,23 +491,13 @@ fun CloudHeroCarousel(
                         }
                     }
                     Spacer(Modifier.height(CloudDimensions.spaceM))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(CloudDimensions.spaceS),
-                    ) {
-                        HeroWatchButton(
-                            label = watchLabel,
-                            onClick = onWatch,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CloudIconButton(
-                            icon = Icons.Rounded.MoreHoriz,
-                            contentDescription = stringResource(R.string.a11y_more),
-                            onClick = onMore,
-                            size = 52.dp,
-                            testTag = "hero_more",
-                        )
-                    }
+                    // Primary action spans the full width: the old three-dot button beside
+                    // Watch Now is gone, and its options now live in Settings.
+                    HeroWatchButton(
+                        label = watchLabel,
+                        onClick = onWatch,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     if (pages.size > 1) {
                         Spacer(Modifier.height(CloudDimensions.spaceS))
                         Row(
