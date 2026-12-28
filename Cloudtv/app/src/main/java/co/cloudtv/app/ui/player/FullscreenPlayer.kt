@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import co.cloudtv.app.R
+import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.player.PlaybackStatus
 import co.cloudtv.app.player.PlayerManager
 import co.cloudtv.app.ui.components.CloudErrorState
@@ -156,6 +158,29 @@ fun FullscreenPlayerContent(
                         controlsVisible = !controlsVisible
                         bump()
                     }
+                }
+            }
+            // Swipe up on the video switches to the next channel (cyclic over the catalog),
+            // the same action as the next control. Disabled while locked or a panel is open.
+            .pointerInput(locked, infoOpen, tracksOpen) {
+                if (locked || infoOpen || tracksOpen) return@pointerInput
+                var dragged = 0f
+                val threshold = 72.dp.toPx()
+                detectVerticalDragGestures(
+                    onDragStart = { dragged = 0f },
+                    onDragCancel = { dragged = 0f },
+                    onDragEnd = {
+                        if (dragged <= -threshold) {
+                            manager.state.value.channel?.let { current ->
+                                manager.play(ChannelsCatalog.nextChannel(current.id))
+                                bump()
+                            }
+                        }
+                        dragged = 0f
+                    },
+                ) { change, dragAmount ->
+                    change.consume()
+                    dragged += dragAmount
                 }
             },
     ) {
