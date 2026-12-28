@@ -12,6 +12,9 @@ object Qa {
     const val EXTRA_FREEZE = "co.cloudtv.app.qa.freeze"
     const val EXTRA_THEME = "co.cloudtv.app.qa.theme"
 
+    /** Debug-only: pins the launch intro at this progress (0..1) so QA can capture it. */
+    const val EXTRA_INTRO = "co.cloudtv.app.qa.intro"
+
     const val THEME_LIGHT = "light"
     const val THEME_DARK = "dark"
 

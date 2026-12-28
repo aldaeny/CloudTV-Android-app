@@ -82,6 +82,7 @@ private const val WORDMARK = "CLOUDTV"
 fun CloudIntroScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    freezeProgress: Float? = null,
 ) {
     val progress = remember { Animatable(0f) }
     var done by remember { mutableStateOf(false) }
@@ -93,9 +94,14 @@ fun CloudIntroScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(durationMillis = INTRO_MS, easing = LinearEasing))
-        finish()
+    LaunchedEffect(freezeProgress) {
+        if (freezeProgress != null) {
+            // Debug-only QA hook: hold the intro on one frame so it can be captured.
+            progress.snapTo(freezeProgress.coerceIn(0f, 1f))
+        } else {
+            progress.animateTo(1f, tween(durationMillis = INTRO_MS, easing = LinearEasing))
+            finish()
+        }
     }
     BackHandler { finish() }
 

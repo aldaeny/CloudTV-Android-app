@@ -42,6 +42,11 @@ class MainActivity : ComponentActivity() {
         // screenshot pipeline lands directly on the requested screen.
         val qaScreen = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_SCREEN) else null
         val qaChannelId = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_CHANNEL) else null
+        val qaIntro = if (BuildConfig.DEBUG) {
+            intent.getStringExtra(Qa.EXTRA_INTRO)?.toFloatOrNull()
+        } else {
+            null
+        }
 
         setContent {
             val language by container.appearance.language.collectAsStateWithLifecycle()
@@ -70,7 +75,10 @@ class MainActivity : ComponentActivity() {
                         language = qaLanguage ?: language,
                         dark = true,
                     ) {
-                        CloudIntroScreen(onFinished = { showIntro = false })
+                        CloudIntroScreen(
+                            onFinished = { showIntro = false },
+                            freezeProgress = qaIntro,
+                        )
                     }
                 }
             }
