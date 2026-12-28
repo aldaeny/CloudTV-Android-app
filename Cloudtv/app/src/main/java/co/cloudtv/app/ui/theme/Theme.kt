@@ -61,13 +61,12 @@ private class LocalizedContextWrapper(
 
 /**
  * The CLOUDTV theme: dark identity by default, with a full light counterpart, and the
- * chosen app language applied at runtime. The language drives both the string resources
- * and the layout direction — Arabic is RTL, English is LTR — without recreating the
- * activity.
+ * chosen app language applied at runtime. English (LTR) is the app default; Arabic drives
+ * an RTL layout. The language switch applies without recreating the activity.
  */
 @Composable
 fun CloudTheme(
-    language: AppLanguage = AppLanguage.ARABIC,
+    language: AppLanguage = AppLanguage.ENGLISH,
     dark: Boolean = true,
     content: @Composable () -> Unit,
 ) {

@@ -13,6 +13,7 @@ import co.cloudtv.app.data.source.ChannelsCatalog
 import co.cloudtv.app.ui.categories.CategoryScreen
 import co.cloudtv.app.ui.channels.LiveScreen
 import co.cloudtv.app.ui.search.SearchScreen
+import co.cloudtv.app.ui.settings.SettingsScreen
 import co.cloudtv.app.ui.theme.CloudTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -99,6 +100,18 @@ class CloudUiTest {
         // Assert on the card itself; the typed text also matches the search field.
         composeRule.onNodeWithTag("channel_ch17").assertExists()
         composeRule.onNodeWithText("beIN SPORTS 8").assertDoesNotExist()
+    }
+
+    @Test
+    fun defaultThemeIsEnglish() {
+        // English is the app's default language (LTR); Arabic stays selectable in Settings.
+        composeRule.setContent {
+            CloudTheme {
+                SettingsScreen(container = container)
+            }
+        }
+        composeRule.onNodeWithText("Settings").assertExists()
+        composeRule.onNodeWithText("More options").assertExists()
     }
 
     @Test

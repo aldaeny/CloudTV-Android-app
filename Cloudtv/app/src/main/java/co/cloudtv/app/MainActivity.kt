@@ -3,13 +3,20 @@ package co.cloudtv.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.cloudtv.app.data.local.AppLanguage
 import co.cloudtv.app.data.local.ThemeMode
 import co.cloudtv.app.player.FullscreenPlayerActivity
 import co.cloudtv.app.ui.CloudRoot
+import co.cloudtv.app.ui.intro.CloudIntroScreen
 import co.cloudtv.app.ui.theme.CloudTheme
 import co.cloudtv.app.util.Qa
 
@@ -31,6 +38,10 @@ class MainActivity : ComponentActivity() {
         }
         // Debug-only QA theme override so the light theme can be captured too.
         val qaTheme = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_THEME) else null
+        // Debug-only QA screen override. When it is set the launch intro is skipped so the
+        // screenshot pipeline lands directly on the requested screen.
+        val qaScreen = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_SCREEN) else null
+        val qaChannelId = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_CHANNEL) else null
 
         setContent {
             val language by container.appearance.language.collectAsStateWithLifecycle()
@@ -40,15 +51,28 @@ class MainActivity : ComponentActivity() {
                 Qa.THEME_DARK -> true
                 else -> themeMode == ThemeMode.DARK
             }
-            CloudTheme(
-                language = qaLanguage ?: language,
-                dark = dark,
-            ) {
-                CloudRoot(
-                    container = container,
-                    qaScreen = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_SCREEN) else null,
-                    qaChannelId = if (BuildConfig.DEBUG) intent.getStringExtra(Qa.EXTRA_CHANNEL) else null,
-                )
+            // The intro plays on every normal launch, over the app while it loads, and its
+            // final fade reveals Home underneath.
+            var showIntro by remember { mutableStateOf(qaScreen == null) }
+            Box(Modifier.fillMaxSize()) {
+                CloudTheme(
+                    language = qaLanguage ?: language,
+                    dark = dark,
+                ) {
+                    CloudRoot(
+                        container = container,
+                        qaScreen = qaScreen,
+                        qaChannelId = qaChannelId,
+                    )
+                }
+                if (showIntro) {
+                    CloudTheme(
+                        language = qaLanguage ?: language,
+                        dark = true,
+                    ) {
+                        CloudIntroScreen(onFinished = { showIntro = false })
+                    }
+                }
             }
         }
     }

@@ -104,7 +104,7 @@ class AppearanceState(
     private val prefs: PreferencesRepository,
     private val scope: CoroutineScope,
 ) {
-    private val _language = MutableStateFlow(AppLanguage.ARABIC)
+    private val _language = MutableStateFlow(AppLanguage.ENGLISH)
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
     private val _themeMode = MutableStateFlow(ThemeMode.DARK)
@@ -129,9 +129,9 @@ class AppearanceState(
         scope.launch { prefs.setThemeMode(mode) }
     }
 
-    /** In-memory defaults; persisted values arrive again through the flows. */
+    /** In-memory defaults (English, dark); persisted values arrive again through the flows. */
     fun clearLocal() {
-        _language.value = AppLanguage.ARABIC
+        _language.value = AppLanguage.ENGLISH
         _themeMode.value = ThemeMode.DARK
     }
 }

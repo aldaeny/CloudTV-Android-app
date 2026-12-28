@@ -31,10 +31,10 @@ class PreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
-    /** Chosen UI language; Arabic (the identity default) until the user picks English. */
+    /** Chosen UI language; English (the app default) until the user picks Arabic. */
     val languageFlow: Flow<AppLanguage> = context.cloudtvDataStore.data
         .catch { throwable -> if (throwable is IOException) emit(emptyPreferences()) else throw throwable }
-        .map { prefs -> AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE]) ?: AppLanguage.ARABIC }
+        .map { prefs -> AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE]) ?: AppLanguage.ENGLISH }
 
     /** Chosen appearance; dark (the identity default) until the user picks light. */
     val themeModeFlow: Flow<ThemeMode> = context.cloudtvDataStore.data

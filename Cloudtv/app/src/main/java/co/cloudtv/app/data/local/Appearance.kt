@@ -1,9 +1,9 @@
 package co.cloudtv.app.data.local
 
 /**
- * The two app languages. Arabic is the CLOUDTV identity default and drives an RTL layout;
- * English drives LTR. The chosen language is persisted and applied at runtime without
- * restarting the app.
+ * The two app languages. English is the app default and drives an LTR layout; Arabic is
+ * selectable in Settings and drives RTL. The chosen language is persisted and applied at
+ * runtime without restarting the app.
  */
 enum class AppLanguage(val tag: String, val rtl: Boolean) {
     ARABIC("ar", true),
