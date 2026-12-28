@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher icon on API 24-25: the owner's icon artwork itself
-     (ic_launcher_square, the unmodified 1254x1254 PNG), shown fill-to-fill so it looks
-     exactly like the attached reference — no redrawn mark, no extra insets. -->
+<!-- Launcher icon on API 24-25: the owner's official app icon itself
+     (ic_launcher_square, the unmodified 1024x1024 PNG), shown fill-to-fill so it looks
+     exactly like the official artwork — no redrawn mark, no extra insets. -->
 <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
     android:src="@drawable/ic_launcher_square"
     android:gravity="fill"

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive launcher icon (API 26+): the owner's icon artwork on pure black.
-     Foreground = cloudtv.co/icon-maskable-512.png at its published geometry (full
-     108dp canvas, ribbon centred in the safe zone), so the launcher mask rounds the
-     black square exactly like the reference without cropping or rescaling the mark.
+<!-- Adaptive launcher icon (API 26+): the owner's official CLOUDTV app icon on pure black.
+     Foreground = the official 1024x1024 artwork (ic_launcher_foreground.xml), so the
+     launcher mask shapes the official icon without redrawing or rescaling the mark.
      No monochrome override: the artwork is a full-color image and must not be
      reduced to a silhouette by the themed-icon layer. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
