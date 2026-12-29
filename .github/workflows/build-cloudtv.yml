@@ -345,3 +345,38 @@ jobs:
               --title "CLOUDTV 5.2.0 - Motion home, themes and languages" --notes "$NOTES" --prerelease
           fi
           echo "Release asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v5.2.0-debug/app-debug.apk"
+
+  publish-play-aab:
+    needs: build
+    if: success()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: Cloudtv-5.2.0-release
+          path: release
+
+      - name: Publish signed AAB to the v5.2.0-play prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AAB="$(ls release/CLOUDTV-5.2.0-release.aab 2>/dev/null | head -1 || true)"
+          if [ -z "$AAB" ]; then
+            echo "No signed AAB in this build (release signing secrets missing); skipping."
+            exit 0
+          fi
+          APK="$(ls release/CLOUDTV-5.2.0-release.apk 2>/dev/null | head -1 || true)"
+          NOTES="CLOUDTV 5.2.0 release for Google Play, signed with the owner's upload key. Package co.cloudtv.app, versionName 5.2.0, versionCode 52. Build commit: ${GITHUB_SHA}."
+          if gh release view v5.2.0-play --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v5.2.0-play "$AAB" --repo "$GITHUB_REPOSITORY" --clobber
+            if [ -n "$APK" ]; then gh release upload v5.2.0-play "$APK" --repo "$GITHUB_REPOSITORY" --clobber; fi
+          else
+            gh release create v5.2.0-play "$AAB" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "CLOUDTV 5.2.0 - Google Play bundle" --notes "$NOTES" --prerelease
+            if [ -n "$APK" ]; then gh release upload v5.2.0-play "$APK" --repo "$GITHUB_REPOSITORY" --clobber; fi
+          fi
+          echo "AAB asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/v5.2.0-play/CLOUDTV-5.2.0-release.aab"
