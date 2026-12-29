@@ -1,0 +1,64 @@
+== aapt2 dump badging (debug APK) ==
+package: name='co.cloudtv.app' versionCode='52' versionName='5.2.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'35'
+application-label:'CLOUDTV'
+application-label-ar:'CLOUDTV'
+application-icon-120:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-160:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-240:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-320:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-480:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-640:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65535:'res/mipmap-anydpi-v26/ic_launcher.xml'
+launchable-activity: name='co.cloudtv.app.MainActivity'  label='' icon=''
+== apksigner verify --print-certs ==
+V2 Signer: certificate DN: CN=Android Debug, O=Android, C=US
+V2 Signer: certificate SHA-256 digest: 7893f92f3fa00d2779017b72a8b8b4f212b4bf431475f5e8c7788f2426832590
+V2 Signer: certificate SHA-1 digest: 5afd04efeed88eeff214a4c24f289cc2a96259c6
+V2 Signer: certificate MD5 digest: 8a167adb2176ed0642384e4edcd1d012
+== installed packages matching 'cloudtv' (must be a single co.cloudtv.app) ==
+package:co.cloudtv.app
+== dumpsys package co.cloudtv.app (identity fields) ==
+    versionCode=52 minSdk=24 targetSdk=35
+    versionName=5.2.0
+== launcher activity resolve ==
+priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false
+co.cloudtv.app/.MainActivity
+== MAIN/LAUNCHER activities matching cloudtv ==
+    co.cloudtv.app/.MainActivity
+== app data marker before the update install ==
+cloudtv-upgrade-marker
+== update-in-place check: second 'adb install -r' over the installed app ==
+Performing Streamed Install
+Success
+== app data marker after the update install (must be preserved) ==
+cloudtv-upgrade-marker
+== installed packages after the update install ==
+package:co.cloudtv.app
+== launch through the launcher intent (monkey) ==
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=222ms (0ms mobile, 0ms wifi, 222ms not connected)
+== app process after launch ==
+3483
+== foreground activity after launch ==
+    topResumedActivity=ActivityRecord{2ea2bbe u0 co.cloudtv.app/.MainActivity} t9}
+  ResumedActivity: ActivityRecord{2ea2bbe u0 co.cloudtv.app/.MainActivity} t9}
+== end of identity check ==
+[2026-12-29T17:02:28Z] IDENTITY ASSERT PASS: launcher intent reached foreground MainActivity
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: APK package/version (co.cloudtv.app 52 5.2.0)
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: application label CLOUDTV
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: Arabic application label CLOUDTV
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: launcher activity
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: debug APK signature
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: exactly one installed package co.cloudtv.app
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: device versionName 5.2.0
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: device versionCode 52
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: launcher resolve co.cloudtv.app/.MainActivity
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: app data preserved across update install
+== crash buffer (logcat -b crash) ==
+== FATAL / ANR lines for the app ==
+== crash scan done ==
+[2026-12-29T17:13:23Z] CRASH_SCAN_HITS=0 ANR_SCAN_HITS=0 FATAL_SCAN_HITS=0
+[2026-12-29T17:13:23Z] QA SUMMARY: TEST_STATUS=0 CYCLE_PASS=10 CYCLE_FAIL=0 BG_PASS=5/5 SWITCH_FAIL=0 IDENTITY_FAIL=0

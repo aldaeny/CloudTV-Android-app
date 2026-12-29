@@ -1,0 +1,148 @@
+[2026-12-29T17:02:06Z] QA run started: model=sdk_gphone64_x86_64 api=33
+[2026-12-29T17:02:19Z] APP_INSTALL=PASS
+[2026-12-29T17:02:28Z] FOCUS PASS: monkey launcher intent expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:02:28Z] IDENTITY ASSERT PASS: launcher intent reached foreground MainActivity
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: APK package/version (co.cloudtv.app 52 5.2.0)
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: application label CLOUDTV
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: Arabic application label CLOUDTV
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: launcher activity
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: debug APK signature
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: exactly one installed package co.cloudtv.app
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: device versionName 5.2.0
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: device versionCode 52
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: launcher resolve co.cloudtv.app/.MainActivity
+[2026-12-29T17:02:29Z] IDENTITY ASSERT PASS: app data preserved across update install
+[2026-12-29T17:02:36Z] FOCUS PASS: capture intro-logo-en expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:02:43Z] CAPTURED intro-logo-en 1347012 bytes
+[2026-12-29T17:02:48Z] FOCUS PASS: capture intro-word-en expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:02:56Z] CAPTURED intro-word-en 1421041 bytes
+[2026-12-29T17:03:03Z] FOCUS PASS: capture intro-done-en expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:03:19Z] CAPTURED intro-done-en 2007429 bytes
+[2026-12-29T17:03:25Z] FOCUS PASS: capture home-ar expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:03:36Z] CAPTURED home-ar 2788714 bytes
+[2026-12-29T17:03:40Z] FOCUS PASS: capture home-ar-light expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:03:53Z] CAPTURED home-ar-light 2788326 bytes
+[2026-12-29T17:03:59Z] FOCUS PASS: capture live-ar expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:04:36Z] CAPTURED live-ar 1058784 bytes
+[2026-12-29T17:04:42Z] FOCUS PASS: capture favorites-ar expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:04:57Z] CAPTURED favorites-ar 60193 bytes
+[2026-12-29T17:05:01Z] FOCUS PASS: capture search-ar expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:05:16Z] CAPTURED search-ar 879042 bytes
+[2026-12-29T17:05:19Z] FOCUS PASS: capture settings-ar expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:05:34Z] CAPTURED settings-ar 175591 bytes
+[2026-12-29T17:05:38Z] FOCUS PASS: capture home-en expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:05:48Z] CAPTURED home-en 2794304 bytes
+[2026-12-29T17:05:51Z] FOCUS PASS: capture live-en expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:06:25Z] CAPTURED live-en 1104003 bytes
+[2026-12-29T17:06:29Z] FOCUS PASS: capture live-connecting-en expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:06:33Z] CAPTURED live-connecting-en 639357 bytes
+[2026-12-29T17:06:36Z] FOCUS PASS: capture live-error-en expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:07:20Z] CAPTURED live-error-en 499769 bytes
+[2026-12-29T17:07:22Z] FOCUS PASS: capture live-auto-en expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:07:44Z] CAPTURED live-auto-en 674252 bytes
+[2026-12-29T17:07:46Z] BLACK CHECK live-en ch17 player region: VIDEO mean=135.1 bright_fraction=0.8160 size=1080x2400 (exit=0)
+[2026-12-29T17:07:49Z] BLACK CHECK live-auto-en player region: VIDEO mean=122.2 bright_fraction=0.9979 size=1080x2400 (exit=0)
+[2026-12-29T17:07:53Z] FOCUS PASS: fullscreen-return: live launch expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:08:10Z] CAPTURED live-before-fullscreen-en 1206948 bytes
+[2026-12-29T17:08:13Z] BLACK CHECK live-before-fullscreen player region: VIDEO mean=126.2 bright_fraction=0.9866 size=1080x2400 (exit=0)
+[2026-12-29T17:08:15Z] FOCUS PASS: fullscreen-return open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=1000ms
+[2026-12-29T17:08:15Z] TRANSITION PASS: fullscreen-return open attempts=1 total=2000ms
+[2026-12-29T17:08:20Z] CAPTURED live-fullscreen-check-en 64024 bytes
+[2026-12-29T17:08:22Z] BLACK CHECK fullscreen player region: VIDEO mean=21.8 bright_fraction=0.0862 size=1080x2400 (exit=0)
+[2026-12-29T17:08:26Z] FOCUS TIMEOUT: fullscreen-return back attempt=1 expected=co.cloudtv.app/.MainActivity after=2s actual=[topResumedActivity=ActivityRecord{682c669 u0 co.cloudtv.app/.player.FullscreenPlayerActivity} t24}] top=[topResumedActivity=ActivityRecord{682c669 u0 co.cloudtv.app/.player.FullscreenPlayerActivity} t24}] pid=[8781]
+[2026-12-29T17:08:26Z] BACK RETRY: fullscreen-return fullscreen still resumed (controls were hidden); sending Back again
+[2026-12-29T17:08:27Z] FOCUS PASS: fullscreen-return back attempt=2 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:08:27Z] BACK PASS: fullscreen-return attempts=2 total=5000ms
+[2026-12-29T17:08:36Z] CAPTURED live-after-fullscreen-en 920547 bytes
+[2026-12-29T17:08:38Z] BLACK CHECK live-after-fullscreen player region: VIDEO mean=95.5 bright_fraction=0.9922 size=1080x2400 (exit=0)
+[2026-12-29T17:08:38Z] FULLSCREEN RETURN RESULT: PLAYBACK PASS (video pixels present after return)
+[2026-12-29T17:08:38Z] FULLSCREEN RETURN RESULT: no player errors logged
+[2026-12-29T17:09:04Z] CAPTURED live-after-20-switches-en 477451 bytes
+[2026-12-29T17:09:04Z] CHANNEL SWITCHES RESULT: executed=20 process=alive
+[2026-12-29T17:09:06Z] FOCUS PASS: stress: live launch expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:09:21Z] FOCUS PASS: cycle 1 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=0ms
+[2026-12-29T17:09:21Z] TRANSITION PASS: cycle 1 open attempts=1 total=1000ms
+[2026-12-29T17:09:25Z] FOCUS PASS: cycle 1 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:09:25Z] BACK PASS: cycle 1 attempts=1 total=3000ms
+[2026-12-29T17:09:26Z] FULLSCREEN CYCLE 1 RESULT: PASS
+[2026-12-29T17:09:29Z] FOCUS PASS: cycle 2 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=1000ms
+[2026-12-29T17:09:29Z] TRANSITION PASS: cycle 2 open attempts=1 total=1000ms
+[2026-12-29T17:09:31Z] FOCUS PASS: cycle 2 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:09:31Z] BACK PASS: cycle 2 attempts=1 total=1000ms
+[2026-12-29T17:09:32Z] FULLSCREEN CYCLE 2 RESULT: PASS
+[2026-12-29T17:09:35Z] FOCUS PASS: cycle 3 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=1000ms
+[2026-12-29T17:09:35Z] TRANSITION PASS: cycle 3 open attempts=1 total=1000ms
+[2026-12-29T17:09:38Z] FOCUS PASS: cycle 3 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:09:38Z] BACK PASS: cycle 3 attempts=1 total=2000ms
+[2026-12-29T17:09:38Z] FULLSCREEN CYCLE 3 RESULT: PASS
+[2026-12-29T17:09:41Z] FOCUS PASS: cycle 4 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=0ms
+[2026-12-29T17:09:41Z] TRANSITION PASS: cycle 4 open attempts=1 total=0ms
+[2026-12-29T17:09:45Z] FOCUS PASS: cycle 4 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:09:45Z] BACK PASS: cycle 4 attempts=1 total=3000ms
+[2026-12-29T17:09:45Z] FULLSCREEN CYCLE 4 RESULT: PASS
+[2026-12-29T17:09:48Z] FOCUS PASS: cycle 5 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=0ms
+[2026-12-29T17:09:48Z] TRANSITION PASS: cycle 5 open attempts=1 total=1000ms
+[2026-12-29T17:09:51Z] FOCUS PASS: cycle 5 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:09:51Z] BACK PASS: cycle 5 attempts=1 total=2000ms
+[2026-12-29T17:09:51Z] FULLSCREEN CYCLE 5 RESULT: PASS
+[2026-12-29T17:09:54Z] FOCUS PASS: cycle 6 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=0ms
+[2026-12-29T17:09:54Z] TRANSITION PASS: cycle 6 open attempts=1 total=1000ms
+[2026-12-29T17:09:57Z] FOCUS PASS: cycle 6 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:09:57Z] BACK PASS: cycle 6 attempts=1 total=2000ms
+[2026-12-29T17:09:57Z] FULLSCREEN CYCLE 6 RESULT: PASS
+[2026-12-29T17:10:01Z] FOCUS PASS: cycle 7 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=2000ms
+[2026-12-29T17:10:01Z] TRANSITION PASS: cycle 7 open attempts=1 total=2000ms
+[2026-12-29T17:10:03Z] FOCUS PASS: cycle 7 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:10:03Z] BACK PASS: cycle 7 attempts=1 total=1000ms
+[2026-12-29T17:10:04Z] FULLSCREEN CYCLE 7 RESULT: PASS
+[2026-12-29T17:10:07Z] FOCUS PASS: cycle 8 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=1000ms
+[2026-12-29T17:10:07Z] TRANSITION PASS: cycle 8 open attempts=1 total=1000ms
+[2026-12-29T17:10:10Z] FOCUS PASS: cycle 8 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:10:10Z] BACK PASS: cycle 8 attempts=1 total=2000ms
+[2026-12-29T17:10:10Z] FULLSCREEN CYCLE 8 RESULT: PASS
+[2026-12-29T17:10:13Z] FOCUS PASS: cycle 9 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=0ms
+[2026-12-29T17:10:13Z] TRANSITION PASS: cycle 9 open attempts=1 total=0ms
+[2026-12-29T17:10:16Z] FOCUS PASS: cycle 9 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:10:16Z] BACK PASS: cycle 9 attempts=1 total=2000ms
+[2026-12-29T17:10:16Z] FULLSCREEN CYCLE 9 RESULT: PASS
+[2026-12-29T17:10:19Z] FOCUS PASS: cycle 10 open attempt=1 expected=co.cloudtv.app/.player.FullscreenPlayerActivity elapsed=0ms
+[2026-12-29T17:10:19Z] TRANSITION PASS: cycle 10 open attempts=1 total=0ms
+[2026-12-29T17:10:23Z] FOCUS PASS: cycle 10 back attempt=1 expected=co.cloudtv.app/.MainActivity elapsed=1000ms
+[2026-12-29T17:10:23Z] BACK PASS: cycle 10 attempts=1 total=3000ms
+[2026-12-29T17:10:24Z] FULLSCREEN CYCLE 10 RESULT: PASS
+[2026-12-29T17:10:34Z] CAPTURED live-after-10-fullscreen-cycles-en 1077917 bytes
+[2026-12-29T17:10:34Z] FULLSCREEN CYCLES RESULT: passed=10/10 failed=0
+[2026-12-29T17:10:37Z] BLACK CHECK live-after-10-cycles player region: VIDEO mean=144.7 bright_fraction=0.8974 size=1080x2400 (exit=0)
+[2026-12-29T17:10:37Z] FULLSCREEN CYCLES VIDEO RESULT: PLAYBACK PASS (video pixels present)
+[2026-12-29T17:10:41Z] FOCUS PASS: bg-fg 1 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:10:43Z] BG/FG CYCLE 1 RESULT: PASS pid=9324
+[2026-12-29T17:10:46Z] FOCUS PASS: bg-fg 2 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:10:48Z] BG/FG CYCLE 2 RESULT: PASS pid=9324
+[2026-12-29T17:10:51Z] FOCUS PASS: bg-fg 3 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:10:53Z] BG/FG CYCLE 3 RESULT: PASS pid=9324
+[2026-12-29T17:10:55Z] FOCUS PASS: bg-fg 4 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:10:57Z] BG/FG CYCLE 4 RESULT: PASS pid=9324
+[2026-12-29T17:11:00Z] FOCUS PASS: bg-fg 5 expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:11:02Z] BG/FG CYCLE 5 RESULT: PASS pid=9324
+[2026-12-29T17:11:03Z] CAPTURED live-after-5-bg-fg-en 1100165 bytes
+[2026-12-29T17:11:03Z] BG/FG RESULT: passed=5/5 failed=0 pid_before=9324 pid_after=9324
+[2026-12-29T17:11:03Z] BG/FG RESULT: no player errors logged
+[2026-12-29T17:11:04Z] BLACK CHECK live-after-5-bg-fg player region: VIDEO mean=157.6 bright_fraction=0.9528 size=1080x2400 (exit=0)
+[2026-12-29T17:11:04Z] BG/FG VIDEO RESULT: PLAYBACK PASS (video pixels present)
+[2026-12-29T17:11:04Z] NETWORK: disabled (wifi+data), waiting 12s offline window
+[2026-12-29T17:11:17Z] CAPTURED live-offline-en 1101340 bytes
+[2026-12-29T17:11:17Z] NETWORK: re-enabled, waiting 15s for recovery
+[2026-12-29T17:11:33Z] CAPTURED live-recovered-en 1100266 bytes
+[2026-12-29T17:11:33Z] FOCUS PASS: network recovery expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:11:33Z] NETWORK RESULT: app foreground after reconnect
+[2026-12-29T17:11:33Z] NETWORK PLAYBACK RECOVERY: no player state change logged during offline window (buffered playback likely continued); pixel check follows
+[2026-12-29T17:11:35Z] BLACK CHECK live-recovered player region: VIDEO mean=157.6 bright_fraction=0.9528 size=1080x2400 (exit=0)
+[2026-12-29T17:11:35Z] NETWORK VIDEO RESULT: VIDEO pixels present after reconnect (pixel check cannot prove motion; last frame may be frozen)
+[2026-12-29T17:11:38Z] FOCUS PASS: capture player-controls-en expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:12:12Z] CAPTURED player-controls-en 701356 bytes
+[2026-12-29T17:12:18Z] FOCUS PASS: capture player-clean-en expected=co.cloudtv.app/.MainActivity elapsed=0ms
+[2026-12-29T17:12:47Z] CAPTURED player-clean-en 1210903 bytes
+[2026-12-29T17:13:23Z] INSTRUMENTED TESTS RESULT: PASS (OK (6 tests))
+[2026-12-29T17:13:23Z] CRASH_SCAN_HITS=0 ANR_SCAN_HITS=0 FATAL_SCAN_HITS=0
+[2026-12-29T17:13:23Z] QA SUMMARY: TEST_STATUS=0 CYCLE_PASS=10 CYCLE_FAIL=0 BG_PASS=5/5 SWITCH_FAIL=0 IDENTITY_FAIL=0
+[2026-12-29T17:13:24Z] EXIT trap: connectivity restored, TEST_STATUS=0
