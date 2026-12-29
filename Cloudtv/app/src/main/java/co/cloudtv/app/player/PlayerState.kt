@@ -70,7 +70,7 @@ data class PlayerUiState(
     val status: PlaybackStatus = PlaybackStatus.IDLE,
     val errorKind: PlayerErrorKind? = null,
     val streamInfo: StreamInfo? = null,
-    val displayMode: DisplayMode = DisplayMode.ZOOM,
+    val displayMode: DisplayMode = DisplayMode.FIT,
     val isPlaying: Boolean = false,
     val autoRetrying: Boolean = false,
     /** True once the video renderer has produced its first frame for the current channel. */

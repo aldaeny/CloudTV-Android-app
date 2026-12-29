@@ -325,16 +325,6 @@ class PlayerManager(
         _state.update { it.copy(displayMode = mode) }
     }
 
-    fun nextDisplayMode(): DisplayMode {
-        val next = when (_state.value.displayMode) {
-            DisplayMode.FIT -> DisplayMode.FILL
-            DisplayMode.FILL -> DisplayMode.ZOOM
-            DisplayMode.ZOOM -> DisplayMode.FIT
-        }
-        setDisplayMode(next)
-        return next
-    }
-
     /**
      * Selectable tracks (audio / subtitle / video quality) built from what the player
      * actually reports. Returns an empty list when nothing is selectable.

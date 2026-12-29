@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Subtitles
@@ -65,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import co.cloudtv.app.R
 import co.cloudtv.app.data.source.ChannelsCatalog
+import co.cloudtv.app.player.DisplayMode
 import co.cloudtv.app.player.PlaybackStatus
 import co.cloudtv.app.player.PlayerManager
 import co.cloudtv.app.ui.components.CloudErrorState
@@ -79,10 +79,11 @@ import co.cloudtv.app.ui.theme.CloudTypography
 
 /**
  * Reference image 1 (controls) and image 2 (clean playback): landscape immersive player
- * with a custom Compose overlay — top channel bar, three center controls, side display
- * button, wide glass tool panel (قفل / معلومات / المسارات), 4-second auto-hide,
- * lock mode, real Media3 stream info and real track selection. The old Aspect tool is
- * gone: fullscreen scaling defaults to proportional ZOOM and is chosen in Settings.
+ * with a custom Compose overlay — top channel bar, three center controls, wide glass tool
+ * panel (قفل / معلومات / المسارات), 4-second auto-hide, lock mode, real Media3 stream info
+ * and real track selection. Fullscreen always shows the whole picture (FIT), so broadcast
+ * channel logos and score graphics are never cropped; the side display-mode button is
+ * gone.
  */
 @Composable
 fun FullscreenPlayerContent(
@@ -90,7 +91,6 @@ fun FullscreenPlayerContent(
     onExit: () -> Unit,
     freezeControls: Boolean,
     autoHideMs: Long,
-    onDisplayModeChanged: (co.cloudtv.app.player.DisplayMode) -> Unit = {},
 ) {
     val state by manager.state.collectAsStateWithLifecycle()
     var controlsVisible by remember { mutableStateOf(true) }
@@ -192,7 +192,7 @@ fun FullscreenPlayerContent(
     ) {
         CloudPlayerSurface(
             manager = manager,
-            displayMode = state.displayMode,
+            displayMode = DisplayMode.FIT,
             modifier = Modifier.fillMaxSize(),
             shape = RectangleShape,
             borderWidth = 0.dp,
@@ -265,10 +265,6 @@ fun FullscreenPlayerContent(
                     onNext = {
                         state.channel?.let { manager.play(co.cloudtv.app.data.source.ChannelsCatalog.nextChannel(it.id)); bump() }
                     },
-                    onDisplayMode = {
-                        onDisplayModeChanged(manager.nextDisplayMode())
-                        bump()
-                    },
                     onLock = {
                         locked = true
                         controlsVisible = false
@@ -286,7 +282,7 @@ fun FullscreenPlayerContent(
             channelName = state.channel?.name.orEmpty(),
             status = state.status,
             streamInfo = state.streamInfo,
-            displayMode = state.displayMode,
+            displayMode = DisplayMode.FIT,
             sourceHost = state.channel?.streamUrl
                 ?.takeIf { it.isNotBlank() }
                 ?.let { url -> runCatching { android.net.Uri.parse(url).host }.getOrNull() },
@@ -316,7 +312,6 @@ private fun ControlsOverlay(
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onDisplayMode: () -> Unit,
     onLock: () -> Unit,
     onInfo: () -> Unit,
     onTracks: () -> Unit,
@@ -412,22 +407,6 @@ private fun ControlsOverlay(
                 size = 64.dp,
                 iconSize = CloudDimensions.iconPlayer,
                 testTag = "player_next",
-            )
-        }
-
-        // Side display-mode button.
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = CloudDimensions.spaceL),
-        ) {
-            CloudIconButton(
-                icon = Icons.Rounded.ScreenRotation,
-                contentDescription = stringResource(R.string.a11y_display_mode),
-                onClick = onDisplayMode,
-                size = 44.dp,
-                background = Color.Transparent,
-                testTag = "player_display_mode_side",
             )
         }
 

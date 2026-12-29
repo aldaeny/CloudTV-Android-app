@@ -240,6 +240,6 @@ class AppContainer(
         lastWatched.clearLocal()
         categoryVisits.clearLocal()
         appearance.clearLocal()
-        playerManager.setDisplayMode(DisplayMode.ZOOM)
+        playerManager.setDisplayMode(DisplayMode.FIT)
     }
 }
