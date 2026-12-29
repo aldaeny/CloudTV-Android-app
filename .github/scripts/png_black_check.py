@@ -102,9 +102,12 @@ def main():
                 bright += 1
     mean = lum_sum / max(total, 1)
     frac = bright / max(total, 1)
-    if frac >= 0.05:
+    # A live broadcast can legitimately be a dark night scene (e.g. ~5% bright pixels,
+    # mean ~19), while a dead/black player surface has essentially no bright pixels, so a
+    # small bright fraction still proves picture content is present.
+    if frac >= 0.015:
         cls = "VIDEO"
-    elif frac >= 0.02:
+    elif frac >= 0.004:
         cls = "DIM"
     else:
         cls = "BLACK"

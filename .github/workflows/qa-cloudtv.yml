@@ -9,6 +9,7 @@ on:
       - "Cloudtv/app/src/androidTest/**"
       - "Cloudtv/app/build.gradle.kts"
       - ".github/scripts/qa-cloudtv-screens.sh"
+      - ".github/scripts/png_black_check.py"
       - ".github/workflows/qa-cloudtv.yml"
   workflow_run:
     workflows: ["Cloudtv rebuild build and tests"]
