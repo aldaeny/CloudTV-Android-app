@@ -1,5 +1,9 @@
 name: Cloudtv rebuild build and tests
 
+# Release signing: set the CLOUDTV_RELEASE_KEYSTORE_BASE64, CLOUDTV_RELEASE_STORE_PASSWORD,
+# CLOUDTV_RELEASE_KEY_ALIAS and CLOUDTV_RELEASE_KEY_PASSWORD repository secrets to sign the
+# release APK/AAB and publish the signed CLOUDTV-5.2.0-release.aab on the v5.2.0-play prerelease.
+
 on:
   workflow_dispatch:
   push:
