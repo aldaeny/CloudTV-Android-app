@@ -249,6 +249,8 @@ jobs:
             test -f "$DIST/CLOUDTV-5.2.0-release.aab" || { echo "ERROR: CLOUDTV-5.2.0-release.aab missing"; exit 1; }
             "$APKSIGNER" verify --print-certs "$DIST/CLOUDTV-5.2.0-release.apk" >/dev/null 2>&1 \
               || { echo "ERROR: release signing secrets were provided but the release APK is not signed"; exit 1; }
+            jarsigner -verify "$DIST/CLOUDTV-5.2.0-release.aab" 2>&1 | grep -q "jar verified" \
+              || { echo "ERROR: release signing secrets were provided but the release AAB is not signed"; exit 1; }
           else
             test -f "$DIST/CLOUDTV-5.2.0-release-unsigned.apk" || { echo "ERROR: CLOUDTV-5.2.0-release-unsigned.apk missing"; exit 1; }
             test -f "$DIST/CLOUDTV-5.2.0-release-unsigned.aab" || { echo "ERROR: CLOUDTV-5.2.0-release-unsigned.aab missing"; exit 1; }
